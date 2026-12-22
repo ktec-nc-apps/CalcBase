@@ -207,7 +207,7 @@ final class CsvFormat {
 			return '';
 		}
 		return match ($cell['t'] ?? 's') {
-			'n' => Cells::number($cell['v']),
+			'n' => Cells::shownNumber($cell['v']),
 			'b' => $cell['v'] ? 'TRUE' : 'FALSE',
 			default => (string)$cell['v'],
 		};

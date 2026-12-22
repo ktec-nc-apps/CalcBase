@@ -3,6 +3,19 @@
 All notable changes to CalcBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+Calculation: the functions were checked against exact arithmetic, and what was wrong was put right. Some results in existing books will change. (計算の誤りの修正です。関数を厳密な計算と照合し、誤りを直しました。既存のブックで、結果の一部が変わります。)
+
+### Fixed
+- `COUNTIF`, `SUMIF` and the like find texts that look like numbers ("001"), and one error cell no longer spoils the whole result. (`COUNTIF`・`SUMIF` などが、「001」のような数字の文字列に一致するようになりました。範囲にエラーのセルがあっても、集計できます。)
+- `MOD`, `QUOTIENT`, `INT` and the rounding functions work on the decimal digits you see: `=MOD(4.35;0.05)` is 0. (`MOD`・`QUOTIENT`・`INT` と丸めの関数が、見えているとおりの小数で計算します。)
+- An argument left empty counts as 0, not as the default: `=VLOOKUP(x;range;2;)` is an exact match. (「;」だけを書いて省略した引数を、既定値ではなく 0 として扱います。)
+- Very large arguments no longer freeze the page, and a formula that fails no longer keeps the book from opening. (とても大きい引数で画面が止まったり、数式の失敗でブックが開けなくなったりしないようにしました。)
+- Interest, loans, bonds, statistics, distributions and Bessel functions keep their digits; `CONVERT` uses the exact definitions of the units. (利息・ローン・債券・統計・分布・ベッセル関数の誤差をなくし、`CONVERT` の換算を単位の定義どおりにしました。)
+- Times and dates of negative numbers, fractions of a second, and typed input such as －５ and -1:30. (負の日付・時刻と秒の小数の表示、「－５」「-1:30」などの入力を直しました。)
+- ODS and XLSX files keep every digit of a number. (書き出した ODS・XLSX で、数値の桁が減らないようにしました。)
+
 ## [0.1.4] — 2026-12-22
 
 Fixes for lost or altered data. Please update. (データが失われたり変わったりする不具合の修正です。更新してください。)

@@ -111,6 +111,7 @@
   const GREGORIAN = ymdToSerial(1582, 10, 15);
   const validDate = (y, m, d) => Number.isInteger(y) && Number.isInteger(m) && Number.isInteger(d) && m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m) && y <= 9999 && ymdToSerial(y, m, d) >= GREGORIAN;
   /** Calc reads a two-digit year inside 1930–2029. */
+  const yearOf = (digits) => (digits.length === 4 ? Number(digits) : fullYear(Number(digits))); // 0024 is no 2024
   const fullYear = (y) => (y < 100 ? (y < 30 ? 2000 + y : 1900 + y) : y);
   const ERAS = [
     { from: ymdToSerial(2019, 5, 1), name: '令和', short: '令', letter: 'R' },
@@ -168,6 +169,9 @@
   /** a ≥ 0 with exactly d decimals, rounded half away from zero on its decimal digits, at most 15 significant (as Calc writes F format). */
   function fixedStr(a, d) {
     if (a === 0 || !isFinite(a)) { return d > 0 ? '0.' + '0'.repeat(d) : '0'; }
+    // whole numbers a double holds exactly are written with all their digits (a 16-digit number), as Calc does
+    const whole = d <= 0 && a >= 1e14 && a < 9007199254740992 ? roundDec(a, 0, 'half') : a;
+    if (whole < 9007199254740992 && Number.isInteger(whole)) { return String(whole) + (d > 0 ? '.' + '0'.repeat(d) : ''); }
     const n = Math.min(d + shortest(a).exp + 1, 15);
     if (n < 0) { return d > 0 ? '0.' + '0'.repeat(d) : '0'; }
     const r = roundSig(a, n);
@@ -177,14 +181,69 @@
     const intPart = p.intPart.replace(/^0+(?=\d)/, '');
     return d > 0 ? intPart + '.' + frac : intPart;
   }
-  /** ROUND as Calc: half away from zero, judged on the decimal digits (1.005 → 1.01). */
-  function roundHalfAway(x, d) {
-    if (!isFinite(x)) { return x; }
-    const sign = x < 0 ? -1 : 1;
+  /**
+   * How far a may be from the number that was meant, 0 when it is that number itself. A number of up to 15
+   * significant digits is taken as it stands: whatever is typed or read is exact. One that needs 16 or 17 digits
+   * comes from a calculation (17535.95*0.7 is 12275.164999999999, for 12275.165): it may be off by what Calc's
+   * own "=" allows, 2^-48 of its size. From 2^41 up there are too few decimals left to tell (as Calc's approxFloor).
+   */
+  function noiseOf(a, digits) { return digits.length > 15 && a < 2199023255552 && !Number.isInteger(a) ? a * 3.552713678800501e-15 : 0; }
+  /**
+   * x with d decimals (d < 0: tens, hundreds …), on its decimal digits: 'half' away from zero (1.005 → 1.01),
+   * 'down' towards zero or 'up' away from it. Nothing is multiplied or divided, so no error comes in.
+   */
+  function roundDec(x, d, mode) {
+    if (!isFinite(x) || x === 0) { return x; }
     const a = Math.abs(x);
-    if (d >= 0) { return sign * Number(fixedStr(a, Math.min(d, 20))); }
-    const f = xpow(10, -d);
-    return sign * Number(fixedStr(a / f, 0)) * f;
+    const { digits, exp } = shortest(a);
+    const keep = exp + 1 + d;
+    if (keep >= digits.length) { return x; }
+    let up;
+    if (keep < 0) { up = mode === 'up'; } else {
+      const tail = digits.slice(keep);
+      const rest = Number('0.' + tail); // what is cut off, as a part of the last digit kept
+      const noise = keep < 15 || (keep === 15 && mode !== 'half') ? noiseOf(a, digits) : 0;
+      const gap = (from) => { const w = 10n ** BigInt(tail.length); const t = (from === 0.5 ? w / 2n : from === 1 ? w : 0n) - BigInt(tail); return Number(String(t < 0n ? -t : t) + 'e' + (-d - tail.length)); }; // from 0, 0.5 or 1, exactly in decimals
+      if (mode === 'half') { up = tail.charCodeAt(0) >= 53 || (noise > 0 && rest > 0.4 && gap(0.5) <= noise); } else if (mode === 'down') { up = noise > 0 && rest > 0.9 && gap(1) <= noise; } else { up = !(noise > 0 && rest < 0.1 && gap(0) <= noise); }
+    }
+    let head = keep > 0 ? digits.slice(0, keep) : '0';
+    if (up) { head = String(BigInt(head) + 1n); }
+    const r = Number(head + 'e' + (-d));
+    return r === 0 ? 0 : x < 0 ? -r : r;
+  }
+
+  /** ROUND as Calc: half away from zero, judged on the decimal digits (1.005 → 1.01). */
+  function roundHalfAway(x, d) { return roundDec(x, d, 'half'); }
+  /**
+   * x / y as a whole number of times and what is left, in exact decimals: 4.35 / 0.05 is 87 times and nothing.
+   * mode 'floor', 'trunc', 'ceil', 'up' (away from zero) or 'half'. Answers { q, rest, times }: q and rest = x − q·y
+   * as numbers, times = q·y. A rest that is only the noise of a calculated x or y (noiseOf) is none.
+   */
+  function decDiv(x, y, mode) {
+    const X = decInt(x); const Y = decInt(y);
+    const e = Math.min(X.e, Y.e);
+    const n = X.n * 10n ** BigInt(X.e - e); const m = Y.n * 10n ** BigInt(Y.e - e);
+    const num = (v) => (v === 0n ? 0 : Number(String(v) + 'e' + e));
+    let q = n / m; let r = n % m; // towards zero; r has the sign of x
+    if (r !== 0n && (X.noisy || Y.noisy)) {
+      const tol = Math.abs(x) * 3.552713678800501e-15;
+      const s = (n < 0n) === (m < 0n) ? 1n : -1n;
+      if (Math.abs(num(r)) <= tol) { r = 0n; } else { const over = r - (n < 0n ? -1n : 1n) * (m < 0n ? -m : m); if (Math.abs(num(over)) <= tol) { q += s; r = 0n; } }
+      if (r === 0n) { return { q: Number(q), rest: 0, times: num(q * m) }; }
+    }
+    if (r !== 0n) {
+      const neg = (n < 0n) !== (m < 0n);
+      const abs = (v) => (v < 0n ? -v : v);
+      const away = mode === 'up' || (mode === 'floor' && neg) || (mode === 'ceil' && !neg) || (mode === 'half' && 2n * abs(r) >= abs(m));
+      if (away) { q += neg ? -1n : 1n; r = n - q * m; }
+    }
+    return { q: Number(q), rest: num(r), times: num(q * m) };
+  }
+  /** x as a whole number n times 10^e, from its shortest digits. */
+  function decInt(x) {
+    if (x === 0) { return { n: 0n, e: 0, noisy: false }; }
+    const a = Math.abs(x); const s = shortest(a); const n = BigInt(s.digits);
+    return { n: x < 0 ? -n : n, e: s.exp + 1 - s.digits.length, noisy: noiseOf(a, s.digits) > 0 };
   }
   const stripZeros = (s) => (s.indexOf('.') >= 0 ? s.replace(/0+$/, '').replace(/\.$/, '') : s);
   function expStr(a, decimals, minExpDigits) {
@@ -242,9 +301,13 @@
 
   // ---- reading what is typed ----------------------------------------------
 
-  // full-width digits and the full-width comma and point read as numbers in ja (Calc); －, ％, ： and ／ do not
-  const normalizeWidth = (s) => s.replace(/[０-９．，]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
-  const NUM_RE = /^([-+]?)(\d{1,3}(?:,\d{3})+|\d+)?(?:\.(\d*))?(?:[eE]([-+]?\d+))?$/;
+  // full-width digits and the full-width comma and point read as numbers in ja (Calc), and － before a digit where the
+  // text has a full-width digit (－５, １２－３, not －5); ／ parts dates (readDate); ％ and ： do not read
+  const normalizeWidth = (s) => {
+    const t = s.replace(/[０-９．，]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+    return /[０-９]/.test(s) ? t.replace(/－(?=\d)/g, '-') : t;
+  };
+  const NUM_RE = /^([-+]?)(\d+(?:,\d{3})+|\d+)?(?:\.(\d*))?(?:[eE]([-+]?\d+))?$/;
   function readNumber(s) {
     const m = NUM_RE.exec(s);
     if (!m || (m[2] == null && !m[3])) { return null; }
@@ -253,8 +316,16 @@
     return { v: isFinite(n) ? n : (n < 0 ? -Number.MAX_VALUE : Number.MAX_VALUE), sci: m[4] != null, dec: m[3] ? m[3].length : 0, signed: !!m[1] };
   }
   function readTime(s, L) {
+    // a time taken away: -1:30, (1:30), 1:30-
+    const minus = /^-(\d.*)$|^\((\d.*)\)$|^(\d.*)-$/.exec(s);
+    if (minus) {
+      const t = readTime(minus[1] || minus[2] || minus[3], L);
+      return t && !t.ap ? { v: -t.v, fmt: /\.0/.test(t.fmt) ? '[hh]:mm:ss.00' : '[hh]:mm:ss', hasSec: t.hasSec, ap: false } : null;
+    }
+    const ms = /^(\d{1,2}):(\d{1,2})\.(\d+)$/.exec(s); // minutes, seconds and a fraction: 1:30.5
+    if (ms && Number(ms[1]) < 60 && Number(ms[2]) < 60) { return { v: (Number(ms[1]) * 60 + Number(ms[2] + '.' + ms[3])) / 86400, fmt: 'mm:ss.00', hasSec: true, ap: false }; }
     const ja = L.id === 'ja';
-    let m = (ja ? /^(\d+):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?()$/ : /^(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?(?:\s*([AaPp])\.?[Mm]?\.?)?$/).exec(s);
+    let m = (ja ? /^\+?(\d+):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?()$/ : /^\+?(\d+):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?(?:\s*([AaPp])\.?[Mm]?\.?)?$/).exec(s);
     if (!m && !ja) { const h = /^(\d{1,2})\s*([AaPp])\.?[Mm]\.?$/.exec(s); if (h) { m = [s, h[1], '0', undefined, undefined, h[2]]; } }
     if (!m) { return null; }
     let h = Number(m[1]); const mi = Number(m[2]); const se = m[3] != null ? Number(m[3]) : 0;
@@ -278,14 +349,14 @@
   const JA_DATE = 'm"月"d"日"';
   function readDate(s, L) {
     let m;
-    const today = serialToYmd(Math.floor((Date.now() - DAY0) / MS_DAY));
+    const today = { y: new Date().getFullYear() }; // the year where the user is, not in Greenwich
     const mk = (y, mo, d, fmt, iso) => (validDate(y, mo, d) ? { v: ymdToSerial(y, mo, d), fmt, iso: !!iso } : null);
     if (L.id === 'ja') {
-      if ((m = /^(\d{1,4})-(\d{1,2})-(\d{1,2})$/.exec(s))) { return mk(fullYear(Number(m[1])), Number(m[2]), Number(m[3]), 'yyyy-mm-dd', true); }
-      if ((m = /^(\d{1,4})([/.])(\d{1,2})\2(\d{1,2})$/.exec(s))) { return mk(fullYear(Number(m[1])), Number(m[3]), Number(m[4]), JA_DATE); }
-      if ((m = /^(\d{1,4})年(\d{1,2})月(\d{1,2})日$/.exec(s))) { return mk(fullYear(Number(m[1])), Number(m[2]), Number(m[3]), JA_DATE); }
+      if ((m = /^(\d{1,4})-(\d{1,2})-(\d{1,2})$/.exec(s))) { return mk(yearOf(m[1]), Number(m[2]), Number(m[3]), 'yyyy-mm-dd', true); }
+      if ((m = /^(\d{1,4})([/.／])(\d{1,2})\2(\d{1,2})$/.exec(s))) { return mk(yearOf(m[1]), Number(m[3]), Number(m[4]), JA_DATE); }
+      if ((m = /^(\d{1,4})年(\d{1,2})月(\d{1,2})日$/.exec(s))) { return mk(yearOf(m[1]), Number(m[2]), Number(m[3]), JA_DATE); }
       if ((m = /^(\d{1,2})月(\d{1,2})日$/.exec(s))) { return mk(today.y, Number(m[1]), Number(m[2]), JA_DATE); }
-      if ((m = /^(\d{1,2})[/-](\d{1,2})$/.exec(s))) { return mk(today.y, Number(m[1]), Number(m[2]), JA_DATE); }
+      if ((m = /^(\d{1,2})[/／-](\d{1,2})$/.exec(s))) { return mk(today.y, Number(m[1]), Number(m[2]), JA_DATE); }
       return null;
     }
     if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))) { return mk(Number(m[1]), Number(m[2]), Number(m[3]), 'yyyy-mm-dd', true); }
@@ -991,12 +1062,26 @@
     if (info.type === NT_SCI) { return scientificOutput(v, sign, info); }
     return numberOutput(v, sign, info);
   }
+  /**
+   * The time of day of a date number in seconds, as Calc's tools::Time::GetClock reads it. The day is counted
+   * down for a negative number too (-0.25 is 18:00 of the day before). The seconds are rounded to what such a
+   * number can hold (a date leaves some 5 decimals of a second), so that 1.96/86400 is 1.96 s and 12:00:01
+   * does not come out as 12:00:00.999999. Within half a microsecond of midnight it is the next day (86400).
+   */
+  function secondsOfDay(v) {
+    const raw = (v - Math.floor(v)) * 86400;
+    if (raw > 86399.9999995) { return 86400; }
+    const a = Math.abs(v);
+    const s = roundHalfAway(raw, a >= 1 ? Math.max(0, Math.min(9, 10 - Math.ceil(xlog10(a)))) : 9);
+    return s >= 86400 ? raw : s;
+  }
   function formatDateSection(v, sec, L, sign) {
     const n = v < 0 ? -v : v;
-    const day = v < 0 ? Math.ceil(v) : Math.floor(v);
-    let secs = Math.round((n - Math.floor(n)) * 86400 * 1e6) / 1e6;
-    let d = day;
-    if (secs >= 86400) { secs -= 86400; d += 1; }
+    let secs = secondsOfDay(v);
+    let d = Math.floor(v);
+    if (secs >= 86400) { secs = 0; d += 1; }
+    // Calc's calendar ends in the years 32768 AD and BC; the time of day of such a number can still be shown
+    if ((d > 11274307 || d < -12661858) && sec.toks.some((t) => t.k === 'dt' && !t.elapsed && !/^(h+|min[12]|s+|ampm|ap)$/.test(t.v))) { return '#FMT'; }
     const ymd = serialToYmd(d);
     let whole = Math.floor(secs);
     let h = Math.floor(whole / 3600); let mi = Math.floor((whole % 3600) / 60); let s = whole % 60;
@@ -1017,12 +1102,13 @@
     const two = (x) => String(x).padStart(2, '0');
     sec.toks.forEach((t, i) => {
       if (t.k === 'lit') { out.push(t.v); return; }
-      if (t.k === 'secfrac') { out.push(('.' + fixedStr(frac, t.n).split('.')[1])); return; }
+      // rounded, but never up to the next second: 1.96 s with one decimal is 01.9, as in Calc
+      if (t.k === 'secfrac') { const f = roundHalfAway(roundHalfAway(frac, 9), t.n); out.push('.' + (f >= 1 ? '9'.repeat(t.n) : fixedStr(f, t.n).split('.')[1])); return; }
       if (t.k === 'general') { out.push(general(v)); return; }
       if (t.k !== 'dt') { return; }
       const code = t.v;
       if (t.elapsed) {
-        const width = code[0] === 'm' ? code.length - 3 : code.length;
+        const width = code === 'min2' ? 2 : code[0] === 'm' ? 1 : code.length;
         out.push(String(code[0] === 'h' ? h : code[0] === 's' ? s : mi).padStart(width, '0'));
         return;
       }
@@ -1549,19 +1635,21 @@
     if (typeof c === 'boolean') { c = c ? 1 : 0; }
     if (typeof c === 'number') { return (v) => (typeof v === 'number' || typeof v === 'boolean') && approxEqual(toNum(v), c); }
     const s = c == null ? '' : String(c);
-    const m = /^(<>|>=|<=|=|>|<)?\s*(.*)$/s.exec(s);
+    const m = /^(<>|>=|<=|=|>|<)?(.*)$/s.exec(s); // spaces belong to the text looked for; a number is read past them
     const op = m[1] || '=';
     const rhs = m[2];
     if (rhs === '') {
       if (op === '<>') { return (v) => v != null; }
       if (op === '=') { return m[1] ? (v) => v == null : (v) => v == null || v === ''; } // "=" is for cells with nothing in them
-      return () => false;
     }
     const p = parseInput(rhs, L.id);
     if (p.t === 'n' || p.t === 'b') {
       const n = p.t === 'b' ? (p.v ? 1 : 0) : p.v;
+      const low = rhs.toLowerCase();
       return (v) => {
         if (typeof v === 'boolean') { v = v ? 1 : 0; }
+        // a cell holding the very text of the criterion ("001", "1-2") is the same as it, though the text reads as a number too
+        if (typeof v === 'string' && (op === '=' || op === '<>')) { return (v.toLowerCase() === low) === (op === '='); }
         if (typeof v !== 'number') { return op === '<>'; }
         return { '=': approxEqual(v, n), '<>': !approxEqual(v, n), '>': v > n, '<': v < n, '>=': v >= n || approxEqual(v, n), '<=': v <= n || approxEqual(v, n) }[op];
       };
@@ -1577,9 +1665,10 @@
       };
       return op === '=' ? eq : (v) => !eq(v);
     }
+    const LC = { ...L, caseless: true }; // criteria never tell ABC from abc
     return (v) => {
       if (typeof v !== 'string') { return false; }
-      const d = compare(v, rhs, L);
+      const d = compare(v, rhs, LC);
       return { '>': d > 0, '<': d < 0, '>=': d >= 0, '<=': d <= 0 }[op];
     };
   }
@@ -1718,9 +1807,20 @@
     if (!f) { return fail(ERR.NAME); }
     const ar = ARITY[n.name];
     if (ar) { const cnt = n.args.length; if (cnt < ar[0]) { return fail(ERR.MISSING); } if (ar[1] >= 0 && cnt > ar[1]) { return fail(ERR.PAIR); } }
-    if (!ctx.arr) { return f(new Args(n.args, ctx), ctx); }
-    try { return f(new Args(n.args, ctx), ctx); } catch (e) { if (e instanceof Lift) { return liftCall(n, f, ctx, e.node); } throw e; }
+    try { return f(new Args(n.args, ctx), ctx); } catch (e) { if (e instanceof Lift && ctx.arr) { return liftCall(n, f, ctx, e.node); } throw asCalcError(e); }
   }
+  /**
+   * What a function throws when JavaScript itself refuses (a text or an array too long to make, a value that is
+   * not there) is an error value in the cell, never an exception that stops the book from loading. Running out of
+   * stack is not a function's answer: it goes on up.
+   */
+  function asCalcError(e) {
+    if (e instanceof TypeError || (e instanceof RangeError && !/call stack/i.test(e.message))) { return new CalcError(ERR.ARG); }
+    return e;
+  }
+  /** The largest and the smallest of a list, however long (Math.max(...list) gives up at some 120,000). */
+  function maxOf(list) { let m = -Infinity; for (const x of list) { if (x > m) { m = x; } } return m; }
+  function minOf(list) { let m = Infinity; for (const x of list) { if (x < m) { m = x; } } return m; }
   /** One element of an array for position (i, j): a single row or column is repeated, outside is #N/A. */
   function elemAt(v, i, j) {
     if (!(v instanceof ArrayVal)) { return v; }
@@ -1774,7 +1874,7 @@
             }
             if (r === EMPTY_PATH) { r = null; (rows.ep || (rows.ep = new Set())).add(i * 65536 + j); }
           } catch (e) {
-            if (e instanceof Lift) { if (addLift(e.node)) { restart = true; break; } r = new CalcError(ERR.VALUE); } else if (isErr(e)) { r = e; } else { throw e; }
+            if (e instanceof Lift) { if (addLift(e.node)) { restart = true; break; } r = new CalcError(ERR.VALUE); } else { r = asCalcError(e); if (!isErr(r)) { throw r; } }
           }
           row.push(r);
         }
@@ -1858,15 +1958,17 @@
     constructor(nodes, ctx) { this.nodes = nodes; this.ctx = ctx; this.L = ctx.L; }
     get n() { return this.nodes.length; }
     has(i) { return i < this.nodes.length && this.nodes[i].k !== 'empty'; }
-    raw(i) { return ev(this.nodes[i], this.ctx); }
-    val(i) { const v = ev(this.nodes[i], this.ctx); if (this.ctx.arr && isMulti(v)) { throw new Lift(this.nodes[i]); } return deref(v, this.ctx); }
+    /** Whether an argument has a place in the formula: with nothing in it, LEFT("abc";) and VLOOKUP(x;range;2;), it is 0 (FALSE, ""), not the default. */
+    given(i) { return i < this.nodes.length; }
+    raw(i) { if (i >= this.nodes.length) { return fail(ERR.MISSING); } return ev(this.nodes[i], this.ctx); }
+    val(i) { if (i >= this.nodes.length) { return fail(ERR.MISSING); } const v = ev(this.nodes[i], this.ctx); if (this.ctx.arr && isMulti(v)) { throw new Lift(this.nodes[i]); } return deref(v, this.ctx); }
     num(i, def) { if (!this.has(i)) { if (def !== undefined) { return def; } if (i < this.nodes.length) { return 0; } return fail(ERR.MISSING); } return toNum(this.val(i), this.L); }
     int(i, def) { const v = this.num(i, def); return Math.trunc(v); }
     str(i, def) { if (!this.has(i)) { if (def !== undefined) { return def; } if (i < this.nodes.length) { return ''; } return fail(ERR.MISSING); } return toText(this.val(i)); }
     bool(i, def) { if (!this.has(i)) { if (def !== undefined) { return def; } return false; } return toBool(this.val(i), this.L); }
     /** A reference argument (ranges for lookups, INDEX, ROWS …). */
     ref(i, code) { const v = this.raw(i); if (v instanceof RangeVal) { return v; } if (isErr(v)) { throw v; } return fail(code || ERR.PARAM); }
-    arr(i) { return evArray(this.nodes[i], this.ctx); }
+    arr(i) { if (i >= this.nodes.length) { return fail(ERR.MISSING); } return evArray(this.nodes[i], this.ctx); }
     /** An argument as a matrix (a range, an inline array or an expression worked out as an array): { h, w, rows }. */
     matrix(i) { if (!this.has(i)) { return fail(ERR.MISSING); } const v = this.arr(i); if (isErr(v)) { throw v; } return v instanceof ArrayVal ? v : new ArrayVal([[v]]); }
     /** Every value the arguments give: cells opened out (ref: true), inline values as typed (ref: false). */
@@ -1922,8 +2024,9 @@
       const rng = A.ref(i, ERR.ARG);
       if (!shape) { shape = rng; }
       if (shape && (rng.r1 - rng.r0 !== shape.r1 - shape.r0 || rng.c1 - rng.c0 !== shape.c1 - shape.c0)) { return fail(ERR.ARG); }
-      const c = A.has(i + 1) ? A.val(i + 1) : '';
-      // an empty cell given as the criterion looks for 0 (as Calc and Excel)
+      if (i + 1 >= A.n) { return fail(ERR.MISSING); }
+      const c = A.has(i + 1) ? A.val(i + 1) : null;
+      // an empty cell given as the criterion, or nothing between the separators, looks for 0 (as Calc and Excel)
       pairs.push({ rng, ok: criterion(c == null ? 0 : c, A.L) });
     }
     return pairs;
@@ -1952,6 +2055,7 @@
     return (g.r1 - g.r0 + 1) * (g.c1 - g.c0 + 1) - failing.size;
   }
   /** SUMIF's sum range is only an anchor: it takes the shape of the test range. */
+  const rangeGiven = (A, i) => (A.has(i) ? A.ref(i, ERR.ARG) : fail(ERR.PARAM)); // SUMIF(range; criterion;) is refused, as in Calc
   function anchored(rng, shape) { return new RangeVal(rng.sheet, rng.r0, rng.c0, rng.r0 + (shape.r1 - shape.r0), rng.c0 + (shape.c1 - shape.c0)); }
   /** The numbers of a sum range (TRUE and FALSE are 1 and 0 there, as in Calc). An error among the cells that match is the answer. */
   const numsOf = (vals) => { const out = []; for (const v of vals) { if (isErr(v)) { throw v; } if (typeof v === 'number') { out.push(v); } else if (typeof v === 'boolean') { out.push(v ? 1 : 0); } } return out; };
@@ -1966,16 +2070,15 @@
   def('EXP', 1, 1, (A) => checkFinite(xexp(A.num(0))));
   def('LN', 1, 1, (A) => { const n = A.num(0); return n <= 0 ? fail(ERR.ARG) : xlog(n); });
   def('LOG10', 1, 1, (A) => { const n = A.num(0); return n <= 0 ? fail(ERR.ARG) : xlog10(n); });
-  def('LOG', 1, 2, (A) => { const n = A.num(0); const b = A.has(1) ? A.num(1) : 10; if (n <= 0 || b <= 0 || b === 1) { return fail(ERR.ARG); } return b === 10 ? xlog10(n) : xlog(n) / xlog(b); });
+  def('LOG', 1, 2, (A) => { const n = A.num(0); const b = A.given(1) ? A.num(1) : 10; if (n <= 0 || b <= 0 || b === 1) { return fail(ERR.ARG); } return b === 10 ? xlog10(n) : xlog(n) / xlog(b); });
   def('PI', 0, 0, () => Math.PI);
-  def('INT', 1, 1, (A) => { const n = A.num(0); const r = Math.round(n); return approxEqual(n, r) ? r : Math.floor(n); });
+  def('INT', 1, 1, (A) => { const n = A.num(0); return roundDec(n, 0, n < 0 ? 'up' : 'down'); });
   def('ROUND', 1, 2, (A) => roundHalfAway(A.num(0), A.has(1) ? intArg(A.num(1)) : 0));
-  const roundDir = (n, d, up) => { const f = xpow(10, d); const sc = Math.abs(n) * f; const r = Math.round(sc); const v = approxEqual(sc, r) ? r : (up ? Math.ceil(sc) : Math.floor(sc)); return Math.sign(n) * v / f; };
-  def('ROUNDUP', 1, 2, (A) => roundDir(A.num(0), A.has(1) ? intArg(A.num(1)) : 0, true));
-  def('ROUNDDOWN', 1, 2, (A) => roundDir(A.num(0), A.has(1) ? intArg(A.num(1)) : 0, false));
-  def('TRUNC', 1, 2, (A) => roundDir(A.num(0), A.has(1) ? intArg(A.num(1)) : 0, false));
-  def('MOD', 2, 2, (A) => { const n = A.num(0); const d = A.num(1); if (d === 0) { return fail(ERR.DIV0); } const r = n - d * Math.floor(n / d); return approxEqual(Math.abs(r), Math.abs(d)) ? 0 : r; });
-  def('QUOTIENT', 2, 2, (A) => { const d = A.num(1); if (d === 0) { return fail(ERR.ARG); } return Math.trunc(A.num(0) / d); });
+  def('ROUNDUP', 1, 2, (A) => roundDec(A.num(0), A.has(1) ? intArg(A.num(1)) : 0, 'up'));
+  def('ROUNDDOWN', 1, 2, (A) => roundDec(A.num(0), A.has(1) ? intArg(A.num(1)) : 0, 'down'));
+  def('TRUNC', 1, 2, (A) => roundDec(A.num(0), A.has(1) ? intArg(A.num(1)) : 0, 'down'));
+  def('MOD', 2, 2, (A) => { const n = A.num(0); const d = A.num(1); if (d === 0) { return fail(ERR.DIV0); } return decDiv(n, d, 'floor').rest; });
+  def('QUOTIENT', 2, 2, (A) => { const d = A.num(1); if (d === 0) { return fail(ERR.ARG); } return decDiv(A.num(0), d, 'trunc').q; });
   /** Calc's CEILING/FLOOR: significance must share the number's sign; mode ≠ 0 rounds away from zero. */
   function ceilFloor(A, isCeil) {
     const n = A.num(0);
@@ -1983,24 +2086,28 @@
     const mode = A.has(2) ? A.num(2) : 0;
     if (sig === 0 || n === 0) { return 0; }
     if ((n < 0 && sig > 0) || (n > 0 && sig < 0)) { return fail(ERR.ARG); }
-    const q = n / sig;
-    const rq = Math.round(q);
-    if (approxEqual(q, rq)) { return rq * sig; }
-    let k;
-    if (mode !== 0) { k = isCeil ? Math.ceil(Math.abs(q)) : Math.floor(Math.abs(q)); return (n < 0 ? -k : k) * Math.abs(sig); }
-    k = isCeil ? Math.ceil(q) : Math.floor(q);
-    if (n < 0) { k = isCeil ? Math.floor(q) : Math.ceil(q); }
-    return k * sig;
+    // the number and the significance share their sign here, so n / sig ≥ 0 and 'up' is away from zero
+    if (mode !== 0 || n > 0) { return decDiv(n, sig, isCeil ? 'up' : 'trunc').times; }
+    return decDiv(n, sig, isCeil ? 'trunc' : 'up').times;
   }
   def('CEILING', 1, 3, (A) => ceilFloor(A, true));
   def('FLOOR', 1, 3, (A) => ceilFloor(A, false));
-  def('MROUND', 2, 2, (A) => { const n = A.num(0); const m = A.num(1); if (m === 0) { return 0; } return roundHalfAway(n / m, 0) * m; });
-  def('GCD', 1, -1, (A) => { const ns = A.numbers().map(Math.trunc); if (ns.some((x) => x < 0)) { return fail(ERR.ARG); } return ns.reduce((a, b) => { while (b) { [a, b] = [b, a % b]; } return a; }, 0); });
-  def('LCM', 1, -1, (A) => { const ns = A.numbers().map(Math.trunc); if (ns.some((x) => x < 0)) { return fail(ERR.ARG); } if (ns.some((x) => x === 0)) { return 0; } const g = (a, b) => { while (b) { [a, b] = [b, a % b]; } return a; }; return ns.reduce((a, b) => a / g(a, b) * b, 1); });
+  def('MROUND', 2, 2, (A) => { const n = A.num(0); const m = A.num(1); if (m === 0) { return 0; } return decDiv(n, m, 'half').times; });
+  /** The whole numbers of GCD and LCM: a text or a single cell reads as a number (GCD("24"; 36) is 12), in a range only numbers count. */
+  function wholeNumbers(A) {
+    const out = [];
+    for (let i = 0; i < A.n; i++) {
+      const v = A.has(i) ? A.raw(i) : 0;
+      if (v instanceof RefList || v instanceof ArrayVal || (v instanceof RangeVal && !v.single)) { A.numbers(i, i + 1).forEach((x) => out.push(x)); } else { const x = deref(v, A.ctx); out.push(x == null ? 0 : toNum(x, A.L)); }
+    }
+    return out.map(Math.trunc);
+  }
+  def('GCD', 1, -1, (A) => { const ns = wholeNumbers(A); if (ns.some((x) => x < 0)) { return fail(ERR.ARG); } return ns.reduce((a, b) => { while (b) { [a, b] = [b, a % b]; } return a; }, 0); });
+  def('LCM', 1, -1, (A) => { const ns = wholeNumbers(A); if (ns.some((x) => x < 0)) { return fail(ERR.ARG); } if (ns.some((x) => x === 0)) { return 0; } const g = (a, b) => { while (b) { [a, b] = [b, a % b]; } return a; }; return ns.reduce((a, b) => a / g(a, b) * b, 1); });
   def('FACT', 1, 1, (A) => { const n = A.num(0); if (n < 0) { return fail(ERR.ARG); } return fakultaet(n); });
   def('RAND', 0, 0, () => Math.random());
   def('RANDBETWEEN', 2, 2, (A) => { const lo = Math.ceil(A.num(0)); const hi = Math.floor(A.num(1)); if (A.num(0) > A.num(1)) { return fail(ERR.ARG); } return lo + Math.floor(Math.random() * Math.max(0, hi - lo + 1)); });
-  def('SUMIF', 2, 3, (A, ctx) => { const test = A.ref(0, ERR.ARG); const sum = A.has(2) ? anchored(A.ref(2, ERR.ARG), test) : test; return ksum(numsOf(matchingCells(new Args(A.nodes.slice(0, 2), ctx), sum, 0, ctx))); });
+  def('SUMIF', 2, 3, (A, ctx) => { const test = A.ref(0, ERR.ARG); const sum = A.given(2) ? anchored(rangeGiven(A, 2), test) : test; return ksum(numsOf(matchingCells(new Args(A.nodes.slice(0, 2), ctx), sum, 0, ctx))); });
   def('SUMIFS', 3, -1, (A, ctx) => ksum(numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx))));
   def('SUMPRODUCT', 1, -1, (A) => {
     const arrs = [];
@@ -2015,8 +2122,8 @@
 
   // statistics
   def('AVERAGE', 1, -1, (A) => { const n = A.numbers(); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
-  def('MIN', 1, -1, (A) => { const n = A.numbers(0, undefined, true); return n.length ? Math.min(...n) : 0; });
-  def('MAX', 1, -1, (A) => { const n = A.numbers(0, undefined, true); return n.length ? Math.max(...n) : 0; });
+  def('MIN', 1, -1, (A) => { const n = A.numbers(0, undefined, true); return n.length ? minOf(n) : 0; });
+  def('MAX', 1, -1, (A) => { const n = A.numbers(0, undefined, true); return n.length ? maxOf(n) : 0; });
   def('MEDIAN', 1, -1, (A) => { const n = A.numbers(0, undefined, true).sort((p, q) => p - q); if (!n.length) { return fail(ERR.VALUE); } const h = Math.floor(n.length / 2); return n.length % 2 ? n[h] : (n[h - 1] + n[h]) / 2; });
   def('MODE', 1, -1, (A) => {
     const n = A.numbers(0, undefined, true).sort((p, q) => p - q);
@@ -2024,19 +2131,19 @@
     for (let i = 0; i < n.length;) { let j = i; while (j < n.length && n[j] === n[i]) { j++; } if (j - i > bestCount) { bestCount = j - i; best = n[i]; } i = j; }
     return best == null ? fail(ERR.VALUE) : best;
   });
-  const variance = (n, sample) => { if (n.length < (sample ? 2 : 1)) { return fail(ERR.DIV0); } const m = ksum(n) / n.length; const k = new KSum(); n.forEach((x) => k.add((x - m) * (x - m))); return k.value / (n.length - (sample ? 1 : 0)); };
+  const variance = (n, sample) => { if (n.length < (sample ? 2 : 1)) { return fail(ERR.DIV0); } return devSq(n) / (n.length - (sample ? 1 : 0)); };
   def('VAR', 1, -1, (A) => variance(A.numbers(0, undefined, true), true));
   def('VARP', 1, -1, (A) => variance(A.numbers(0, undefined, true), false));
   def('STDEV', 1, -1, (A) => Math.sqrt(variance(A.numbers(0, undefined, true), true)));
   def('STDEVP', 1, -1, (A) => Math.sqrt(variance(A.numbers(0, undefined, true), false)));
   // an argument that is an error is no number but it is something: COUNT(1/0) is 0, COUNTA(1/0) 1 (as Calc and Excel)
-  def('COUNT', 1, -1, (A) => A.items(0, undefined, true).filter(({ v, ref }) => (ref ? typeof v === 'number' || typeof v === 'boolean' : (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && parseInput(v, A.L.id).t === 'n')))).length);
+  def('COUNT', 1, -1, (A) => A.items(0, undefined, true).filter(({ v, ref }) => (ref ? typeof v === 'number' || typeof v === 'boolean' : (v == null || typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && parseInput(v, A.L.id).t === 'n')))).length);
   def('COUNTA', 1, -1, (A) => {
-    if (A.flags) { return A.items().filter(({ v }) => v != null).length; }
+    if (A.flags) { return A.items().filter(({ v, ref }) => v != null || !ref).length; }
     // a formula cell counts without being worked out (Calc only looks whether a cell is empty)
     let n = 0;
     for (const node of A.nodes) {
-      if (node.k === 'empty') { continue; }
+      if (node.k === 'empty') { n++; continue; } // COUNTA(1;;2) is 3
       const v = orError(() => ev(node, A.ctx), node);
       if (v instanceof RangeVal) { const sh = v.sheet; eachCell(v, (r, c) => { const x = sh.cells.get(r * MAXC + c); if (x && (x.f || x.of || x.t === 's' || x.t === 'n' || x.t === 'b' || x.t === 'e')) { n++; } }); } else if (v instanceof ArrayVal) { v.rows.forEach((row) => row.forEach((x) => { if (x != null) { n++; } })); } else if (v != null) { n++; }
     }
@@ -2045,10 +2152,10 @@
   def('COUNTBLANK', 1, 1, (A, ctx) => { const rv = A.ref(0, ERR.ARG); let used = 0; eachCell(rv, (r, c) => { const v = ctx.cellValue(rv.sheet, r, c); if (v != null && v !== '') { used++; } }); return (rv.r1 - rv.r0 + 1) * (rv.c1 - rv.c0 + 1) - used; });
   def('COUNTIF', 2, 2, (A, ctx) => countMatching(A, ctx));
   def('COUNTIFS', 2, -1, (A, ctx) => countMatching(A, ctx));
-  def('AVERAGEIF', 2, 3, (A, ctx) => { const test = A.ref(0, ERR.ARG); const avg = A.has(2) ? anchored(A.ref(2, ERR.ARG), test) : test; const n = numsOf(matchingCells(new Args(A.nodes.slice(0, 2), ctx), avg, 0, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
+  def('AVERAGEIF', 2, 3, (A, ctx) => { const test = A.ref(0, ERR.ARG); const avg = A.given(2) ? anchored(rangeGiven(A, 2), test) : test; const n = numsOf(matchingCells(new Args(A.nodes.slice(0, 2), ctx), avg, 0, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
   def('AVERAGEIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
-  def('MINIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? Math.min(...n) : 0; });
-  def('MAXIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? Math.max(...n) : 0; });
+  def('MINIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? minOf(n) : 0; });
+  def('MAXIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? maxOf(n) : 0; });
   const kth = (A, desc) => { const n = A.numbers(0, 1, true).sort((p, q) => (desc ? q - p : p - q)); const k = roundHalfAway(A.num(1), 0); if (k < 1 || k > n.length) { return fail(ERR.VALUE); } return n[k - 1]; };
   def('LARGE', 2, 2, (A) => kth(A, true));
   def('SMALL', 2, 2, (A) => kth(A, false));
@@ -2059,7 +2166,7 @@
   def('FALSE', 0, 0, () => false);
   def('IF', 1, 3, (A, ctx) => (A.bool(0) ? (A.n > 1 ? (A.has(1) ? A.raw(1) : 0) : true) : (A.n > 2 ? (A.has(2) ? A.raw(2) : 0) : (ctx.over ? EMPTY_PATH : false))));
   def('IFS', 2, -1, (A) => { for (let i = 0; i + 1 < A.n; i += 2) { if (A.bool(i)) { return A.raw(i + 1); } } return fail(ERR.NA); });
-  def('SWITCH', 3, -1, (A) => { const ok = lookupMatcher(typeof A.val(0) === 'string' ? A.val(0).replace(/[*?~]/g, '~$&') : A.val(0), A.L); let i = 1; for (; i + 1 < A.n; i += 2) { if (ok(A.val(i))) { return A.raw(i + 1); } } return i < A.n ? A.raw(i) : fail(ERR.NA); });
+  def('SWITCH', 3, -1, (A) => { const q = A.has(0) ? A.val(0) : 0; const ok = lookupMatcher(typeof q === 'string' ? q.replace(/[*?~]/g, '~$&') : q == null ? '' : q, A.L); let i = 1; for (; i + 1 < A.n; i += 2) { const v = A.has(i) ? A.val(i) : null; if (ok(v == null ? (typeof q === 'number' || typeof q === 'boolean' ? 0 : '') : v)) { return A.raw(i + 1); } } return i < A.n ? A.raw(i) : fail(ERR.NA); });
   def('CHOOSE', 2, -1, (A) => { const i = Math.trunc(A.num(0)); if (i < 1 || i >= A.n) { return fail(ERR.ARG); } return A.raw(i); });
   const catchErr = (f, onErr) => { try { const v = f(); if (isErr(v)) { return onErr(v); } return v; } catch (e) { if (isErr(e)) { return onErr(e); } throw e; } };
   def('IFERROR', 2, 2, (A) => catchErr(() => { const v = A.val(0); return v == null ? 0 : v; }, () => A.raw(1)));
@@ -2087,19 +2194,32 @@
   const chars = (s) => Array.from(s);
   def('CONCATENATE', 0, -1, (A) => { let s = ''; for (let i = 0; i < A.n; i++) { s += toText(A.val(i)); } return s; });
   def('CONCAT', 1, -1, (A) => A.items().map(({ v }) => (isErr(v) ? fail(v.code) : v == null ? '' : toText(v))).join(''));
+  /** Every place of a range row by row, the empty ones included. */
+  function wholeRange(rv, ctx, fn) {
+    if ((rv.r1 - rv.r0 + 1) * (rv.c1 - rv.c0 + 1) > 4194304) { return fail(ERR.ARG); }
+    for (let r = rv.r0; r <= rv.r1; r++) { for (let c = rv.c0; c <= rv.c1; c++) { fn(ctx.cellValue(rv.sheet, r, c)); } }
+  }
   def('TEXTJOIN', 3, -1, (A) => {
     const delims = []; const d = A.raw(0);
-    if (d instanceof RangeVal || d instanceof ArrayVal) { new Args([A.nodes[0]], A.ctx).items().forEach(({ v }) => delims.push(toText(v))); } else { delims.push(toText(deref(d, A.ctx))); }
-    const skip = A.bool(1, true);
+    const text = (v) => (isErr(v) ? fail(v.code) : v == null ? '' : toText(v));
+    // the empty cells of a range have their place too: ";" and two empty cells are three separators
+    if (d instanceof RangeVal) { wholeRange(d, A.ctx, (v) => delims.push(text(v))); } else if (d instanceof ArrayVal) { d.rows.forEach((row) => row.forEach((v) => delims.push(text(v)))); } else { delims.push(text(deref(d, A.ctx))); }
+    const skip = A.bool(1, false);
     const parts = [];
-    A.items(2).forEach(({ v }) => { if (isErr(v)) { throw v; } const s = v == null ? '' : toText(v); if (skip && s === '') { return; } parts.push(s); });
+    const add = (v) => { const s = text(v); if (skip && s === '') { return; } parts.push(s); };
+    for (let i = 2; i < A.n; i++) {
+      const v = !skip && A.has(i) ? A.raw(i) : null;
+      if (v instanceof RangeVal) { wholeRange(v, A.ctx, add); } else { A.items(i, i + 1).forEach((it) => add(it.v)); }
+    }
     let out = '';
     parts.forEach((p, i) => { out += (i ? delims[(i - 1) % delims.length] : '') + p; });
     return out;
   });
   def('LEN', 1, 1, (A) => chars(A.str(0)).length);
-  def('LEFT', 1, 2, (A) => { const n = A.has(1) ? Math.trunc(A.num(1)) : 1; if (n < 0) { return fail(ERR.ARG); } return chars(A.str(0)).slice(0, n).join(''); });
-  def('RIGHT', 1, 2, (A) => { const n = A.has(1) ? Math.trunc(A.num(1)) : 1; if (n < 0) { return fail(ERR.ARG); } const s = chars(A.str(0)); return n > 0 ? s.slice(-n).join('') : ''; });
+  /** The number of characters of LEFT and RIGHT: 1 when not said, 0 when its place is empty. */
+  const charCount = (A) => { const n = A.given(1) ? A.num(1) : 1; return n < 0 ? fail(ERR.ARG) : Math.trunc(n); };
+  def('LEFT', 1, 2, (A) => { const n = charCount(A); return chars(A.str(0)).slice(0, n).join(''); });
+  def('RIGHT', 1, 2, (A) => { const n = charCount(A); const s = chars(A.str(0)); return n > 0 ? s.slice(-n).join('') : ''; });
   def('MID', 3, 3, (A) => { const s = Math.trunc(A.num(1)); const n = Math.trunc(A.num(2)); if (s < 1 || n < 0) { return fail(ERR.ARG); } return chars(A.str(0)).slice(s - 1, s - 1 + n).join(''); });
   def('UPPER', 1, 1, (A) => A.str(0).toUpperCase());
   def('LOWER', 1, 1, (A) => A.str(0).toLowerCase());
@@ -2113,14 +2233,14 @@
   def('UNICHAR', 1, 1, (A) => { const n = Math.trunc(A.num(0)); if (n < 0 || n > 0x10FFFF) { return fail(ERR.ARG); } return String.fromCodePoint(n); });
   def('UNICODE', 1, 1, (A) => { const s = A.str(0); if (!s) { return fail(ERR.PARAM); } return s.codePointAt(0); });
   def('FIND', 2, 3, (A) => {
-    const what = A.str(0); const where = chars(A.str(1)); const start = A.has(2) ? Math.trunc(A.num(2)) : 1;
+    const what = A.str(0); const where = chars(A.str(1)); const start = A.given(2) ? Math.trunc(A.num(2)) : 1;
     if (what === '' || start < 1 || start > where.length) { return fail(ERR.VALUE); }
     const idx = where.slice(start - 1).join('').indexOf(what);
     if (idx < 0) { return fail(ERR.VALUE); }
     return start + chars(where.slice(start - 1).join('').slice(0, idx)).length;
   });
   def('SEARCH', 2, 3, (A) => {
-    const what = A.str(0); const where = chars(A.str(1)); const start = A.has(2) ? Math.trunc(A.num(2)) : 1;
+    const what = A.str(0); const where = chars(A.str(1)); const start = A.given(2) ? Math.trunc(A.num(2)) : 1;
     if (start < 1) { return fail(ERR.ARG); }
     if (what === '' || start > where.length) { return fail(ERR.VALUE); }
     const hay = where.slice(start - 1);
@@ -2139,10 +2259,10 @@
   });
   def('SUBSTITUTE', 3, 4, (A) => {
     const text = A.str(0); const old = A.str(1); const neu = A.str(2);
+    const k = A.given(3) ? Math.trunc(A.num(3)) : 0;
+    if (A.given(3) && k < 1) { return fail(ERR.ARG); }
     if (old === '') { return text; }
-    if (!A.has(3)) { return text.split(old).join(neu); }
-    const k = Math.trunc(A.num(3));
-    if (k < 1) { return fail(ERR.ARG); }
+    if (!A.given(3)) { return text.split(old).join(neu); }
     let idx = -1; let count = 0;
     for (;;) { idx = text.indexOf(old, idx + 1); if (idx < 0) { return text; } count++; if (count === k) { return text.slice(0, idx) + neu + text.slice(idx + old.length); } }
   });
@@ -2155,10 +2275,10 @@
     if (typeof v === 'string') { const p = parseInput(v, A.L.id); if (p.t !== 'n' && p.t !== 'b') { return out(v, 's'); } return out(p.v, p.t); }
     return out(v == null ? 0 : v, typeof v === 'boolean' ? 'b' : 'n');
   });
-  def('VALUE', 1, 1, (A) => { const v = A.val(0); if (typeof v === 'number') { return v; } if (typeof v === 'boolean') { return v ? 1 : 0; } const p = parseInput(v == null ? '' : String(v), A.L.id); return p.t === 'n' ? p.v : p.t === 'b' ? (p.v ? 1 : 0) : fail(ERR.ARG); });
+  def('VALUE', 1, 1, (A) => { const v = A.val(0); if (v == null) { return 0; } if (typeof v === 'number') { return v; } if (typeof v === 'boolean') { return v ? 1 : 0; } const p = parseInput(String(v), A.L.id); return p.t === 'n' ? p.v : p.t === 'b' ? (p.v ? 1 : 0) : fail(ERR.ARG); });
   def('FIXED', 1, 3, (A) => { const d = A.has(1) ? Math.trunc(A.num(1)) : 2; const noCommas = A.bool(2, false); const n = roundHalfAway(A.num(0), d); return format(n, 'n', (noCommas ? '0' : '#,##0') + (d > 0 ? '.' + '0'.repeat(d) : ''), A.L.id); });
   // two decimals unless told otherwise, and in Japanese the full-width yen sign (Calc ja-JP measured: DOLLAR(255) is ￥255.00, DOLLAR(-5) -￥5.00)
-  def('DOLLAR', 1, 2, (A) => { const d = A.has(1) ? Math.trunc(A.num(1)) : 2; const n = roundHalfAway(A.num(0), d); const code = '"' + (A.L.id === 'ja' ? '￥' : A.L.currency) + '"#,##0' + (d > 0 ? '.' + '0'.repeat(d) : ''); return format(n, 'n', code, A.L.id); });
+  def('DOLLAR', 1, 2, (A) => { const d = A.given(1) ? Math.trunc(A.num(1)) : 2; const n = roundHalfAway(A.num(0), d); const code = '"' + (A.L.id === 'ja' ? '￥' : A.L.currency) + '"#,##0' + (d > 0 ? '.' + '0'.repeat(d) : ''); return format(n, 'n', code, A.L.id); });
   def('T', 1, 1, (A) => { const v = A.val(0); return typeof v === 'string' ? v : ''; });
   def('N', 1, 1, (A) => { const v = A.val(0); return typeof v === 'number' ? v : typeof v === 'boolean' ? (v ? 1 : 0) : 0; });
 
@@ -2219,7 +2339,7 @@
   }
   function exactFind(list, q, L) { const ok = lookupMatcher(q, L); for (let i = 0; i < list.length; i++) { if (ok(list[i])) { return i; } } return -1; }
   function hvlookup(A, ctx, byRow) {
-    const q = A.val(0); const rng = lookupArea(A, 1); const idx = Math.trunc(A.num(2)); const sorted = A.has(3) ? A.bool(3) : true;
+    const q = A.val(0); const rng = lookupArea(A, 1); const idx = Math.trunc(A.num(2)); const sorted = A.given(3) ? A.bool(3) : true;
     const size = byRow ? areaH(rng) : areaW(rng);
     if (idx < 1 || idx > size) { return fail(ERR.ARG); }
     if (q == null) { return fail(ERR.NA); }
@@ -2241,11 +2361,12 @@
     const keys = vector(rng, ctx, byRow, 0);
     const pos = approxFind(keys, q, ctx.L);
     if (pos < 0) { return fail(ERR.NA); }
+    if (A.given(2) && !A.has(2)) { return fail(ERR.NA); }
     if (A.has(2)) { const res = lookupArea(A, 2); const resByRow = areaW(res) - 1 > areaH(res) - 1; return shownEmpty(resByRow ? areaAt(res, 0, pos) : areaAt(res, pos, 0)); }
     return shownEmpty(byRow ? areaAt(rng, areaH(rng) - 1, pos) : areaAt(rng, pos, areaW(rng) - 1));
   });
   def('MATCH', 2, 3, (A, ctx) => {
-    const q = A.val(0); const rng = lookupArea(A, 1); const type = A.has(2) ? A.num(2) : 1;
+    const q = A.val(0); const rng = lookupArea(A, 1); const type = A.given(2) ? A.num(2) : 1;
     if (areaH(rng) > 1 && areaW(rng) > 1) { return fail(ERR.PARAM); }
     const keys = vector(rng, ctx, areaW(rng) > 1, 0);
     const pos = type === 0 ? exactFind(keys, q, ctx.L) : approxFind(keys, q, ctx.L, type < 0);
@@ -2371,19 +2492,19 @@
   def('YEAR', 1, 1, (A) => serialToYmd(dateArg(A, 0)).y);
   def('MONTH', 1, 1, (A) => serialToYmd(dateArg(A, 0)).m);
   def('DAY', 1, 1, (A) => serialToYmd(dateArg(A, 0)).d);
-  const timeParts = (v) => { const f = v - Math.floor(v); const s = Math.floor(Math.round(f * 86400 * 1e6) / 1e6); return { h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 }; };
+  const timeParts = (v) => { const s = Math.floor(secondsOfDay(v)); return { h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 }; };
   def('HOUR', 1, 1, (A) => timeParts(dateArg(A, 0)).h);
   def('MINUTE', 1, 1, (A) => timeParts(dateArg(A, 0)).m);
   def('SECOND', 1, 1, (A) => timeParts(dateArg(A, 0)).s);
   def('WEEKDAY', 1, 2, (A) => {
-    const d = dayOfWeek(dateArg(A, 0)); const type = A.has(1) ? Math.trunc(A.num(1)) : 1;
+    const d = dayOfWeek(dateArg(A, 0)); const type = A.given(1) ? Math.trunc(A.num(1)) : 1;
     if (type === 1) { return d + 1; }
     if (type === 2 || type === 11) { return ((d + 6) % 7) + 1; }
     if (type === 3) { return (d + 6) % 7; }
     if (type >= 12 && type <= 17) { const start = (type - 10) % 7; return ((d - start + 7) % 7) + 1; }
     return fail(ERR.ARG);
   });
-  def('WEEKNUM', 1, 2, (A) => weekNum(dateArg(A, 0), A.has(1) ? Math.trunc(A.num(1)) : 1));
+  def('WEEKNUM', 1, 2, (A) => weekNum(dateArg(A, 0), A.given(1) ? Math.trunc(A.num(1)) : 1));
   def('DAYS', 2, 2, (A) => Math.floor(dateArg(A, 0)) - Math.floor(dateArg(A, 1)));
   def('DATEDIF', 3, 3, (A) => {
     const d1 = Math.floor(dateArg(A, 0)); const d2 = Math.floor(dateArg(A, 1)); const unit = A.str(2).toUpperCase();
@@ -2416,31 +2537,59 @@
       const w = A.arr(weekendIdx);
       if (w instanceof ArrayVal) { const flat = w.rows.flat(); if (flat.length !== 7) { return fail(ERR.PARAM); } weekend = flat.map((x) => toNum(x) !== 0); } else { return fail(ERR.PARAM); }
     }
-    return (serial) => weekend[dayOfWeek(serial)] || holidays.has(Math.floor(serial));
+    return workCalendar(weekend, holidays);
+  }
+  const DAY_END = 4294967295; // as far as Calc counts days
+  /**
+   * Counting working days a week at a time, so that an end or a number of days typed with zeros too many answers
+   * at once: weekend is a flag per weekday (Sunday first), holidays a set of day numbers.
+   */
+  function workCalendar(weekend, holidays) {
+    const inWeek = weekend.filter((x) => !x).length;
+    const hol = [...holidays].filter((d) => !weekend[dayOfWeek(d)]).sort((a, b) => a - b); // each a working day lost
+    const plain = (from, to) => { // days from … to that are not at a weekend, holidays or not
+      const weeks = Math.floor((to - from + 1) / 7); let n = weeks * inWeek;
+      for (let d = from + weeks * 7; d <= to; d++) { if (!weekend[dayOfWeek(d)]) { n++; } }
+      return n;
+    };
+    return {
+      /** The working days from … to, both counted (from ≤ to). */
+      count(from, to) {
+        if (Math.abs(from) > DAY_END || Math.abs(to) > DAY_END) { return fail(ERR.ARG); }
+        return plain(from, to) - hol.filter((d) => d >= from && d <= to).length;
+      },
+      /** The day n working days after d (before it when n < 0). */
+      move(d, n) {
+        if (Math.abs(d) > DAY_END || Math.abs(n) > DAY_END) { return fail(ERR.ARG); }
+        const step = n < 0 ? -1 : 1; let left = Math.abs(n);
+        const go = (k) => { const weeks = Math.floor((k - 1) / inWeek); d += step * 7 * weeks; for (let i = k - weeks * inWeek; i > 0;) { d += step; if (!weekend[dayOfWeek(d)]) { i--; } } };
+        // every holiday passed on the way asks for one day more
+        const ahead = hol.filter((h) => (step > 0 ? h > d : h < d)); if (step < 0) { ahead.reverse(); }
+        let i = 0;
+        while (left > 0) { go(left); left = 0; while (i < ahead.length && (step > 0 ? ahead[i] <= d : ahead[i] >= d)) { i++; left++; } }
+        return Math.abs(d) > DAY_END ? fail(ERR.ARG) : d;
+      },
+    };
   }
   def('NETWORKDAYS', 2, 4, (A) => {
     let s = Math.floor(dateArg(A, 0)); let e = Math.floor(dateArg(A, 1));
-    const off = offDays(A, 2, 3);
+    const cal = offDays(A, 2, 3);
     const sign = e < s ? -1 : 1;
     if (e < s) { [s, e] = [e, s]; }
-    let n = 0;
-    for (let d = s; d <= e; d++) { if (!off(d)) { n++; } }
-    return sign * n;
+    return sign * cal.count(s, e) || 0;
   });
   def('WORKDAY', 2, 3, (A) => {
-    let d = Math.floor(dateArg(A, 0)); let n = Math.trunc(A.num(1));
-    const off = offDays(A, 2, 99);
-    const step = n < 0 ? -1 : 1;
-    n = Math.abs(n);
-    while (n > 0) { d += step; if (!off(d)) { n--; } }
-    return d;
+    const d = Math.floor(dateArg(A, 0)); const n = Math.trunc(A.num(1));
+    return offDays(A, 2, 99).move(d, n);
   });
   def('DATEVALUE', 1, 1, (A) => { const v = A.val(0); if (typeof v !== 'string') { return fail(ERR.ARG); } const p = parseInput(v, A.L.id); if (p.t !== 'n' || !p.fmt || !/[yd]/.test(p.fmt)) { return fail(ERR.ARG); } return Math.floor(p.v); });
-  def('TIMEVALUE', 1, 1, (A) => { const v = A.val(0); if (typeof v !== 'string') { return fail(ERR.ARG); } const p = parseInput(v, A.L.id); if (p.t !== 'n' || !p.fmt || !/[hs]/.test(p.fmt)) { return fail(ERR.ARG); } return p.v - Math.floor(p.v); });
+  def('TIMEVALUE', 1, 1, (A) => { const v = A.val(0); if (typeof v !== 'string') { return fail(ERR.ARG); } const p = parseInput(v, A.L.id); if (p.t !== 'n' || !p.fmt || !/[hs]/.test(p.fmt)) { return fail(ERR.ARG); } return (secondsOfDay(p.v) % 86400) / 86400; });
 
   // information
   const cellOf = (A, i) => { const v = A.raw(i); if (v instanceof RangeVal) { return v; } return null; };
-  def('ISBLANK', 1, 1, (A) => { const rv = cellOf(A, 0); return !!rv && rv.single && A.ctx.cellValue(rv.sheet, rv.r0, rv.c0) == null; });
+  /** The cell an argument points at; for ISBLANK and ISFORMULA an error is not one (they answer FALSE, as in Calc and Excel). */
+  const cellOrNone = (A) => { try { return cellOf(A, 0); } catch (e) { if (isErr(e)) { return null; } throw e; } };
+  def('ISBLANK', 1, 1, (A) => { const rv = cellOrNone(A); return !!rv && rv.single && A.ctx.cellValue(rv.sheet, rv.r0, rv.c0) == null; });
   const isType = (A, test) => catchErr(() => test(A.val(0)), () => false);
   def('ISNUMBER', 1, 1, (A) => isType(A, (v) => typeof v === 'number' || typeof v === 'boolean'));
   def('ISTEXT', 1, 1, (A) => isType(A, (v) => typeof v === 'string'));
@@ -2448,58 +2597,138 @@
   def('ISERROR', 1, 1, (A) => catchErr(() => { A.val(0); return false; }, () => true));
   def('ISERR', 1, 1, (A) => catchErr(() => { A.val(0); return false; }, (e) => e.code !== ERR.NA));
   def('ISNA', 1, 1, (A) => catchErr(() => { A.val(0); return false; }, (e) => e.code === ERR.NA));
-  def('ISFORMULA', 1, 1, (A) => { const rv = cellOf(A, 0); if (!rv) { return false; } const cell = rv.sheet.cells.get(rv.r0 * MAXC + rv.c0); return !!(cell && (cell.f || cell.of)); });
+  def('ISFORMULA', 1, 1, (A) => { const rv = cellOrNone(A); if (!rv) { return false; } const cell = rv.sheet.cells.get(rv.r0 * MAXC + rv.c0); return !!(cell && (cell.f || cell.of)); });
   def('NA', 0, 0, () => fail(ERR.NA));
   def('TYPE', 1, 1, (A) => { if (A.nodes[0].k === 'array') { return 64; } const rv = catchErr(() => cellOf(A, 0), () => null); if (rv) { if (!rv.single) { return fail(ERR.VALUE); } const cell = rv.sheet.cells.get(rv.r0 * MAXC + rv.c0); if (cell && cell.f) { return 8; } } return catchErr(() => { const v = A.val(0); return typeof v === 'string' ? 2 : 1; }, () => 16); });
 
   // financial
-  const pmtOf = (r, n, pv, fv, type) => (r === 0 ? -(pv + fv) / n : -(pv * xpow(1 + r, n) + fv) * r / ((1 + r * type) * (xpow(1 + r, n) - 1)));
-  const fvOf = (r, n, pmt, pv, type) => (r === 0 ? -(pv + pmt * n) : -(pv * xpow(1 + r, n) + pmt * (1 + r * type) * (xpow(1 + r, n) - 1) / r));
+  /**
+   * (1 + r)^n as g and (1 + r)^n − 1 as m, both to the last digits: what 1 + r loses of a small rate is put back, and
+   * m is not taken as a difference of two numbers that are nearly the same.
+   */
+  function growth(r, n) {
+    const b = 1 + r;
+    let g = xpow(b, n);
+    if (r <= -1) { return { g, m: g - 1 }; }
+    const lost = Math.abs(r) < 1 ? r - (b - 1) : 1 - (b - r);
+    if (lost !== 0 && isFinite(g)) { g += g * Math.expm1(n * Math.log1p(lost / b)); }
+    const e = n * Math.log1p(r);
+    return { g, m: Math.abs(e) < 0.7 ? Math.expm1(e) : g - 1 };
+  }
+  // The five loan functions, written with the growth of a rate that does not overflow (of n or of −n periods)
+  function pmtOf(r, n, pv, fv, type) {
+    if (r === 0) { return -(pv + fv) / n; }
+    const t = 1 + r * type;
+    const back = growth(r, -n);
+    if (back.g <= 1) { return -r * (pv + fv * back.g) / (t * -back.m); }
+    const on = growth(r, n);
+    return -(pv * on.g + fv) * r / (t * on.m);
+  }
+  const fvOf = (r, n, pmt, pv, type) => { if (r === 0) { return -(pv + pmt * n); } const { g, m } = growth(r, n); return -(pv * g + pmt * (1 + r * type) * m / r); };
+  function pvOf(r, n, pmt, fv, type) {
+    if (r === 0) { return -(fv + pmt * n); }
+    const back = growth(r, -n);
+    if (isFinite(back.g)) { return -(fv * back.g - pmt * (1 + r * type) * back.m / r); }
+    const { g, m } = growth(r, n);
+    return -(fv + pmt * (1 + r * type) * m / r) / g;
+  }
   def('PMT', 3, 5, (A) => { const n = A.num(1); if (n === 0) { return fail(ERR.NUM); } return checkFinite(pmtOf(A.num(0), n, A.num(2), A.num(3, 0), A.num(4, 0) ? 1 : 0)); });
   def('FV', 3, 5, (A) => checkFinite(fvOf(A.num(0), A.num(1), A.num(2), A.num(3, 0), A.num(4, 0) ? 1 : 0)));
-  def('PV', 3, 5, (A) => { const r = A.num(0); const n = A.num(1); const pmt = A.num(2); const fv = A.num(3, 0); const type = A.num(4, 0) ? 1 : 0; if (r === 0) { return -(fv + pmt * n); } return checkFinite(-(fv + pmt * (1 + r * type) * (xpow(1 + r, n) - 1) / r) / xpow(1 + r, n)); });
-  def('NPV', 2, -1, (A) => { const r = A.num(0); const k = new KSum(); let i = 1; A.items(1).forEach(({ v }) => { if (typeof v === 'number') { k.add(v / xpow(1 + r, i)); i++; } else if (isErr(v)) { throw v; } }); return k.value; });
+  def('PV', 3, 5, (A) => checkFinite(pvOf(A.num(0), A.num(1), A.num(2), A.num(3, 0), A.num(4, 0) ? 1 : 0)));
+  def('NPV', 2, -1, (A) => { const r = A.num(0); const k = new KSum(); let i = 1; A.items(1).forEach(({ v, ref }) => { if (isErr(v)) { throw v; } if (v == null && !ref) { v = 0; } if (typeof v === 'number' || typeof v === 'boolean') { k.add(numOf(v) / xpow(1 + r, i)); i++; } else if (!ref && typeof v === 'string') { return fail(ERR.PARAM); } }); return k.value; });
+  /**
+   * The rate above −100 % nearest to the guess where f changes sign, or null: for IRR and RATE where Newton's steps
+   * from the guess do not settle although there is an answer.
+   */
+  function rateBetween(f, guess) {
+    const grid = [];
+    for (let e = -12; e < 0; e += 0.25) { grid.push(10 ** e - 1); }
+    for (let x = -0.9; x < 1; x += 0.01) { grid.push(Math.abs(x) < 0.005 ? 0 : x); }
+    for (let e = 0; e <= 9; e += 0.05) { grid.push(10 ** e); }
+    let best = null; let px = grid[0]; let py = f(px);
+    for (let i = 1; i < grid.length; i++) {
+      const x = grid[i]; const y = f(x);
+      if (y === 0) { if (!best || Math.abs(guess - x) < best.away) { best = { a: x, b: x, fa: 0, away: Math.abs(guess - x) }; } } else if (isFinite(py) && isFinite(y) && py !== 0 && (py < 0) !== (y < 0)) {
+        const away = guess < px ? px - guess : guess > x ? guess - x : 0;
+        if (!best || away < best.away) { best = { a: px, b: x, fa: py, away }; }
+      }
+      px = x; py = y;
+    }
+    if (!best) { return null; }
+    let { a, b, fa } = best;
+    if (a === b) { return a; }
+    for (let i = 0; i < 200; i++) { const c = a + (b - a) / 2; if (c === a || c === b) { break; } const y = f(c); if (y === 0) { return c; } if ((y < 0) === (fa < 0)) { a = c; fa = y; } else { b = c; } }
+    return Math.abs(f(a)) <= Math.abs(f(b)) ? a : b;
+  }
   def('IRR', 1, 2, (A) => {
     const vals = A.items(0, 1).map(({ v }) => v).filter((v) => typeof v === 'number');
-    let x = A.has(1) ? A.num(1) : 0.1;
+    const guess = A.has(1) ? A.num(1) : 0.1;
+    let x = guess; let found = null;
     for (let it = 0; it < 100; it++) {
       let f = 0; let df = 0;
       vals.forEach((v, i) => { f += v / xpow(1 + x, i); df -= i * v / xpow(1 + x, i + 1); });
       if (df === 0 || !isFinite(df)) { break; }
       const nx = x - f / df;
       if (!isFinite(nx)) { break; }
-      if (Math.abs(nx - x) < 1e-12) { return nx; }
+      if (Math.abs(nx - x) < 1e-12) { found = nx; break; }
       x = nx;
     }
-    return fail(ERR.CONV);
+    if (found !== null && found > -1) { return found; }
+    // no rate, or one below −100 %: looked for among the rates above it
+    const other = vals.every((v) => v >= 0) || vals.every((v) => v <= 0) ? null : rateBetween((r) => { let f = 0; for (let i = vals.length - 1; i >= 0; i--) { f = f / (1 + r) + vals[i]; } return f; }, guess);
+    return other !== null ? other : found !== null ? found : fail(ERR.CONV);
   });
-  def('NPER', 3, 5, (A) => { const r = A.num(0); const pmt = A.num(1); const pv = A.num(2); const fv = A.num(3, 0); const type = A.num(4, 0) ? 1 : 0; if (r === 0) { return pmt === 0 ? fail(ERR.DIV0) : -(pv + fv) / pmt; } const a = pmt * (1 + r * type); const v = xlog((a - fv * r) / (a + pv * r)) / Math.log1p(r); return isFinite(v) ? v : fail(ERR.NUM); });
+  def('NPER', 3, 5, (A) => {
+    const r = A.num(0); const pmt = A.num(1); const pv = A.num(2); const fv = A.num(3, 0); const type = A.num(4, 0) ? 1 : 0;
+    if (r === 0) { return pmt === 0 ? fail(ERR.DIV0) : -(pv + fv) / pmt; }
+    const a = pmt * (1 + r * type); const part = -(fv + pv) * r / (a + pv * r); // (a − fv·r) / (a + pv·r) − 1
+    const v = (Math.abs(part) < 0.5 ? Math.log1p(part) : xlog((a - fv * r) / (a + pv * r))) / Math.log1p(r);
+    return isFinite(v) ? v : fail(ERR.NUM);
+  });
   def('RATE', 3, 6, (A) => {
     const n = A.num(0); const pmt = A.num(1); const pv = A.num(2); const fv = A.num(3, 0); const type = A.num(4, 0) ? 1 : 0;
-    let x = A.has(5) ? A.num(5) : 0.1;
+    const guess = A.has(5) ? A.num(5) : 0.1;
     if (n <= 0) { return fail(ERR.ARG); }
-    const f = (r) => (r === 0 ? pv + pmt * n + fv : pv * xpow(1 + r, n) + pmt * (1 + r * type) * (xpow(1 + r, n) - 1) / r + fv);
+    let x = guess;
+    const f = (r) => (r === 0 ? pv + pmt * n + fv : -fvOf(r, n, pmt, pv, type) + fv);
     for (let it = 0; it < 200; it++) {
       const h = 1e-6;
       const y = f(x); const dy = (f(x + h) - f(x - h)) / (2 * h);
       if (!isFinite(y) || !isFinite(dy) || dy === 0) { break; }
       const nx = x - y / dy;
       if (!isFinite(nx) || nx <= -1) { break; }
-      if (Math.abs(nx - x) < 1e-13) { return nx; }
+      if (Math.abs(nx - x) < 1e-13) { return Math.abs(nx) < 1e-12 && f(0) === 0 ? 0 : nx; }
       x = nx;
     }
-    return fail(ERR.CONV);
+    // the same equation as of the first day, where a large rate does not overflow
+    const other = pmt === 0 && (pv === 0 || fv === 0) ? null : rateBetween((r) => (r === 0 ? f(0) : fv * growth(r, -n).g + pv - pmt * (1 + r * type) * growth(r, -n).m / r), guess);
+    return other !== null ? other : fail(ERR.CONV);
   });
-  function ipmtOf(A) {
+  /**
+   * The interest and the principal of period k. Each is worked out for itself, not as what the payment leaves:
+   * late in a long loan at a high rate that difference kept no right digit.
+   */
+  function shareOf(r, k, n, pv, fv, type) {
+    const pmt = pmtOf(r, n, pv, fv, type);
+    if (r === 0) { return { ipmt: 0, ppmt: pmt }; }
+    if (type === 1 && k === 1) { return { ipmt: 0, ppmt: pmt }; }
+    if (r <= -1) { const ipmt = type === 1 ? (fvOf(r, k - 2, pmt, pv, 1) - pmt) * r : fvOf(r, k - 1, pmt, pv, 0) * r; return { ipmt, ppmt: pmt - ipmt }; }
+    const t = type === 1 ? 1 + r : 1;
+    const all = growth(r, -n);
+    if (all.g > 1) { // a negative rate: the powers of n − k + 1 periods to go turned round
+      const on = growth(r, n); const past = growth(r, k - 1); const rest = growth(r, n - k + 1);
+      return { ipmt: -r / on.m * (pv * past.g * rest.m - fv * past.m) / t, ppmt: -(pv + fv) * r / on.m * past.g / t };
+    }
+    const rest = growth(r, -(n - k + 1)); const past = growth(r, -(k - 1));
+    return { ipmt: r / all.m * (-pv * rest.m + fv * rest.g * past.m) / t, ppmt: (pv + fv) * r * rest.g / all.m / t };
+  }
+  function shareArgs(A) {
     const r = A.num(0); const per = Math.trunc(A.num(1)); const n = A.num(2); const pv = A.num(3); const fv = A.num(4, 0); const type = A.num(5, 0) ? 1 : 0;
     if (per < 1 || per > n) { return fail(ERR.ARG); }
-    const pmt = pmtOf(r, n, pv, fv, type);
-    let ipmt;
-    if (type === 1) { ipmt = per === 1 ? 0 : (fvOf(r, per - 2, pmt, pv, 1) - pmt) * r; } else { ipmt = fvOf(r, per - 1, pmt, pv, 0) * r; }
-    return { ipmt, pmt };
+    return shareOf(r, per, n, pv, fv, type);
   }
-  def('IPMT', 4, 6, (A) => checkFinite(ipmtOf(A).ipmt));
-  def('PPMT', 4, 6, (A) => { const x = ipmtOf(A); return checkFinite(x.pmt - x.ipmt); });
+  def('IPMT', 4, 6, (A) => checkFinite(shareArgs(A).ipmt));
+  def('PPMT', 4, 6, (A) => checkFinite(shareArgs(A).ppmt));
 
 
 
@@ -2807,18 +3036,8 @@
   // the normal distribution
   const phi = (x) => 0.39894228040143268 * xexp(-(x * x) / 2);
   const integralPhi = (x) => 0.5 * erfc(-x * Math.SQRT1_2);
-  function taylor(p, x) { const k = new LSum(p[p.length - 1]); let v = k; for (let i = p.length - 2; i >= 0; i--) { v = new LSum(v.get() * x).add(p[i]); } return v.get(); }
-  const GT0 = [0.39894228040143268, -0.06649038006690545, 0.00997355701003582, -0.00118732821548045, 0.00011543468761616, -0.00000944465625950, 0.00000066596935163, -0.00000004122667415, 0.00000000227352982, 0.00000000011301172, 0.00000000000511243, -0.00000000000021218];
-  const GT2 = [0.47724986805182079, 0.05399096651318805, -0.05399096651318805, 0.02699548325659403, -0.00449924720943234, -0.00224962360471617, 0.00134977416282970, -0.00011783742691370, -0.00011515930357476, 0.00003704737285544, 0.00000282690796889, -0.00000354513195524, 0.00000037669563126, 0.00000019202407921, -0.00000005226908590, -0.00000000491799345, 0.00000000366377919, -0.00000000015981997, -0.00000000017381238, 0.00000000002624031, 0.00000000000560919, -0.00000000000172127, -0.00000000000008634, 0.00000000000007894];
-  const GT4 = [0.49996832875816688, 0.00013383022576489, -0.00026766045152977, 0.00033457556441221, -0.00028996548915725, 0.00018178605666397, -0.00008252863922168, 0.00002551802519049, -0.00000391665839292, -0.00000074018205222, 0.00000064422023359, -0.00000017370155340, 0.00000000909595465, 0.00000000944943118, -0.00000000329957075, 0.00000000029492075, 0.00000000011874477, -0.00000000004420396, 0.00000000000361422, 0.00000000000143638, -0.00000000000045848];
   /** Calc's GAUSS: the standard normal integral from 0 to x. */
-  function gauss(x) {
-    const ax = Math.abs(x);
-    const xs = Math.floor(approxValue(ax));
-    let v;
-    if (xs === 0) { v = taylor(GT0, ax * ax) * ax; } else if (xs <= 2) { v = taylor(GT2, ax - 2); } else if (xs <= 4) { v = taylor(GT4, ax - 4); } else { v = 0.5 + phi(ax) * taylor([-1, 1, -3, 15, -105], 1 / (ax * ax)) / ax; }
-    return x < 0 ? -v : v;
-  }
+  const gauss = (x) => 0.5 * erf(x * Math.SQRT1_2);
   /** The inverse of the standard normal distribution (Wichura's AS 241, as Calc). */
   function gaussinv(x) {
     const q = x - 0.5; let t; let z;
@@ -2903,6 +3122,43 @@
     const ta = b / (a + gm); const tb = a / (b + gm);
     return -a * Math.log1p(ta) - b * Math.log1p(tb) - gm + llz;
   }
+  // Densities by C. Loader's saddle-point method: the large logarithms cancel on paper, not in the arithmetic
+  /** ln Γ(n + 1) less Stirling's formula for it. */
+  function stirlingRest(n) {
+    if (n < 1) { return n === 0 ? 0 : getLogGamma(n + 1) - (n + 0.5) * xlog(n) + n - 0.9189385332046727; }
+    let more = 0; // from n to n + 1 it falls by (n + 1/2) ln((n + 1) / n) − 1
+    for (; n < 16; n++) { const u = 1 / ((2 * n + 1) * (2 * n + 1)); let w = u; for (let j = 3; w / j > 1e-19; j += 2) { more += w / j; w *= u; } }
+    const v = 1 / (n * n);
+    return (1 / 12 - (1 / 360 - (1 / 1260 - (1 / 1680 - (1 / 1188 - 691 / 360360 * v) * v) * v) * v) * v) / n + more;
+  }
+  /** x·ln(x / m) + m − x, also where x is close to m (m + ml with the digits a number has no room for). */
+  function deviance(x, m, ml) {
+    const d = (x - m) - (ml || 0);
+    if (Math.abs(d) >= 0.1 * (x + m)) { return x * xlog(x / m) - d; }
+    const v = d / (x + m); let s = d * v; let e = 2 * x * v; const v2 = v * v;
+    for (let j = 1; j < 1000; j++) { e *= v2; const t = s + e / (2 * j + 1); if (t === s) { break; } s = t; }
+    return s;
+  }
+  /** m^x e^-m / Γ(x + 1): the Poisson probability, for any x ≥ 0. */
+  function poissonAt(x, m) {
+    if (x === 0) { return xexp(-m); }
+    if (x < 16 && m < 700) { return xpow(m, x) * xexp(-m) / getGamma(x + 1); }
+    if (m < x * 1e-300) { return 0; }
+    return xexp(-stirlingRest(x) - deviance(x, m)) / Math.sqrt(2 * Math.PI * x);
+  }
+  /** Γ(n + 1) / (Γ(x + 1) Γ(n − x + 1)) p^x q^(n − x), with q = 1 − p given: the binomial probability, for any 0 ≤ x ≤ n. */
+  function binomialAt(x, n, p, q, left) {
+    if (p <= 0) { return x === 0 ? 1 : 0; }
+    if (q <= 0) { return x === n ? 1 : 0; }
+    if (x === 0) { return xexp(n * (p < 0.5 ? Math.log1p(-p) : xlog(q))); }
+    if (x === n) { return xexp(n * (q < 0.5 ? Math.log1p(-q) : xlog(p))); }
+    const y = left === undefined ? n - x : left; // the caller gives n − x where n itself is a rounded sum
+    ddAdd(x, 0, y, 0); const nl = DDL;
+    // the smaller of p and q is the exact one, the other is 1 less it: so are the two means
+    twoProd(n, Math.min(p, q)); const m = DDH; const ml = DDL + nl * Math.min(p, q); ddAdd(n, nl, -m, -ml); const o = DDH; const ol = DDL;
+    const d = p <= q ? deviance(x, m, ml) + deviance(y, o, ol) : deviance(y, m, ml) + deviance(x, o, ol);
+    return xexp(stirlingRest(n) - stirlingRest(x) - stirlingRest(y) - d) * Math.sqrt(n / (2 * Math.PI * x) / y);
+  }
   function betaPDF(x, a, b) {
     if (a === 1) {
       if (b === 1) { return 1; }
@@ -2921,40 +3177,60 @@
     const ly = x < 0.1 ? Math.log1p(-x) : xlog(0.5 - x + 0.5);
     const lx = xlog(x);
     const al = (a - 1) * lx; const bl = (b - 1) * ly; const lb = getLogBeta(a, b);
-    if (al < LOG_DBL_MAX && al > LOG_DBL_MIN && bl < LOG_DBL_MAX && bl > LOG_DBL_MIN && lb < LOG_DBL_MAX && lb > LOG_DBL_MIN && al + bl < LOG_DBL_MAX && al + bl > LOG_DBL_MIN) { return xpow(x, a - 1) * xpow(0.5 - x + 0.5, b - 1) / getBeta(a, b); }
+    if (a + b < MAX_GAMMA_ARG && al < LOG_DBL_MAX && al > LOG_DBL_MIN && bl < LOG_DBL_MAX && bl > LOG_DBL_MIN && lb < LOG_DBL_MAX && lb > LOG_DBL_MIN && al + bl < LOG_DBL_MAX && al + bl > LOG_DBL_MIN) { return xpow(x, a - 1) * xpow(0.5 - x + 0.5, b - 1) / getBeta(a, b); }
+    if (a > 1 && b > 1) { return (a + b - 1) * binomialAt(a - 1, a + b - 2, x, 0.5 - x + 0.5, b - 1); }
     return xexp(al + bl - lb);
   }
-  function betaContFrac(x, a, b) {
-    let a1 = 1; let b1 = 1; let b2 = 1 - (a + b) / (a + 1) * x; let a2; let fnorm; let cf;
-    if (b2 === 0) { a2 = 0; fnorm = 1; cf = 1; } else { a2 = 1; fnorm = 1 / b2; cf = a2 * fnorm; }
-    let cfnew = 1; let rm = 1; let done = false;
-    do {
-      const apl2m = a + 2 * rm;
-      const d2m = rm * (b - rm) * x / ((apl2m - 1) * apl2m);
-      const d2m1 = -(a + rm) * (a + b + rm) * x / (apl2m * (apl2m + 1));
-      a1 = (a2 + d2m * a1) * fnorm; b1 = (b2 + d2m * b1) * fnorm;
-      a2 = a1 + d2m1 * a2 * fnorm; b2 = b1 + d2m1 * b2 * fnorm;
-      if (b2 !== 0) { fnorm = 1 / b2; cfnew = a2 * fnorm; done = Math.abs(cf - cfnew) < Math.abs(cf) * EPS; }
-      cf = cfnew; rm += 1;
-    } while (rm < 50000 && !done);
-    return cf;
+  /**
+   * The continued fraction of the incomplete beta function (Didonato and Morris, TOMS 708), for x ≤ a / (a + b).
+   * lam = a − (a + b) x is worked out with twice the digits: for large a and b all depends on this small difference.
+   */
+  function betaContFrac(x, y, a, b, lam) {
+    const c = 1 + lam; const c0 = b / a; const c1 = 1 + 1 / a; const yp1 = y + 1;
+    let p = 1; let s = a + 1; let an = 0; let bn = 1; let an1 = 1; let bn1 = c / c1; let r = c1 / c;
+    for (let n = 1; n < 3000000; n++) {
+      const t = n / a; const w = n * (b - n) * x; let e = a / s;
+      const alpha = p * (p + c0) * e * e * (w * x);
+      e = (1 + t) / (c1 + t + t);
+      const beta = n + w / s + e * (c + n * yp1);
+      p = 1 + t; s += 2;
+      let v = alpha * an + beta * an1; an = an1; an1 = v;
+      v = alpha * bn + beta * bn1; bn = bn1; bn1 = v;
+      const old = r; r = an1 / bn1;
+      if (Math.abs(r - old) <= 1e-16 * r) { return r; }
+      an /= bn1; bn /= bn1; an1 = r; bn1 = 1;
+    }
+    return fail(ERR.CONV);
   }
-  /** The regularized incomplete beta function I_x(a, b). */
-  function betaDist(xin, alpha, beta) {
-    if (xin <= 0) { return 0; }
-    if (xin >= 1) { return 1; }
-    if (beta === 1) { return xpow(xin, alpha); }
-    if (alpha === 1) { return -Math.expm1(beta * Math.log1p(-xin)); }
-    let y = (0.5 - xin) + 0.5; let lny = Math.log1p(-xin); let x = xin; let lnx = xlog(xin); let a = alpha; let b = beta;
-    const reflect = xin > alpha / (alpha + beta);
-    if (reflect) { a = beta; b = alpha; x = y; y = xin; lnx = lny; lny = xlog(xin); }
-    let r = betaContFrac(x, a, b) / a;
-    const p = a / (a + b); const q = b / (a + b);
-    const t = a > 1 && b > 1 && p < 0.97 && q < 0.97 ? betaPDF(x, a, b) * x * y : xexp(a * lnx + b * lny - getLogBeta(a, b));
-    r *= t;
-    if (reflect) { r = 0.5 - r + 0.5; }
-    return r > 1 ? 1 : r < 0 ? 0 : r;
+  /**
+   * The regularized incomplete beta function: I_x(a, b) as p and what is left to 1 as q, each with its own digits (a
+   * probability of 1E-20 is not 1 less something). y = 1 − x is given, as the caller knows it better.
+   */
+  function betaBoth(x, y, a, b, swapped) {
+    if (x <= 0) { return { p: 0, q: 1 }; }
+    if (y <= 0) { return { p: 1, q: 0 }; }
+    const lx = x > 0.5 ? Math.log1p(-y) : xlog(x); const ly = y > 0.5 ? Math.log1p(-x) : xlog(y);
+    if (b === 1) { return { p: a * lx < -0.7 ? xpow(x, a) : xexp(a * lx), q: -Math.expm1(a * lx) }; }
+    if (a === 1) { return { p: -Math.expm1(b * ly), q: b * ly < -0.7 ? xpow(y, b) : xexp(b * ly) }; }
+    if (x <= y) { twoProd(a, x); const h = DDH; const l = DDL; twoProd(b, x); ddAdd(h, l, DDH, DDL); ddAdd(a, 0, -DDH, -DDL); } else { twoProd(a, y); const h = DDH; const l = DDL; twoProd(b, y); ddAdd(h, l, DDH, DDL); ddAdd(DDH, DDL, -b, 0); }
+    const lam = Math.max(0, DDH + DDL); // a − (a + b) x
+    if (!swapped && DDH + DDL < 0) { const r = betaBoth(y, x, b, a, true); return { p: r.q, q: r.p }; }
+    if (Math.min(a, b) >= 1e9) {
+      // the normal distribution and Temme's correction: what is left out is below 1E-14
+      const n = a + b; const sd = Math.sqrt(a / n * (b / n));
+      const am = a - lam; const bm = b + lam; const e = lam === 0 ? 0 : deviance(a, am, (a - am) - lam) + deviance(b, bm, (b - bm) + lam);
+      const eta = Math.sqrt(2 * e / n);
+      const c = eta < 1e-8 ? (b - a) / n / (3 * sd) : -1 / eta + sd / (lam / n);
+      const p = 0.5 * erfc(Math.sqrt(e)) + xexp(-e) / Math.sqrt(2 * Math.PI * n) * c;
+      return { p, q: 1 - p };
+    }
+    let t; // x^a y^b / B(a, b)
+    if (a + b < 60 && a * lx > -700 && b * ly > -700) { t = xpow(x, a) * xexp(b * ly) / getBeta(a, b); } else { t = a * b / (a + b) * binomialAt(a, a + b, x, y, b); }
+    if (t === 0) { return { p: 0, q: 1 }; }
+    const p = Math.min(1, betaContFrac(x, y, a, b, lam) * t);
+    return { p, q: 1 - p };
   }
+  const betaDist = (x, alpha, beta) => (x <= 0 ? 0 : x >= 1 ? 1 : betaBoth(x, 0.5 - x + 0.5, alpha, beta).p);
   function gammaContFraction(a, x) {
     const bigInv = EPS; const big = 1 / bigInv;
     let count = 0; let y = 1 - a; let denom = x + 2 - a; let pkm1 = x + 1; let pkm2 = 1; let qkm1 = denom * x; let qkm2 = x;
@@ -2966,37 +3242,71 @@
       if (qk !== 0) { const r = pk / qk; done = Math.abs((approx - r) / r) <= EPS / 2; approx = r; }
       pkm2 = pkm1; pkm1 = pk; qkm2 = qkm1; qkm1 = qk;
       if (Math.abs(pk) > big) { pkm2 *= bigInv; pkm1 *= bigInv; qkm2 *= bigInv; qkm1 *= bigInv; }
-    } while (!done && count < 10000);
+    } while (!done && count < 2000000);
     if (!done) { return fail(ERR.CONV); }
     return approx;
   }
   function gammaSeries(a, x) {
     let den = a; let term = 1 / a; let sum = term; let n = 1;
-    do { den += 1; term = term * x / den; sum += term; n++; } while (term / sum > EPS / 2 && n <= 10000);
-    if (n > 10000) { return fail(ERR.CONV); }
+    do { den += 1; term = term * x / den; sum += term; n++; } while (term / sum > EPS / 2 && n <= 2000000);
+    if (n > 2000000) { return fail(ERR.CONV); }
     return sum;
   }
-  function lowRegIGamma(a, x) { const f = xexp(a * xlog(x) - x - getLogGamma(a)); return x > a + 1 ? 1 - f * gammaContFraction(a, x) : f * gammaSeries(a, x); }
-  function upRegIGamma(a, x) { const f = xexp(a * xlog(x) - x - getLogGamma(a)); return x > a + 1 ? f * gammaContFraction(a, x) : 1 - f * gammaSeries(a, x); }
+  /** The regularized incomplete gamma function: from 0 to x as p, from x on as q. */
+  function gammaBoth(a, x) {
+    if (x <= 0) { return { p: 0, q: 1 }; }
+    if (a >= 1e9) {
+      // Temme's form again, for x away from a by e in the exponent; what is left out is below 1E-15
+      const e = deviance(a, x); const mu = (x - a) / a; const eta = Math.sign(mu) * Math.sqrt(2 * e / a);
+      const r = xexp(-e) / Math.sqrt(2 * Math.PI * a) * (Math.abs(eta) < 1e-8 ? -1 / 3 : 1 / mu - 1 / eta);
+      const tail = 0.5 * erfc(Math.sqrt(e));
+      if (mu > 0) { const q = tail + r; return { p: 1 - q, q }; }
+      const p = tail - r; return { p, q: 1 - p };
+    }
+    const f = a < 16 && x < 700 ? xpow(x, a) * xexp(-x) / getGamma(a) : a * poissonAt(a, x); // x^a e^-x / Γ(a)
+    if (f === 0) { return x > a ? { p: 1, q: 0 } : { p: 0, q: 1 }; }
+    if (x > a + 1) { const q = f * gammaContFraction(a, x); return { p: 1 - q, q }; }
+    const p = f * gammaSeries(a, x); return { p, q: 1 - p };
+  }
+  const lowRegIGamma = (a, x) => gammaBoth(a, x).p;
+  const upRegIGamma = (a, x) => gammaBoth(a, x).q;
   function gammaPDF(x, alpha, lambda) {
     if (x < 0) { return 0; }
     if (x === 0) { if (alpha < 1) { return fail(ERR.DIV0); } return alpha === 1 ? 1 / lambda : 0; }
     const xr = x / lambda;
-    if (xr > 1) {
-      if (xlog(xr) * (alpha - 1) < LOG_DBL_MAX && alpha < MAX_GAMMA_ARG) { return xpow(xr, alpha - 1) * xexp(-xr) / lambda / getGamma(alpha); }
-      return xexp((alpha - 1) * xlog(xr) - xr - xlog(lambda) - getLogGamma(alpha));
-    }
-    if (alpha < MAX_GAMMA_ARG) { return xpow(xr, alpha - 1) * xexp(-xr) / lambda / getGamma(alpha); }
-    return xpow(xr, alpha - 1) * xexp(-xr) / lambda / xexp(getLogGamma(alpha));
+    if (alpha < 1) { return xpow(xr, alpha - 1) * xexp(-xr) / lambda / getGamma(alpha); }
+    return poissonAt(alpha - 1, xr) / lambda;
   }
   const gammaDist = (x, alpha, lambda) => (x <= 0 ? 0 : lowRegIGamma(alpha, x / lambda));
-  const fDist = (x, f1, f2) => betaDist(f2 / (f2 + f1 * x), f2 / 2, f1 / 2);
+  /** The F distribution: up to x as p, from x on as q. */
+  function fBoth(x, f1, f2) {
+    const r = f1 / f2 * x; // x·f1 / f2 against 1
+    const back = betaBoth(r === Infinity ? 0 : 1 / (1 + r), r === Infinity ? 1 : r / (1 + r), f2 / 2, f1 / 2);
+    return { p: back.q, q: back.p };
+  }
+  const fDist = (x, f1, f2) => fBoth(x, f1, f2).q;
+  function fPDF(x, f1, f2) {
+    if (x === 0) { return f1 > 2 ? 0 : f1 === 2 ? 1 : Infinity; }
+    const f = 1 / (f2 + x * f1); const q = f2 * f; const p = x * f1 * f;
+    if (f1 >= 2) { return f1 * q / 2 * binomialAt((f1 - 2) / 2, (f1 + f2 - 2) / 2, p, q); }
+    return f1 * f1 * q / (2 * p * (f1 + f2)) * binomialAt(f1 / 2, (f1 + f2) / 2, p, q);
+  }
+  /** The t-distribution: what lies between −t and t as mid, what lies outside as out. */
+  function tBoth(t, df) {
+    t = Math.abs(t);
+    if (df > 1e12 && t < 1e3) { // the normal distribution and the first term of the difference
+      const out = erfc(t * Math.SQRT1_2) + phi(t) * t * (t * t + 1) / 2 / df; return { out, mid: 1 - out };
+    }
+    if (t > 1e150) { const x = df / t / t; return { mid: 1, out: xpow(x, df / 2) / (df / 2 * getBeta(df / 2, 0.5)) }; }
+    const d = df + t * t; const r = betaBoth(df / d, t * t / d, df / 2, 0.5);
+    return { out: r.p, mid: r.q };
+  }
   function tDist(t, df, type) {
     switch (type) {
-      case 1: return 0.5 * betaDist(df / (df + t * t), df / 2, 0.5);
-      case 2: return betaDist(df / (df + t * t), df / 2, 0.5);
-      case 3: return xpow(1 + (t * t / df), -(df + 1) / 2) / (Math.sqrt(df) * getBeta(0.5, df / 2));
-      case 4: { const X = df / (t * t + df); const R = 0.5 * betaDist(X, 0.5 * df, 0.5); return t < 0 ? R : 1 - R; }
+      case 1: return 0.5 * tBoth(t, df).out;
+      case 2: return tBoth(t, df).out;
+      case 3: { const n = df; const u = deviance(n / 2, (n + 1) / 2); const x2n = t * t / n; const s = stirlingRest(n / 2); if (n < 300) { return xexp(-(n + 1) / 2 * Math.log1p(x2n)) / (Math.sqrt(n) * getBeta(0.5, n / 2)); } const v = stirlingRest((n + 1) / 2) - s - u; const l = Math.log1p(x2n) / 2; return xexp(v - n * l) / Math.sqrt(2 * Math.PI * (1 + x2n)); }
+      case 4: { const r = tBoth(t, df); return t < 0 ? 0.5 * r.out : r.out > 0.5 ? 0.5 + 0.5 * r.mid : 1 - 0.5 * r.out; }
       default: return fail(ERR.ARG);
     }
   }
@@ -3004,12 +3314,7 @@
   const chiSqCDF = (x, df) => (x <= 0 ? 0 : lowRegIGamma(df / 2, x / 2));
   function chiSqPDF(x, df) {
     if (x <= 0) { return 0; }
-    if (df * x > 1391000) { return xexp((0.5 * df - 1) * xlog(x * 0.5) - 0.5 * x - xlog(2) - getLogGamma(0.5 * df)); }
-    let v; let c;
-    if (df % 2 < 0.5) { v = 0.5; c = 2; } else { v = 1 / Math.sqrt(x * 2 * Math.PI); c = 1; }
-    while (c < df) { v *= (x / c); c += 2; }
-    if (x >= 1425) { v = xexp(xlog(v) - x / 2); } else { v *= xexp(-x / 2); }
-    return v;
+    return df === 1 ? xexp(-x / 2) / Math.sqrt(2 * Math.PI * x) : poissonAt(df / 2 - 1, x / 2) / 2;
   }
   /** Calc's lcl_IterateInverse: bracket, then inverse quadratic interpolation; null when it does not converge. */
   function iterateInverse(fn, ax, bx) {
@@ -3050,6 +3355,11 @@
     }
     return rx;
   }
+  /**
+   * Where a distribution reaches the probability p; both(x) gives what lies below x (p) and above it (q). The smaller
+   * of the two is compared, for near 1 the other one has no digits left.
+   */
+  const inverseBy = (p, both, a, b) => inverse(p <= 0.5 ? (x) => p - both(x).p : (x) => both(x).q - (1 - p), a, b);
   const inverse = (fn, a, b) => { const v = iterateInverse(fn, a, b); return v === null ? fail(ERR.CONV) : v; };
   /** Calc's Fakultaet: n! for 0 ≤ n ≤ 170. */
   function fakultaet(x) {
@@ -3059,23 +3369,27 @@
     if (x <= 170) { let t = x; while (t > 2) { t--; x *= t; } return x; }
     return fail(ERR.VALUE);
   }
+  /** The product a (a + 1) … (a + k − 1) over k! or alone, exactly; Infinity as soon as it is too large for a number. */
+  function risingProduct(a, k, over) {
+    let v = 1n; let r = BigInt(a); let size = 1;
+    for (let i = 1; i <= k; i++, r++) {
+      v *= r; if (over) { v /= BigInt(i); }
+      size *= over ? Number(r) / i : Number(r);
+      if (size === Infinity) { return Infinity; }
+    }
+    return Number(v);
+  }
   function binomKoeff(n, k) {
     k = approxFloor(k);
-    if (n < k) { return 0; }
     if (k === 0) { return 1; }
-    let v = n / k; n--; k--;
-    while (k > 0) { v *= n / k; k--; n--; }
-    return v;
+    if (n < k) { return 0; }
+    k = Math.min(k, n - k); // at each step at least doubled, so some thousand steps are enough to overflow
+    return risingProduct(n - k + 1, k, true);
   }
   function binomPMF(x, n, p) {
     const q = (0.5 - p) + 0.5;
-    let f = xpow(q, n);
-    if (f <= DBL_MIN) {
-      f = xpow(p, n);
-      if (f <= DBL_MIN) { return betaPDF(p, x + 1, n - x + 1) / (n + 1); }
-      const max = Math.trunc(n - x); for (let i = 0; i < max && f > 0; i++) { f *= (n - i) / (i + 1) * q / p; }
-      return f;
-    }
+    let f = n > 100 ? 0 : xpow(q, n);
+    if (f <= DBL_MIN) { return binomialAt(x, n, p, q); }
     const max = Math.trunc(x); for (let i = 0; i < max && f > 0; i++) { f *= (n - i) / (i + 1) * p / q; }
     return f;
   }
@@ -3091,7 +3405,7 @@
   function hypGeom(x, n, M, N) {
     const num = []; const den = [];
     const put = (arr, lo, hi, base) => { for (let i = lo; i <= hi; ++i) { const v = base - i; if (v > 1) { arr.push(v); } } };
-    if (x + Math.min(n, M) > 500000) { return fail(ERR.VALUE); }
+    if (N > 1000) { const p = n / N; const q = (N - n) / N; return binomialAt(x, M, p, q) * binomialAt(n - x, N - M, p, q) / binomialAt(n, N, p, q); }
     let cNumVarUpper = N - n - M + x - 1; let cDenomVarLower = 1;
     if (N - n - M + x >= M - x + 1) { cNumVarUpper = M - x - 1; cDenomVarLower = N - n - 2 * (M - x) + 1; }
     let cDenomUpper = N - n - M + x + 1 - cDenomVarLower;
@@ -3160,13 +3474,19 @@
     return vals;
   }
   /** Σ(x − mean)² as Calc sums it (plain sum of approxSub squares, mean from a Kahan sum). */
-  function devSq(vals) {
-    const s = new LSum(); vals.forEach((x) => s.add(x));
-    const mean = s.get() / vals.length;
-    let v = 0;
-    for (const x of vals) { const d = approxSub(x, mean); v += d * d; }
-    return v;
+  /**
+   * The mean of a list as hi + lo and what each value lies away from it, taken with twice the digits of a number: a
+   * mean of 100000003.5 leaves the deviations 1, 2, 4 whole, and values that are all the same leave none.
+   */
+  function deviations(vals) {
+    const n = vals.length; let h = 0; let l = 0;
+    for (const x of vals) { ddAdd(h, l, x, 0); h = DDH; l = DDL; }
+    ddDiv(h, l, n, 0); const hi = DDH; const lo = DDL;
+    const dev = vals.map((x) => { ddAdd(x, 0, -hi, -lo); const d = DDH + DDL; return Math.abs(d) < Math.abs(x) * 1e-30 ? 0 : d; });
+    return { n, hi, lo, dev };
   }
+  const sumOf = (list) => { const s = new LSum(0); list.forEach((x) => s.add(x)); return s.get(); };
+  function devSq(vals) { return sumOf(deviations(vals).dev.map((d) => d * d)); }
   const varOf = (vals, sample) => { const n = vals.length; if (sample ? n <= 1 : n === 0) { return fail(ERR.DIV0); } return devSq(vals) / (sample ? n - 1 : n); };
   /** Values of the "A" forms of MIN/MAX/AVERAGE: text in cells and typed text count as 0. */
   function aValues(A) {
@@ -3208,8 +3528,8 @@
 
   // descriptive statistics
   fx('AVERAGEA', 1, -1, 'value 1; value 2; …', 'The average, text counting as 0.', (A) => { const v = aValues(A); if (!v.length) { return fail(ERR.DIV0); } const s = new LSum(); v.forEach((x) => s.add(x)); return s.get() / v.length; });
-  fx('MAXA', 1, -1, 'value 1; value 2; …', 'The largest value, text counting as 0.', (A) => { const v = aValues(A); return v.length ? Math.max(...v) : 0; });
-  fx('MINA', 1, -1, 'value 1; value 2; …', 'The smallest value, text counting as 0.', (A) => { const v = aValues(A); return v.length ? Math.min(...v) : 0; });
+  fx('MAXA', 1, -1, 'value 1; value 2; …', 'The largest value, text counting as 0.', (A) => { const v = aValues(A); return v.length ? maxOf(v) : 0; });
+  fx('MINA', 1, -1, 'value 1; value 2; …', 'The smallest value, text counting as 0.', (A) => { const v = aValues(A); return v.length ? minOf(v) : 0; });
   fx('VARA', 1, -1, 'value 1; value 2; …', 'The variance of a sample, text counting as 0.', (A) => varOf(stValues(A, true), true));
   fx('VARPA', 1, -1, 'value 1; value 2; …', 'The variance of a population, text counting as 0.', (A) => varOf(stValues(A, true), false));
   fx('STDEVA', 1, -1, 'value 1; value 2; …', 'The standard deviation of a sample, text counting as 0.', (A) => Math.sqrt(varOf(stValues(A, true), true)));
@@ -3219,30 +3539,27 @@
   alias('STDEV.S', 'STDEV', 'The standard deviation of a sample.');
   alias('STDEV.P', 'STDEVP', 'The standard deviation of a population.');
   fx('DEVSQ', 1, -1, 'number 1; number 2; …', 'The sum of squared deviations from the mean.', (A) => { const v = stValues(A, false); if (!v.length) { return fail(ERR.DIV0); } return devSq(v); });
-  fx('AVEDEV', 1, -1, 'number 1; number 2; …', 'The average of the absolute deviations from the mean.', (A) => { const v = seqOf(A); const m = mean(v); const s = new LSum(); v.forEach((x) => s.add(Math.abs(x - m))); return s.get() / v.length; });
+  fx('AVEDEV', 1, -1, 'number 1; number 2; …', 'The average of the absolute deviations from the mean.', (A) => { const v = seqOf(A); return sumOf(deviations(v).dev.map(Math.abs)) / v.length; });
   fx('GEOMEAN', 1, -1, 'number 1; number 2; …', 'The geometric mean.', (A) => { const v = seqOf(A); const s = new LSum(); for (const x of v) { if (x === 0) { return 0; } if (x < 0) { return fail(ERR.ARG); } s.add(xlog(x)); } return xexp(s.get() / v.length); });
   fx('HARMEAN', 1, -1, 'number 1; number 2; …', 'The harmonic mean.', (A) => { const v = seqOf(A); const s = new LSum(); for (const x of v) { if (x <= 0) { return fail(ERR.ARG); } s.add(1 / x); } return v.length / s.get(); });
-  function skewParts(A) { const v = seqOf(A); const s = new LSum(); v.forEach((x) => s.add(x)); return { v, n: v.length, m: s.get() / v.length }; }
   function skew(A, p) {
-    const { v, n, m } = skewParts(A);
+    const { n, dev } = deviations(seqOf(A));
     if (n < 3) { return fail(ERR.DIV0); }
-    const vs = new LSum(); v.forEach((x) => vs.add((x - m) * (x - m)));
-    const sd = Math.sqrt(vs.get() / (p ? n : n - 1));
+    const sd = Math.sqrt(sumOf(dev.map((d) => d * d)) / (p ? n : n - 1));
     if (sd === 0) { return fail(ERR.ARG); }
-    const c = new LSum(); v.forEach((x) => { const d = (x - m) / sd; c.add(d * d * d); });
-    return p ? c.get() / n : ((c.get() * n) / (n - 1)) / (n - 2);
+    const c = sumOf(dev.map((d) => { const u = d / sd; return u * u * u; }));
+    return p ? c / n : ((c * n) / (n - 1)) / (n - 2);
   }
   fx('SKEW', 1, -1, 'number 1; number 2; …', 'The skewness of a sample.', (A) => skew(A, false));
   fx('SKEWP', 1, -1, 'number 1; number 2; …', 'The skewness of a population.', (A) => skew(A, true));
   fx('KURT', 1, -1, 'number 1; number 2; …', 'The kurtosis.', (A) => {
-    const { v, n, m } = skewParts(A);
+    const { n, dev } = deviations(seqOf(A));
     if (n < 4) { return fail(ERR.DIV0); }
-    const vs = new LSum(); v.forEach((x) => vs.add((x - m) * (x - m)));
-    const sd = Math.sqrt(vs.get() / (n - 1));
+    const sd = Math.sqrt(sumOf(dev.map((d) => d * d)) / (n - 1));
     if (sd === 0) { return fail(ERR.DIV0); }
-    const p4 = new LSum(); v.forEach((x) => { const d = (x - m) / sd; p4.add((d * d) * (d * d)); });
+    const p4 = sumOf(dev.map((d) => { const u = d / sd; return (u * u) * (u * u); }));
     const kd = (n - 2) * (n - 3); const kl = n * (n + 1) / ((n - 1) * kd); const kt = 3 * (n - 1) * (n - 1) / kd;
-    return p4.get() * kl - kt;
+    return p4 * kl - kt;
   });
   fx('STANDARDIZE', 3, 3, 'x; mean; standard deviation', 'A value as a number of standard deviations from the mean.', (A) => { const x = A.num(0); const m = A.num(1); const s = A.num(2); if (s < 0) { return fail(ERR.ARG); } if (s === 0) { return fail(ERR.DIV0); } return (x - m) / s; });
   fx('FISHER', 1, 1, 'number', 'The Fisher transformation.', (A) => { const x = A.num(0); if (Math.abs(x) >= 1) { return fail(ERR.ARG); } return Math.atanh(x); });
@@ -3362,7 +3679,7 @@
   fx('MODE.SNGL', 1, -1, 'number 1; number 2; …', 'The most frequent number (the first one found).', (A) => modeMS(A, true));
   fx('MODE.MULT', 1, -1, 'number 1; number 2; …', 'The most frequent numbers, as a column.', (A) => modeMS(A, false));
   fx('PROB', 3, 4, 'data; probabilities; start; end', 'The probability that values lie between two limits.', (A) => {
-    const up0 = A.num(2); const lo0 = A.n >= 4 && A.has(3) ? A.num(3) : up0;
+    const up0 = A.num(2); const lo0 = A.given(3) ? A.num(3) : up0;
     const hi = Math.max(up0, lo0); const lo = Math.min(up0, lo0);
     const W = A.matrix(0); const P = A.matrix(1);
     if (W.h !== P.h || W.w !== P.w || !W.h || !W.w) { return fail(ERR.NA); }
@@ -3381,10 +3698,9 @@
   function pearsonCovar(A, pearson, steyx, sample) {
     const { xs, ys } = pairsOf(A, 1, 0); const n = xs.length;
     if (n < (steyx ? 3 : sample ? 2 : 1)) { return fail(ERR.VALUE); }
-    const sx = new LSum(); const sy = new LSum(); xs.forEach((x, i) => { sx.add(x); sy.add(ys[i]); });
-    const mx = sx.get() / n; const my = sy.get() / n;
+    const dx = deviations(xs).dev; const dy = deviations(ys).dev;
     const dxy = new LSum(); const dxx = new LSum(); const dyy = new LSum();
-    xs.forEach((x, i) => { const y = ys[i]; dxy.add((x - mx) * (y - my)); if (pearson) { dxx.add((x - mx) * (x - mx)); dyy.add((y - my) * (y - my)); } });
+    dx.forEach((x, i) => { const y = dy[i]; dxy.add(x * y); if (pearson) { dxx.add(x * x); dyy.add(y * y); } });
     if (pearson) {
       if (dxx.get() < DBL_MIN || (!steyx && dyy.get() < DBL_MIN)) { return fail(ERR.DIV0); }
       if (steyx) { return Math.sqrt((dyy.get() - dxy.get() * dxy.get() / dxx.get()) / (n - 2)); }
@@ -3403,10 +3719,9 @@
     const { xs: ys, ys: xs } = pairsOf(A, yi, xi);
     const n = xs.length;
     if (n < 1) { return fail(ERR.VALUE); }
-    const sx = new LSum(); const sy = new LSum(); xs.forEach((x, i) => { sx.add(x); sy.add(ys[i]); });
-    const mx = sx.get() / n; const my = sy.get() / n;
+    const X = deviations(xs); const Y = deviations(ys); const mx = X.hi; const my = Y.hi;
     const dxy = new LSum(); const dxx = new LSum();
-    xs.forEach((x, i) => { dxy.add((x - mx) * (ys[i] - my)); dxx.add((x - mx) * (x - mx)); });
+    X.dev.forEach((x, i) => { dxy.add(x * Y.dev[i]); dxx.add(x * x); });
     if (dxx.get() === 0) { return fail(ERR.DIV0); }
     return { mx, my, b: dxy.get() / dxx.get() };
   }
@@ -3418,9 +3733,9 @@
   // combinatorics and gamma
   GRP = 'Mathematical';
   fx('COMBIN', 2, 2, 'count; count chosen', 'The number of combinations without repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (k < 0 || n < 0 || k > n) { return fail(ERR.ARG); } return binomKoeff(n, k); });
-  fx('COMBINA', 2, 2, 'count; count chosen', 'The number of combinations with repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (k < 0 || n < 0 || k > n) { return fail(ERR.ARG); } return binomKoeff(n + k - 1, k); });
+  fx('COMBINA', 2, 2, 'count; count chosen', 'The number of combinations with repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (k < 0 || n < 0) { return fail(ERR.ARG); } return n === 0 ? (k === 0 ? 1 : 0) : k < n ? risingProduct(n, k, true) : risingProduct(k + 1, n - 1, true); });
   GRP = 'Statistical';
-  fx('PERMUT', 2, 2, 'count; count chosen', 'The number of permutations without repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (n < 0 || k < 0 || k > n) { return fail(ERR.ARG); } if (k === 0) { return 1; } let v = n; for (let i = k - 1; i >= 1; i--) { v *= n - i; } return v; });
+  fx('PERMUT', 2, 2, 'count; count chosen', 'The number of permutations without repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (n < 0 || k < 0 || k > n) { return fail(ERR.ARG); } return k === 0 ? 1 : risingProduct(n - k + 1, k, false); });
   fx('PERMUTATIONA', 2, 2, 'count; count chosen', 'The number of permutations with repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (n < 0 || k < 0) { return fail(ERR.ARG); } return xpow(n, k); });
   fx('GAMMA', 1, 1, 'number', 'The gamma function.', (A) => { const x = A.num(0); if (x <= 0 && x === approxFloor(x)) { return fail(ERR.ARG); } return getGamma(x); });
   fx('GAMMALN', 1, 1, 'number', 'The natural logarithm of the gamma function.', (A) => { const x = A.num(0); if (x <= 0) { return fail(ERR.ARG); } return getLogGamma(x); });
@@ -3451,16 +3766,16 @@
   fx('LOGNORM.DIST', 4, 4, 'x; mean; standard deviation; cumulative', 'The lognormal distribution.', logNormDist);
   fx('LOGINV', 1, 3, 'probability; mean; standard deviation', 'The inverse of the lognormal distribution.', (A) => { const s = A.n === 3 ? A.num(2) : 1; const m = A.n >= 2 ? A.num(1) : 0; const p = A.num(0); if (s <= 0 || p <= 0 || p >= 1) { return fail(ERR.ARG); } return xexp(m + s * gaussinv(p)); });
   alias('LOGNORM.INV', 'LOGINV');
-  const expDist = (A) => { const x = A.num(0); const l = A.num(1); const k = A.num(2); if (l <= 0) { return fail(ERR.ARG); } if (k === 0) { return x >= 0 ? l * xexp(-l * x) : 0; } return x > 0 ? 1 - xexp(-l * x) : 0; };
+  const expDist = (A) => { const x = A.num(0); const l = A.num(1); const k = A.num(2); if (l <= 0) { return fail(ERR.ARG); } if (k === 0) { return x >= 0 ? l * xexp(-l * x) : 0; } return x > 0 ? -Math.expm1(-l * x) : 0; };
   fx('EXPONDIST', 3, 3, 'x; lambda; cumulative', 'The exponential distribution.', expDist);
   alias('EXPON.DIST', 'EXPONDIST');
-  const weibull = (A) => { const x = A.num(0); const a = A.num(1); const b = A.num(2); const k = A.num(3); if (a <= 0 || b <= 0 || x < 0) { return fail(ERR.ARG); } if (k === 0) { return a / xpow(b, a) * xpow(x, a - 1) * xexp(-xpow(x / b, a)); } return 1 - xexp(-xpow(x / b, a)); };
+  const weibull = (A) => { const x = A.num(0); const a = A.num(1); const b = A.num(2); const k = A.num(3); if (a <= 0 || b <= 0 || x < 0) { return fail(ERR.ARG); } if (k === 0) { return a / b * xpow(x / b, a - 1) * xexp(-xpow(x / b, a)); } return -Math.expm1(-xpow(x / b, a)); };
   fx('WEIBULL', 4, 4, 'x; alpha; beta; cumulative', 'The Weibull distribution.', weibull);
   alias('WEIBULL.DIST', 'WEIBULL');
   const poisson = (A) => {
     const cum = A.n !== 3 || A.bool(2); const l = A.num(1); const x = approxFloor(A.num(0));
     if (l <= 0 || x < 0) { return fail(ERR.ARG); }
-    if (!cum) { if (l > 712) { return xexp(x * xlog(l) - l - getLogGamma(x + 1)); } let p = 1; for (let f = 0; f < x; ++f) { p *= l / (f + 1); } return p * xexp(-l); }
+    if (!cum) { if (l > 712 || x > 1000) { return poissonAt(x, l); } let p = 1; for (let f = 0; f < x; ++f) { p *= l / (f + 1); } return p * xexp(-l); }
     if (l > 712) { return upRegIGamma(x + 1, l); }
     if (x >= 936) { return 1; }
     let t = xexp(-l); const s = new LSum(t); const end = Math.trunc(x);
@@ -3477,6 +3792,7 @@
     if (p === 1) { return x === n ? 1 : 0; }
     if (!cum) { return binomPMF(x, n, p); }
     if (x === n) { return 1; }
+    if (n > 100) { return betaBoth(q, p, n - x, x + 1).p; }
     let f = xpow(q, n);
     if (x === 0) { return f; }
     if (f <= DBL_MIN) {
@@ -3501,6 +3817,11 @@
     const valid = xs >= 0 && xs <= xe && xe <= n;
     if (valid && p > 0 && p < 1) {
       if (xs === xe) { return binomPMF(xs, n, p); }
+      if (n > 100) {
+        if (xe - xs < 1000) { const s = new LSum(0); for (let i = xs; i <= xe; i++) { s.add(binomPMF(i, n, p)); } return s.get(); }
+        const hi = betaBoth(q, p, n - xe, xe + 1); const lo = xs === 0 ? { p: 0, q: 1 } : betaBoth(q, p, n - xs + 1, xs);
+        return xe < n * p ? hi.p - lo.p : lo.q - hi.q; // the smaller tails keep their digits
+      }
       let f = xpow(q, n);
       if (f > DBL_MIN) { return binomRange(n, xs, xe, f, p, q); }
       f = xpow(p, n);
@@ -3516,32 +3837,51 @@
     if (alpha === 0) { return 0; }
     if (alpha === 1) { return p === 0 ? 0 : n; }
     const q = (0.5 - p) + 0.5; const max = Math.trunc(n); let i;
-    if (q > p) {
-      let f = xpow(q, n);
-      if (f > DBL_MIN) { const s = new LSum(f); for (i = 0; i < max && s.get() < alpha; i++) { f *= (n - i) / (i + 1) * p / q; s.add(f); } return i; }
-      const s = new LSum(0); for (i = 0; i < max && s.get() < alpha; i++) { s.add(betaPDF(p, i + 1, n - i + 1) / (n + 1)); } return i - 1;
+    if (n > 1000 || p === 0 || p === 1) {
+      // halving the range, each time by the cumulative probability: adding up one by one took a page of trials for ever
+      if (p === 0) { return 0; }
+      if (p === 1) { return n; }
+      const enough = (k) => { const r = betaBoth(q, p, n - k, k + 1); return alpha <= 0.5 ? r.p >= alpha : r.q <= 1 - alpha; };
+      let lo = -1; let hi = n;
+      while (hi - lo > 1) { const mid = lo + Math.floor((hi - lo) / 2); if (enough(mid)) { hi = mid; } else { lo = mid; } }
+      return hi;
     }
+    if (q > p) { let f = xpow(q, n); const s = new LSum(f); for (i = 0; i < max && s.get() < alpha; i++) { f = binomPMF(i + 1, n, p); s.add(f); } return i; }
     let f = xpow(p, n);
-    if (f > DBL_MIN) { const s = new LSum(1 - f); for (i = 0; i < max && s.get() >= alpha; i++) { f *= (n - i) / (i + 1) * q / p; s.add(-f); } return n - i; }
-    const s = new LSum(0); alpha = 1 - alpha; for (i = 0; i < max && s.get() < alpha; i++) { s.add(betaPDF(q, i + 1, n - i + 1) / (n + 1)); } return n - i + 1;
+    const s = new LSum(1 - f); for (i = 0; i < max && s.get() >= alpha; i++) { f = binomPMF(n - i - 1, n, p); s.add(-f); } return n - i;
   });
   alias('BINOM.INV', 'CRITBINOM');
-  fx('NEGBINOMDIST', 3, 3, 'failures; successes; probability', 'The negative binomial distribution.', (A) => { const f = approxFloor(A.num(0)); const s = approxFloor(A.num(1)); const p = A.num(2); if (f + s <= 1 || p < 0 || p > 1) { return fail(ERR.ARG); } const q = 1 - p; let v = xpow(p, s); for (let i = 0; i < f; i++) { v *= (i + s) / (i + 1) * q; } return v; });
-  fx('NEGBINOM.DIST', 4, 4, 'failures; successes; probability; cumulative', 'The negative binomial distribution.', (A) => { const f = approxFloor(A.num(0)); const s = approxFloor(A.num(1)); const p = A.num(2); const cum = A.bool(3); if (s < 1 || f < 0 || p < 0 || p > 1) { return fail(ERR.ARG); } const q = 1 - p; if (cum) { return 1 - betaDist(q, f + 1, s); } let v = xpow(p, s); for (let i = 0; i < f; i++) { v *= (i + s) / (i + 1) * q; } return v; });
+  function negBinom(f, s, p) {
+    const q = 1 - p;
+    if (f + s > 100 && s > 0) { return s / (s + f) * binomialAt(s, s + f, p, q); }
+    let v = xpow(p, s); for (let i = 0; i < f; i++) { v *= (i + s) / (i + 1) * q; } return v;
+  }
+  fx('NEGBINOMDIST', 3, 3, 'failures; successes; probability', 'The negative binomial distribution.', (A) => { const f = approxFloor(A.num(0)); const s = approxFloor(A.num(1)); const p = A.num(2); if ((f + s <= 1 && !(f === 0 && s === 1)) || p < 0 || p > 1) { return fail(ERR.ARG); } return negBinom(f, s, p); });
+  fx('NEGBINOM.DIST', 4, 4, 'failures; successes; probability; cumulative', 'The negative binomial distribution.', (A) => { const f = approxFloor(A.num(0)); const s = approxFloor(A.num(1)); const p = A.num(2); const cum = A.bool(3); if (s < 1 || f < 0 || p < 0 || p > 1) { return fail(ERR.ARG); } return cum ? betaBoth(p, 0.5 - p + 0.5, s, f + 1).p : negBinom(f, s, p); });
   const hypGeomFn = (A) => {
     const cum = A.n === 5 && A.bool(4);
     const x = approxFloor(A.num(0)); const n = approxFloor(A.num(1)); const M = approxFloor(A.num(2)); const N = approxFloor(A.num(3));
     if (x < 0 || n < x || N < n || N < M || M < 0) { return fail(ERR.ARG); }
-    const s = new LSum(0);
-    for (let i = cum ? 0 : x; i <= x; i++) { if (n - i <= N - M && i <= M) { s.add(hypGeom(i, n, M, N)); } }
-    return s.get();
+    const lowest = Math.max(0, n - (N - M)); const highest = Math.min(n, M);
+    if (!cum) { return x < lowest || x > highest ? 0 : hypGeom(x, n, M, N); }
+    if (x < lowest) { return 0; }
+    if (x >= highest) { return 1; }
+    // from x away from the middle, each probability from the one before it, until nothing more is added
+    const down = x <= (n + 1) * ((M + 1) / (N + 2));
+    let i = down ? x : x + 1; let v = hypGeom(i, n, M, N); const s = new LSum(v);
+    for (let k = 0; v > s.get() * 1e-18; k++) {
+      if (k > 100000000) { return fail(ERR.CONV); }
+      if (down) { if (i <= lowest) { break; } v *= i / (M - i + 1) * ((N - M - n + i) / (n - i + 1)); i--; } else { if (i >= highest) { break; } v *= (M - i) / (i + 1) * ((n - i) / (N - M - n + i + 1)); i++; }
+      s.add(v);
+    }
+    return down ? s.get() : 1 - s.get();
   };
   fx('HYPGEOMDIST', 4, 5, 'successes; sample size; population successes; population size; cumulative', 'The hypergeometric distribution.', hypGeomFn);
   fx('HYPGEOM.DIST', 5, 5, 'successes; sample size; population successes; population size; cumulative', 'The hypergeometric distribution.', hypGeomFn);
   const gammaDistFn = (odff) => (A) => { const cum = A.n === 4 ? A.bool(3) : true; const x = A.num(0); const a = A.num(1); const b = A.num(2); if ((!odff && x < 0) || a <= 0 || b <= 0) { return fail(ERR.ARG); } return cum ? gammaDist(x, a, b) : gammaPDF(x, a, b); };
   fx('GAMMADIST', 3, 4, 'x; alpha; beta; cumulative', 'The gamma distribution.', gammaDistFn(true));
   fx('GAMMA.DIST', 4, 4, 'x; alpha; beta; cumulative', 'The gamma distribution.', gammaDistFn(false));
-  fx('GAMMAINV', 3, 3, 'probability; alpha; beta', 'The inverse of the gamma distribution.', (A) => { const p = A.num(0); const a = A.num(1); const b = A.num(2); if (a <= 0 || b <= 0 || p < 0 || p >= 1) { return fail(ERR.ARG); } if (p === 0) { return 0; } const st = a * b; return inverse((x) => p - gammaDist(x, a, b), st * 0.5, st); });
+  fx('GAMMAINV', 3, 3, 'probability; alpha; beta', 'The inverse of the gamma distribution.', (A) => { const p = A.num(0); const a = A.num(1); const b = A.num(2); if (a <= 0 || b <= 0 || p < 0 || p >= 1) { return fail(ERR.ARG); } if (p === 0) { return 0; } const st = a * b; return inverseBy(p, (x) => gammaBoth(a, x / b), st * 0.5, st); });
   alias('GAMMA.INV', 'GAMMAINV');
   fx('BETADIST', 3, 6, 'x; alpha; beta; start; end; cumulative', 'The beta distribution.', (A) => {
     const cum = A.n === 6 ? A.bool(5) : true; const hi = A.n >= 5 ? A.num(4) : 1; const lo = A.n >= 4 ? A.num(3) : 0;
@@ -3563,7 +3903,7 @@
   fx('BETAINV', 3, 5, 'probability; alpha; beta; start; end', 'The inverse of the beta distribution.', (A) => {
     const hi = A.n === 5 ? A.num(4) : 1; const lo = A.n >= 4 ? A.num(3) : 0; const b = A.num(2); const a = A.num(1); const p = A.num(0);
     if (p < 0 || p > 1 || lo >= hi || a <= 0 || b <= 0) { return fail(ERR.ARG); }
-    return lo + inverse((x) => p - betaDist(x, a, b), 0, 1) * (hi - lo);
+    return lo + inverseBy(p, (x) => (x <= 0 ? { p: 0, q: 1 } : x >= 1 ? { p: 1, q: 0 } : betaBoth(x, 0.5 - x + 0.5, a, b)), 0, 1) * (hi - lo);
   });
   alias('BETA.INV', 'BETAINV');
   fx('TDIST', 3, 3, 'x; degrees of freedom; tails', 'The t-distribution (one or two tails).', (A) => { const t = A.num(0); const df = approxFloor(A.num(1)); const fl = approxFloor(A.num(2)); if (df < 1 || t < 0 || (fl !== 1 && fl !== 2)) { return fail(ERR.ARG); } return tDist(t, df, fl); });
@@ -3574,8 +3914,9 @@
   const tInv = (type) => (A) => {
     const p = A.num(0); const df = approxFloor(A.num(1));
     if (df < 1 || p <= 0 || p > 1) { return fail(ERR.ARG); }
-    const inv = (pp) => inverse((x) => pp - tDist(x, df, type), df * 0.5, df);
-    if (type === 4) { if (p === 1) { return fail(ERR.ARG); } return p < 0.5 ? -inv(1 - p) : inv(p); }
+    // the t for which out of |x| > t comes `out`
+    const inv = (out) => (out === 1 ? 0 : inverseBy(out, (x) => { const r = tBoth(x, df); return { p: r.out, q: r.mid }; }, df * 0.5, df));
+    if (type === 4) { if (p === 1) { return fail(ERR.ARG); } return p < 0.5 ? -inv(2 * p) : inv(2 * (1 - p)); }
     return inv(p);
   };
   fx('TINV', 2, 2, 'probability; degrees of freedom', 'The inverse of the two-tailed t-distribution.', tInv(2));
@@ -3587,10 +3928,9 @@
   fx('F.DIST', 3, 4, 'x; degrees of freedom 1; degrees of freedom 2; cumulative', 'The left-tailed F distribution.', (A) => {
     const cum = A.n === 3 || !A.has(3) ? true : A.bool(3);
     const { x, f1, f2 } = fArgs(A);
-    if (cum) { return 1 - fDist(x, f1, f2); }
-    return xpow(f1 / f2, f1 / 2) * xpow(x, (f1 / 2) - 1) / (xpow((1 + (x * f1 / f2)), (f1 + f2) / 2) * getBeta(f1 / 2, f2 / 2));
+    return cum ? fBoth(x, f1, f2).p : fPDF(x, f1, f2);
   });
-  const fInv = (left) => (A) => { const p = A.num(0); const f1 = approxFloor(A.num(1)); const f2 = approxFloor(A.num(2)); if (p <= 0 || f1 < 1 || f2 < 1 || f1 >= 1e10 || f2 >= 1e10 || p > 1) { return fail(ERR.ARG); } const pp = left ? 1 - p : p; return inverse((x) => pp - fDist(x, f1, f2), f1 * 0.5, f1); };
+  const fInv = (left) => (A) => { const p = A.num(0); const f1 = approxFloor(A.num(1)); const f2 = approxFloor(A.num(2)); if (p <= 0 || f1 < 1 || f2 < 1 || f1 >= 1e10 || f2 >= 1e10 || p > 1) { return fail(ERR.ARG); } return p === 1 ? (left ? fail(ERR.CONV) : 0) : inverseBy(p, (x) => { const r = fBoth(x, f1, f2); return left ? r : { p: r.q, q: r.p }; }, f1 * 0.5, f1); };
   fx('FINV', 3, 3, 'probability; degrees of freedom 1; degrees of freedom 2', 'The inverse of the right-tailed F distribution.', fInv(false));
   alias('F.INV.RT', 'FINV');
   fx('F.INV', 3, 3, 'probability; degrees of freedom 1; degrees of freedom 2', 'The inverse of the left-tailed F distribution.', fInv(true));
@@ -3599,28 +3939,28 @@
   fx('CHISQ.DIST.RT', 2, 2, 'x; degrees of freedom', 'The right-tailed chi-square distribution.', chiDistFn(false));
   fx('CHISQDIST', 2, 3, 'x; degrees of freedom; cumulative', 'The chi-square distribution.', (A) => { const cum = A.n === 3 ? A.bool(2) : true; const df = approxFloor(A.num(1)); if (df < 1) { return fail(ERR.ARG); } const x = A.num(0); return cum ? chiSqCDF(x, df) : chiSqPDF(x, df); });
   fx('CHISQ.DIST', 3, 3, 'x; degrees of freedom; cumulative', 'The left-tailed chi-square distribution.', (A) => { const cum = A.bool(2); const df = approxFloor(A.num(1)); if (df < 1 || df > 1e10) { return fail(ERR.ARG); } const x = A.num(0); if (x < 0) { return fail(ERR.ARG); } return cum ? chiSqCDF(x, df) : chiSqPDF(x, df); });
-  fx('CHIINV', 2, 2, 'probability; degrees of freedom', 'The inverse of the right-tailed chi-square distribution.', (A) => { const p = A.num(0); const df = approxFloor(A.num(1)); if (df < 1 || p <= 0 || p > 1) { return fail(ERR.ARG); } return inverse((x) => p - chiDist(x, df), df * 0.5, df); });
+  fx('CHIINV', 2, 2, 'probability; degrees of freedom', 'The inverse of the right-tailed chi-square distribution.', (A) => { const p = A.num(0); const df = approxFloor(A.num(1)); if (df < 1 || p <= 0 || p > 1) { return fail(ERR.ARG); } return inverseBy(p, (x) => { const r = gammaBoth(df / 2, x / 2); return { p: r.q, q: r.p }; }, df * 0.5, df); });
   alias('CHISQ.INV.RT', 'CHIINV');
-  fx('CHISQINV', 2, 2, 'probability; degrees of freedom', 'The inverse of the left-tailed chi-square distribution.', (A) => { const p = A.num(0); const df = approxFloor(A.num(1)); if (df < 1 || p < 0 || p >= 1) { return fail(ERR.ARG); } return inverse((x) => p - chiSqCDF(x, df), df * 0.5, df); });
+  fx('CHISQINV', 2, 2, 'probability; degrees of freedom', 'The inverse of the left-tailed chi-square distribution.', (A) => { const p = A.num(0); const df = approxFloor(A.num(1)); if (df < 1 || p < 0 || p >= 1) { return fail(ERR.ARG); } return inverseBy(p, (x) => gammaBoth(df / 2, x / 2), df * 0.5, df); });
   alias('CHISQ.INV', 'CHISQINV');
   fx('CONFIDENCE', 3, 3, 'alpha; standard deviation; size', 'The confidence interval of a population mean (normal distribution).', (A) => { const a = A.num(0); const s = A.num(1); const n = approxFloor(A.num(2)); if (s <= 0 || a <= 0 || a >= 1 || n < 1) { return fail(ERR.ARG); } return gaussinv(1 - a / 2) * s / Math.sqrt(n); });
   alias('CONFIDENCE.NORM', 'CONFIDENCE');
-  fx('CONFIDENCE.T', 3, 3, 'alpha; standard deviation; size', 'The confidence interval of a population mean (t-distribution).', (A) => { const a = A.num(0); const s = A.num(1); const n = approxFloor(A.num(2)); if (s <= 0 || a <= 0 || a >= 1 || n < 1) { return fail(ERR.ARG); } if (n === 1) { return fail(ERR.DIV0); } return s * inverse((x) => a - tDist(x, n - 1, 2), (n - 1) * 0.5, n - 1) / Math.sqrt(n); });
+  fx('CONFIDENCE.T', 3, 3, 'alpha; standard deviation; size', 'The confidence interval of a population mean (t-distribution).', (A) => { const a = A.num(0); const s = A.num(1); const n = approxFloor(A.num(2)); if (s <= 0 || a <= 0 || a >= 1 || n < 1) { return fail(ERR.ARG); } if (n === 1) { return fail(ERR.DIV0); } return s * inverseBy(a, (x) => { const r = tBoth(x, n - 1); return { p: r.out, q: r.mid }; }, (n - 1) * 0.5, n - 1) / Math.sqrt(n); });
   fx('ZTEST', 2, 3, 'data; mu; sigma', 'The one-tailed probability of a z-test.', (A) => {
     let sigma = 0;
     if (A.n === 3) { sigma = A.num(2); if (sigma <= 0) { return fail(ERR.ARG); } }
     const x = A.num(1);
     const v = matNums(A.matrix(0));
-    const s = new LSum(); const sq = new LSum(); v.forEach((t) => { s.add(t); sq.add(t * t); });
     const n = v.length;
     if (n <= 1) { return fail(ERR.DIV0); }
-    const mu = s.get() / n;
-    if (A.n !== 3) { const ssn = s.get() * s.get() / n; const sg = sq.copy().add(-ssn).get() / (n - 1); if (sg === 0) { return fail(ERR.DIV0); } return 0.5 - gauss((mu - x) / Math.sqrt(sg / n)); }
-    return 0.5 - gauss((mu - x) * Math.sqrt(n) / sigma);
+    const d = deviations(v); const away = (d.hi - x) + d.lo;
+    if (A.n !== 3) { const sg = sumOf(d.dev.map((t) => t * t)) / (n - 1); if (sg === 0) { return fail(ERR.DIV0); } return integralPhi(-away / Math.sqrt(sg / n)); }
+    return integralPhi(-away * Math.sqrt(n) / sigma);
   });
   alias('Z.TEST', 'ZTEST');
-  function sumSq(v) { const s = new LSum(); const q = new LSum(); v.forEach((x) => { s.add(x); q.add(x * x); }); return { s, q, n: v.length }; }
-  const varFrom = (o) => { const x = o.s.get() * o.s.get() / o.n; return o.q.copy().add(-x).get(); };
+  /** What the t and F tests need of a sample: its size, its mean (hi + lo) and the sum of the squared deviations. */
+  function sampleOf(v) { if (!v.length) { return { n: 0, hi: 0, lo: 0, sq: 0 }; } const d = deviations(v); return { n: d.n, hi: d.hi, lo: d.lo, sq: sumOf(d.dev.map((x) => x * x)) }; }
+  const meansApart = (a, b) => Math.abs((a.hi - b.hi) + (a.lo - b.lo));
   fx('TTEST', 4, 4, 'data 1; data 2; tails; type', 'The probability of a Student t-test.', (A) => {
     const typ = approxFloor(A.num(3)); const tails = approxFloor(A.num(2));
     if (tails !== 1 && tails !== 2) { return fail(ERR.ARG); }
@@ -3628,40 +3968,36 @@
     let t; let df;
     if (typ === 1) {
       if (X.h !== Y.h || X.w !== Y.w) { return fail(ERR.ARG); }
-      let cnt = 0; const s1 = new LSum(); const s2 = new LSum(); const sd = new LSum();
-      for (let c = 0; c < X.w; c++) { for (let r = 0; r < X.h; r++) { const a = X.rows[r][c]; const b = Y.rows[r][c]; if (a == null || b == null || typeof a === 'string' || typeof b === 'string') { continue; } if (isErr(a)) { throw a; } if (isErr(b)) { throw b; } const x1 = numOf(a); const x2 = numOf(b); s1.add(x1); s2.add(x2); sd.add((x1 - x2) * (x1 - x2)); cnt++; } }
-      if (cnt < 1) { return fail(ERR.VALUE); }
-      const sD = s1.copy().addSum(s2.neg());
-      const dv = new LSum(sd.get() * cnt); dv.add(-(sD.get() * sD.get()));
-      const divider = dv.get();
-      if (divider === 0) { return fail(ERR.DIV0); }
-      t = Math.abs(sD.get()) * Math.sqrt((cnt - 1) / divider); df = cnt - 1;
+      const diffs = [];
+      for (let c = 0; c < X.w; c++) { for (let r = 0; r < X.h; r++) { const a = X.rows[r][c]; const b = Y.rows[r][c]; if (a == null || b == null || typeof a === 'string' || typeof b === 'string') { continue; } if (isErr(a)) { throw a; } if (isErr(b)) { throw b; } diffs.push(numOf(a) - numOf(b)); } }
+      if (!diffs.length) { return fail(ERR.VALUE); }
+      const d = sampleOf(diffs);
+      if (d.sq === 0) { return fail(ERR.DIV0); }
+      df = d.n - 1; t = Math.abs(d.hi) / Math.sqrt(d.sq / df / d.n);
     } else if (typ === 2 || typ === 3) {
-      const a = sumSq(matNums(X)); const b = sumSq(matNums(Y));
+      const a = sampleOf(matNums(X)); const b = sampleOf(matNums(Y));
       if (a.n < 2 || b.n < 2) { return fail(ERR.VALUE); }
       if (typ === 3) {
-        const v1 = varFrom(a) / (a.n - 1) / a.n; const v2 = varFrom(b) / (b.n - 1) / b.n;
+        const v1 = a.sq / (a.n - 1) / a.n; const v2 = b.sq / (b.n - 1) / b.n;
         if (v1 + v2 === 0) { return fail(ERR.VALUE); }
-        const dm = new LSum(a.s.get() / a.n).addSum(new LSum(b.s.get() / b.n).neg());
-        t = Math.abs(dm.get()) / Math.sqrt(v1 + v2);
+        t = meansApart(a, b) / Math.sqrt(v1 + v2);
         const c = v1 / (v1 + v2);
         df = 1 / (c * c / (a.n - 1) + (1 - c) * (1 - c) / (b.n - 1));
       } else {
-        const v1 = varFrom(a) / (a.n - 1); const v2 = varFrom(b) / (b.n - 1);
-        t = Math.abs(a.s.get() / a.n - b.s.get() / b.n) / Math.sqrt((a.n - 1) * v1 + (b.n - 1) * v2) * Math.sqrt(a.n * b.n * (a.n + b.n - 2) / (a.n + b.n));
+        t = meansApart(a, b) / Math.sqrt(a.sq + b.sq) * Math.sqrt(a.n * b.n * (a.n + b.n - 2) / (a.n + b.n));
         df = a.n + b.n - 2;
       }
     } else { return fail(ERR.ARG); }
-    return tDist(t, df, tails);
+    return isNaN(t) ? t : tDist(t, df, tails);
   });
   alias('T.TEST', 'TTEST');
   fx('FTEST', 2, 2, 'data 1; data 2', 'The two-tailed probability of an F-test.', (A) => {
-    const a = sumSq(matNums(A.matrix(0))); const b = sumSq(matNums(A.matrix(1)));
+    const a = sampleOf(matNums(A.matrix(0))); const b = sampleOf(matNums(A.matrix(1)));
     if (a.n < 2 || b.n < 2) { return fail(ERR.VALUE); }
-    const s1 = varFrom(a) / (a.n - 1); const s2 = varFrom(b) / (b.n - 1);
+    const s1 = a.sq / (a.n - 1); const s2 = b.sq / (b.n - 1);
     if (s1 === 0 || s2 === 0) { return fail(ERR.VALUE); }
-    const p = s1 > s2 ? fDist(s1 / s2, a.n - 1, b.n - 1) : fDist(s2 / s1, b.n - 1, a.n - 1);
-    return 2 * Math.min(p, 1 - p);
+    const r = s1 > s2 ? fBoth(s1 / s2, a.n - 1, b.n - 1) : fBoth(s2 / s1, b.n - 1, a.n - 1);
+    return 2 * Math.min(r.q, r.p);
   });
   alias('F.TEST', 'FTEST');
   fx('CHITEST', 2, 2, 'observed; expected', 'The probability of a chi-square test of independence.', (A) => {
@@ -3707,7 +4043,7 @@
   fx('ASIN', 1, 1, 'number', 'The arcsine, in radians.', (A) => Math.asin(A.num(0)));
   fx('ACOS', 1, 1, 'number', 'The arccosine, in radians.', (A) => Math.acos(A.num(0)));
   fx('ATAN', 1, 1, 'number', 'The arctangent, in radians.', (A) => Math.atan(A.num(0)));
-  fx('ACOT', 1, 1, 'number', 'The arccotangent, in radians.', (A) => Math.PI / 2 - Math.atan(A.num(0)));
+  fx('ACOT', 1, 1, 'number', 'The arccotangent, in radians.', (A) => { const x = A.num(0); return x > 1 ? Math.atan(1 / x) : Math.PI / 2 - Math.atan(x); });
   fx('ATAN2', 2, 2, 'x; y', 'The angle of the point (x, y) from the x axis, in radians.', (A) => { const x = A.num(0); const y = A.num(1); return Math.atan2(y, x); });
   fx('SINH', 1, 1, 'number', 'The hyperbolic sine.', (A) => Math.sinh(A.num(0)));
   fx('COSH', 1, 1, 'number', 'The hyperbolic cosine.', (A) => Math.cosh(A.num(0)));
@@ -3729,7 +4065,7 @@
     return xlog(2 * x);
   });
   fx('ATANH', 1, 1, 'number', 'The inverse hyperbolic tangent.', (A) => { const x = A.num(0); if (Math.abs(x) >= 1) { return fail(ERR.ARG); } return Math.atanh(x); });
-  fx('ACOTH', 1, 1, 'number', 'The inverse hyperbolic cotangent.', (A) => { const x = A.num(0); if (Math.abs(x) <= 1) { return fail(ERR.ARG); } return 0.5 * xlog((x + 1) / (x - 1)); });
+  fx('ACOTH', 1, 1, 'number', 'The inverse hyperbolic cotangent.', (A) => { const x = A.num(0); if (Math.abs(x) <= 1) { return fail(ERR.ARG); } return Math.abs(x) > 2 ? Math.atanh(1 / x) : Math.sign(x) * 0.5 * Math.log1p(2 / (Math.abs(x) - 1)); });
   fx('DEGREES', 1, 1, 'radians', 'An angle in radians as degrees.', (A) => A.num(0) * (180 / Math.PI));
   fx('RADIANS', 1, 1, 'degrees', 'An angle in degrees as radians.', (A) => A.num(0) * (Math.PI / 180));
   fx('EVEN', 1, 1, 'number', 'Rounds away from zero to the next even whole number.', (A) => { const x = A.num(0); return x < 0 ? approxFloor(x / 2) * 2 : approxCeil(x / 2) * 2; });
@@ -3778,9 +4114,15 @@
     return out;
   }
   fx('MULTINOMIAL', 1, -1, 'number 1; number 2; …', 'The multinomial coefficient of the numbers.', (A) => {
-    const list = addinList(A, 0); if (list.some((d) => d < 0)) { return fail(ERR.ARG); }
+    const list = [];
+    for (let i = 0; i < A.n; i++) { // a single cell reads as a number, in a range only numbers count
+      const v = A.has(i) ? A.raw(i) : null;
+      if (v instanceof RangeVal && v.single) { const x = deref(v, A.ctx); if (x != null && (x !== '' || i === 0)) { list.push(toNum(x, A.L)); } } else if (v !== '' || i === 0) { addinList(A, i, i + 1).forEach((x) => list.push(x)); }
+    }
     let z = 0; let r = 1;
-    for (const d of list) { const n = d >= 0 ? approxFloor(d) : approxCeil(d); if (n < 0) { return fail(ERR.ARG); } if (n > 0) { z += n; r *= binomKoeff(z, n); } }
+    for (const d of list) { const n = approxFloor(d); if (n < 0) { return fail(ERR.ARG); } z += n; }
+    // the largest number comes first: what follows is the small ones only
+    z = 0; for (const n of list.map(approxFloor).sort((a, b) => b - a)) { z += n; r *= z === n ? 1 : binomKoeff(z, n); }
     return isFinite(r) ? r : fail(ERR.ARG);
   });
   fx('SERIESSUM', 4, 4, 'x; n; m; coefficients', 'The sum of a power series.', (A) => {
@@ -3855,7 +4197,8 @@
       for (let i = from || 0; i < end; i++) {
         const node = this.nodes[i];
         if (node.k === 'empty') { out.push({ v: null, ref: false }); continue; }
-        const v = ev(node, this.ctx);
+        let v;
+        try { v = ev(node, this.ctx); } catch (e) { if (fl.errors && isErr(e)) { continue; } throw e; }
         if (v instanceof RangeVal) {
           const sh = v.sheet;
           eachCell(v, (r, c) => {
@@ -4202,6 +4545,7 @@
    * an empty condition is none. Answers { values, records, col }.
    */
   function dbRecords(A, ctx, allowMissing) {
+    if (A.n < 3) { return fail(ERR.PARAM); } // DCOUNT(database; criteria) without the field's separator is refused, as in Calc
     const db = A.ref(0, ERR.PARAM);
     const crit = A.ref(2, ERR.PARAM);
     const sh = db.sheet;
@@ -4247,8 +4591,8 @@
   const dbSyntax = 'database; field; criteria';
   fx('DSUM', 3, 3, dbSyntax, 'The sum of a field over the records that meet the criteria.', (A, ctx) => { const s = new LSum(0); dbNums(A, ctx).forEach((x) => s.add(x)); return s.get(); });
   fx('DAVERAGE', 3, 3, dbSyntax, 'The average of a field over the records that meet the criteria.', (A, ctx) => { const v = dbNums(A, ctx); if (!v.length) { return fail(ERR.DIV0); } const s = new LSum(0); v.forEach((x) => s.add(x)); return s.get() / v.length; });
-  fx('DMAX', 3, 3, dbSyntax, 'The largest value of a field over the records that meet the criteria.', (A, ctx) => { const v = dbNums(A, ctx); return v.length ? Math.max(...v) : 0; });
-  fx('DMIN', 3, 3, dbSyntax, 'The smallest value of a field over the records that meet the criteria.', (A, ctx) => { const v = dbNums(A, ctx); return v.length ? Math.min(...v) : 0; });
+  fx('DMAX', 3, 3, dbSyntax, 'The largest value of a field over the records that meet the criteria.', (A, ctx) => { const v = dbNums(A, ctx); return v.length ? maxOf(v) : 0; });
+  fx('DMIN', 3, 3, dbSyntax, 'The smallest value of a field over the records that meet the criteria.', (A, ctx) => { const v = dbNums(A, ctx); return v.length ? minOf(v) : 0; });
   fx('DPRODUCT', 3, 3, dbSyntax, 'The product of a field over the records that meet the criteria.', (A, ctx) => { const v = dbNums(A, ctx); return v.length ? v.reduce((p, x) => p * x, 1) : 0; });
   fx('DCOUNT', 2, 3, dbSyntax, 'Counts the records that meet the criteria and hold a number in the field.', (A, ctx) => { const d = dbRecords(A, ctx, true); if (d.missing) { return d.records; } let n = 0; for (const v of d.values) { if (isErr(v)) { throw v; } if (isNumLike(v)) { n++; } } return n; });
   fx('DCOUNTA', 2, 3, dbSyntax, 'Counts the records that meet the criteria and are not empty in the field.', (A, ctx) => { const d = dbRecords(A, ctx, true); let n = 0; for (const v of d.values) { if (isErr(v)) { throw v; } if (v != null) { n++; } } return n; });
@@ -4330,23 +4674,20 @@
     let d1 = Math.floor(dateArg(A, 0)); let d2 = Math.floor(dateArg(A, 1));
     if (d1 + NULLDAYS < 0 || d2 + NULLDAYS < 0) { return fail(ERR.ARG); }
     const rev = d1 > d2; if (rev) { [d1, d2] = [d2, d1]; }
-    let n = 0; for (let d = d1; d <= d2; d++) { if (!mask[dayOfWeek(d)] && !hol.has(d)) { n++; } }
-    return rev ? -n : n;
+    const n = workCalendar(mask, hol).count(d1, d2);
+    return rev && n ? -n : n;
   });
   fx('WORKDAY.INTL', 2, 4, 'start; days; weekend; holidays', 'The date some working days away, with a chosen weekend.', (A) => {
     const mask = weekendMask(A, 2, true); const hol = holidaySet(A, 3);
-    let days = Math.floor(approxValue(A.num(1))); let d = Math.floor(dateArg(A, 0));
+    const days = Math.floor(approxValue(A.num(1))); const d = Math.floor(dateArg(A, 0));
     if (d + NULLDAYS < 0) { return fail(ERR.ARG); }
     if (!days) { return d; }
-    const step = days > 0 ? 1 : -1;
-    while (days) { do { d += step; } while (mask[dayOfWeek(d)]); if (!hol.has(d)) { days -= step; } }
-    return d;
+    return workCalendar(mask, hol).move(d, days);
   });
   fx('NETWORKDAYS_EXCEL2003', 2, 3, 'start; end; holidays', 'The working days between two dates (Excel 2003 rules).', (A) => {
     const hol = holidaySet(A, 2); const s = dayArg(A, 0); const e = dayArg(A, 1);
-    let n = 0;
-    if (s <= e) { for (let d = s; d <= e; d++) { const w = dayOfWeek(d); if (w !== 0 && w !== 6 && !hol.has(d)) { n++; } } } else { for (let d = s; d >= e; d--) { const w = dayOfWeek(d); if (w !== 0 && w !== 6 && !hol.has(d)) { n--; } } }
-    return n;
+    const n = workCalendar([true, false, false, false, false, false, true], hol).count(Math.min(s, e), Math.max(s, e));
+    return s > e && n ? -n : n;
   });
   const basisArg = (A, i) => { const b = A.has(i) ? int32(A.num(i)) : 0; if (b < 0 || b > 4) { return fail(ERR.ARG); } return b; };
   /** YEARFRAC as the Analysis add-in counts it (GetYearFrac). */
@@ -4390,14 +4731,12 @@
 
   // financial functions
   GRP = 'Financial';
-  const getPMT = (r, n, pv, fv, adv) => (r === 0 ? -((pv + fv) / n) : -(adv ? (fv + pv * xexp(n * Math.log1p(r))) * r / (Math.expm1((n + 1) * Math.log1p(r)) - r) : (fv + pv * xexp(n * Math.log1p(r))) * r / Math.expm1(n * Math.log1p(r))));
-  const getFV = (r, n, pmt, pv, adv) => { if (r === 0) { return -(pv + pmt * n); } const t = xpow(1 + r, n); return -(adv ? pv * t + pmt * (1 + r) * (t - 1) / r : pv * t + pmt * (t - 1) / r); };
   fx('SLN', 3, 3, 'cost; salvage; life', 'Straight-line depreciation for one period.', (A) => { const life = A.num(2); if (life === 0) { return fail(ERR.DIV0); } return (A.num(0) - A.num(1)) / life; });
   fx('SYD', 4, 4, 'cost; salvage; life; period', 'Sum-of-years’ digits depreciation for a period.', (A) => { const c = A.num(0); const s = A.num(1); const l = A.num(2); const p = A.num(3); return ((c - s) * (l - p + 1)) / ((l * (l + 1)) / 2); });
   function ddb(cost, salvage, life, period, factor) {
     let rate = factor / life; let old;
-    if (rate >= 1) { rate = 1; old = period === 1 ? cost : 0; } else { old = cost * xpow(1 - rate, period - 1); }
-    const nw = cost * xpow(1 - rate, period);
+    if (rate >= 1) { rate = 1; old = period === 1 ? cost : 0; } else { old = cost * growth(-rate, period - 1).g; }
+    const nw = cost * growth(-rate, period).g;
     const d = nw < salvage ? old - salvage : old - nw;
     return d < 0 ? 0 : d;
   }
@@ -4415,8 +4754,21 @@
     if (p > l) { d = -new LSum(sum.get()).add(-c).get() * rate * (12 - months) / 12; }
     return d;
   });
+  /** What the declining balance alone writes off in the periods after `from` up to `to` (whole numbers), as one sum. */
+  function ddbSpan(cost, salvage, life, factor, from, to) {
+    const rate = Math.min(1, factor / life);
+    const written = (n) => (n <= 0 ? 0 : Math.min(cost - salvage, rate === 1 ? cost : -cost * growth(-rate, n).m));
+    return Math.max(0, written(to) - written(from));
+  }
   function interVDB(cost, salvage, life, life1, period, factor) {
     const v = new LSum(0); const intEnd = approxCeil(period); const loopEnd = intEnd;
+    if (loopEnd > 100000) {
+      // the straight line takes over once and for all: the period where it does is found by halving, the rest are sums
+      const rest = (i) => cost - salvage - ddbSpan(cost, salvage, life, factor, 0, i - 1);
+      let lo = 0; let hi = loopEnd + 1;
+      while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (rest(mid) / (life1 - (mid - 1)) > ddb(cost, salvage, life, mid, factor)) { hi = mid; } else { lo = mid; } }
+      return ddbSpan(cost, salvage, life, factor, 0, hi - 1) + (hi > loopEnd ? 0 : (loopEnd - hi + 1) * (rest(hi) / (life1 - (hi - 1))));
+    }
     let sln = 0; let rest = cost - salvage; let nowSln = false;
     for (let i = 1; i <= loopEnd; i++) {
       let term;
@@ -4433,6 +4785,7 @@
     const is = approxFloor(start); const ie = approxCeil(end);
     if (noSwitch) {
       const v = new LSum(0);
+      if (ie - is > 100000) { return v.add(ddbSpan(cost, salvage, life, factor, is, ie)).add(-ddb(cost, salvage, life, is + 1, factor) * (start - is)).add(-ddb(cost, salvage, life, ie, factor) * (ie - end)).get(); }
       for (let i = is + 1; i <= ie; i++) { let t = ddb(cost, salvage, life, i, factor); if (i === is + 1) { t *= Math.min(end, is + 1) - start; } else if (i === ie) { t *= end + 1 - ie; } v.add(t); }
       return v.get();
     }
@@ -4445,44 +4798,33 @@
     return new LSum(interVDB(cost, salvage, life, life - is, ie - is, factor)).add(-part).get();
   });
   fx('ISPMT', 4, 4, 'rate; period; periods; present value', 'The interest paid in a period of a loan with even principal payments.', (A) => { const r = A.num(0); const p = A.num(1); const t = A.num(2); const inv = A.num(3); return inv * r * (p / t - 1); });
-  fx('PDURATION', 3, 3, 'rate; present value; future value', 'The periods an investment needs to reach a value.', (A) => { const r = A.num(0); const pv = A.num(1); const fv = A.num(2); if (fv <= 0 || pv <= 0 || r <= 0) { return fail(ERR.ARG); } return xlog(fv / pv) / Math.log1p(r); });
-  fx('RRI', 3, 3, 'periods; present value; future value', 'The equivalent interest rate for the growth of an investment.', (A) => { const n = A.num(0); const pv = A.num(1); const fv = A.num(2); if (n <= 0 || pv === 0) { return fail(ERR.ARG); } return xpow(fv / pv, 1 / n) - 1; });
-  fx('EFFECT', 2, 2, 'nominal rate; periods', 'The effective annual interest rate.', (A) => { const nom = A.num(0); let p = A.num(1); if (p < 1 || nom < 0) { return fail(ERR.ARG); } if (nom === 0) { return 0; } p = approxFloor(p); return xpow(1 + nom / p, p) - 1; });
-  fx('NOMINAL', 2, 2, 'effective rate; periods', 'The nominal annual interest rate.', (A) => { const eff = A.num(0); let p = A.num(1); if (p < 1 || eff <= 0) { return fail(ERR.ARG); } p = approxFloor(p); return (xpow(eff + 1, 1 / p) - 1) * p; });
-  fx('EFFECT_ADD', 2, 2, 'nominal rate; periods', 'The effective annual interest rate (Analysis add-in).', (A) => { const nom = A.num(0); const p = int32(A.num(1)); if (p < 1 || nom <= 0) { return fail(ERR.ARG); } return xpow(1 + nom / p, p) - 1; });
-  fx('NOMINAL_ADD', 2, 2, 'effective rate; periods', 'The nominal annual interest rate (Analysis add-in).', (A) => { const eff = A.num(0); const p = int32(A.num(1)); if (eff <= 0 || p < 0) { return fail(ERR.ARG); } const v = (xpow(eff + 1, 1 / p) - 1) * p; return isFinite(v) ? v : fail(ERR.ARG); });
+  /** ln(a / b), exact also where a and b are nearly the same. */
+  const logRatio = (a, b) => { const d = (a - b) / b; return Math.abs(d) < 0.5 ? Math.log1p(d) : xlog(a / b); };
+  fx('PDURATION', 3, 3, 'rate; present value; future value', 'The periods an investment needs to reach a value.', (A) => { const r = A.num(0); const pv = A.num(1); const fv = A.num(2); if (fv <= 0 || pv <= 0 || r <= 0) { return fail(ERR.ARG); } return logRatio(fv, pv) / Math.log1p(r); });
+  fx('RRI', 3, 3, 'periods; present value; future value', 'The equivalent interest rate for the growth of an investment.', (A) => { const n = A.num(0); const pv = A.num(1); const fv = A.num(2); if (n <= 0 || pv === 0) { return fail(ERR.ARG); } return fv / pv > 0 ? Math.expm1(logRatio(fv, pv) / n) : xpow(fv / pv, 1 / n) - 1; });
+  fx('EFFECT', 2, 2, 'nominal rate; periods', 'The effective annual interest rate.', (A) => { const nom = A.num(0); let p = A.num(1); if (p < 1 || nom < 0) { return fail(ERR.ARG); } if (nom === 0) { return 0; } p = approxFloor(p); return growth(nom / p, p).m; });
+  fx('NOMINAL', 2, 2, 'effective rate; periods', 'The nominal annual interest rate.', (A) => { const eff = A.num(0); let p = A.num(1); if (p < 1 || eff <= 0) { return fail(ERR.ARG); } p = approxFloor(p); return growth(eff, 1 / p).m * p; });
+  fx('EFFECT_ADD', 2, 2, 'nominal rate; periods', 'The effective annual interest rate (Analysis add-in).', (A) => { const nom = A.num(0); const p = int32(A.num(1)); if (p < 1 || nom <= 0) { return fail(ERR.ARG); } return growth(nom / p, p).m; });
+  fx('NOMINAL_ADD', 2, 2, 'effective rate; periods', 'The nominal annual interest rate (Analysis add-in).', (A) => { const eff = A.num(0); const p = int32(A.num(1)); if (eff <= 0 || p < 0) { return fail(ERR.ARG); } const v = growth(eff, 1 / p).m * p; return isFinite(v) ? v : fail(ERR.ARG); });
+  /** The interest or the principal of the periods start … end of a loan (r > 0), added up. */
+  function cumShare(r, n, pv, start, end, type, principal) {
+    if (end - start < 100000) { const v = new LSum(0); for (let k = start; k <= end; k++) { const x = shareOf(r, k, n, pv, 0, type); v.add(principal ? x.ppmt : x.ipmt); } return checkFinite(v.get()); }
+    // more periods than can be gone through one by one: their sum in one expression
+    const from = type === 1 && start === 1 ? 2 : start; const pmt = pmtOf(r, n, pv, 0, type);
+    const pp = pv * growth(r, -(n - end)).g * -growth(r, -(end - from + 1)).m / growth(r, -n).m / (type === 1 ? 1 + r : 1);
+    return checkFinite(principal ? pp + (from - start) * pmt : (end - from + 1) * pmt - pp);
+  }
   function cumFn(A, principal) {
     const flag = A.has(5) ? A.num(5) : -1; const end = approxFloor(A.num(4)); const start = approxFloor(A.num(3)); const pv = A.num(2); const nper = A.num(1); const r = A.num(0);
     if (start < 1 || end < start || r <= 0 || end > nper || nper <= 0 || pv <= 0 || (flag !== 0 && flag !== 1)) { return fail(ERR.ARG); }
-    const adv = !!flag; const pmt = getPMT(r, nper, pv, 0, adv);
-    let s = start;
-    if (principal) {
-      const v = new LSum(0);
-      if (s === 1) { v.add(adv ? pmt : pmt + pv * r); s++; }
-      for (let i = s; i <= end; i++) { v.add(adv ? pmt - (getFV(r, i - 2, pmt, pv, true) - pmt) * r : pmt - getFV(r, i - 1, pmt, pv, false) * r); }
-      return v.get();
-    }
-    let v = new LSum(0);
-    if (s === 1) { if (!adv) { v = new LSum(-pv); } s++; }
-    for (let i = s; i <= end; i++) { v.add(adv ? getFV(r, i - 2, pmt, pv, true) - pmt : getFV(r, i - 1, pmt, pv, false)); }
-    return v.get() * r;
+    return cumShare(r, nper, pv, start, end, flag, principal);
   }
   fx('CUMIPMT', 6, 6, 'rate; periods; present value; start; end; type', 'The interest paid between two periods.', (A) => cumFn(A, false));
   fx('CUMPRINC', 6, 6, 'rate; periods; present value; start; end; type', 'The principal paid between two periods.', (A) => cumFn(A, true));
-  const addPmt = (r, n, pv, fv, type) => { let p; if (r === 0) { p = (pv + fv) / n; } else { const t = xpow(1 + r, n); p = type > 0 ? (fv * r / (t - 1) + pv * r / (1 - 1 / t)) / (1 + r) : fv * r / (t - 1) + pv * r / (1 - 1 / t); } return -p; };
-  const addFv = (r, n, pmt, pv, type) => { let f; if (r === 0) { f = pv + pmt * n; } else { const t = xpow(1 + r, n); f = type > 0 ? pv * t + pmt * (1 + r) * (t - 1) / r : pv * t + pmt * (t - 1) / r; } return -f; };
   function cumAdd(A, principal) {
     const r = A.num(0); const n = int32(A.num(1)); const pv = A.num(2); const s0 = int32(A.num(3)); const e = int32(A.num(4)); const type = int32(A.num(5));
     if (s0 < 1 || e < s0 || r <= 0 || e > n || pv <= 0 || (type !== 0 && type !== 1)) { return fail(ERR.ARG); }
-    const pmt = addPmt(r, n, pv, 0, type); let s = s0; let v = 0;
-    if (principal) {
-      if (s === 1) { v = type <= 0 ? pmt + pv * r : pmt; s++; }
-      for (let i = s; i <= e; i++) { v += type > 0 ? pmt - (addFv(r, i - 2, pmt, pv, 1) - pmt) * r : pmt - addFv(r, i - 1, pmt, pv, 0) * r; }
-      return v;
-    }
-    if (s === 1) { if (type <= 0) { v = -pv; } s++; }
-    for (let i = s; i <= e; i++) { v += type > 0 ? addFv(r, i - 2, pmt, pv, 1) - pmt : addFv(r, i - 1, pmt, pv, 0); }
-    return v * r;
+    return cumShare(r, n, pv, s0, e, type, principal);
   }
   fx('CUMIPMT_ADD', 6, 6, 'rate; periods; present value; start; end; type', 'The interest paid between two periods (Analysis add-in).', (A) => cumAdd(A, false));
   fx('CUMPRINC_ADD', 6, 6, 'rate; periods; present value; start; end; type', 'The principal paid between two periods (Analysis add-in).', (A) => cumAdd(A, true));
@@ -4597,6 +4939,8 @@
   }
   function price_(s, m, rate, yld, redemp, f, b) {
     const E = coupdays(s, m, f, b); const DSC_E = coupdaysnc(s, m, f, b) / E; const N = coupnum(s, m, f, b); const Ad = coupdaybs(s, m, f, b);
+    // with one coupon left the last period carries simple interest (the securities industry's rule, as ODDLPRICE and Excel)
+    if (N <= 1) { return (redemp + 100 * rate / f) / (1 + yld / f * DSC_E) - 100 * rate / f * Ad / E; }
     let r = redemp / xpow(1 + yld / f, N - 1 + DSC_E);
     r -= 100 * rate / f * Ad / E;
     const t1 = 100 * rate / f; const t2 = 1 + yld / f;
@@ -4604,6 +4948,7 @@
     return r;
   }
   function yield_(s, m, coup, price, redemp, f, b) {
+    if (coupnum(s, m, f, b) <= 1) { const E = coupdays(s, m, f, b); return ((redemp + 100 * coup / f) / (price + 100 * coup / f * coupdaybs(s, m, f, b) / E) - 1) * f * E / coupdaysnc(s, m, f, b); }
     let y1 = 0; let y2 = 1; let pN = 0;
     let p1 = price_(s, m, coup, y1, redemp, f, b); let p2 = price_(s, m, coup, y2, redemp, f, b);
     let yN = (y2 - y1) * 0.5;
@@ -4621,9 +4966,10 @@
     return yN;
   }
   function duration(s, m, coup, yld, f, b) {
-    const yf = yearFrac(s, m, b); const N = coupnum(s, m, f, b);
+    const N = coupnum(s, m, f, b);
     let dur = 0; coup *= 100 / f; yld /= f; yld += 1;
-    const diff = yf * f - N;
+    // the first coupon comes after the part of a period that is left, by the days of that period (as PRICE counts them)
+    const diff = coupdaysnc(s, m, f, b) / coupdays(s, m, f, b) - 1;
     let t;
     for (t = 1; t < N; t++) { dur += (t + diff) * coup / xpow(yld, t + diff); }
     dur += (N + diff) * (coup + 100) / xpow(yld, N + diff);
@@ -4994,7 +5340,7 @@
   fx('CURRENT', 0, 0, '', 'The value of the formula worked out so far (=1+2+CURRENT() is 6).', (A, ctx) => { const v = ctx.cur; if (v == null) { return 0; } if (isErr(v)) { throw v; } return v; });
   fx('AREAS', 1, 1, 'reference', 'The number of areas in a reference.', (A) => { const v = A.raw(0); if (v instanceof RefList) { return v.areas.length; } if (!(v instanceof RangeVal)) { if (isErr(v)) { throw v; } return fail(ERR.PARAM); } return 1; });
   fx('STYLE', 1, 3, 'style; time; style 2', 'Applies a cell style (in CalcBase: answers 0, the style is set with the toolbar).', () => 0);
-  fx('HYPERLINK', 1, 2, 'URL; cell text', 'A link: the cell shows the text (or the URL).', (A) => (A.n === 2 && A.has(1) ? A.val(1) : A.str(0)));
+  fx('HYPERLINK', 1, 2, 'URL; cell text', 'A link: the cell shows the text (or the URL).', (A) => (A.given(1) ? (A.has(1) ? A.val(1) : 0) : A.str(0)));
 
   // engineering (LibreOffice's Analysis add-in)
   GRP = 'Engineering';
@@ -5036,12 +5382,20 @@
   fx('ERF', 1, 2, 'lower limit; upper limit', 'The error function (from 0, or between two limits).', (A) => { const ll = A.num(0); const v = A.has(1) ? erf(A.num(1)) - erf(ll) : erf(ll); return isFinite(v) ? v : fail(ERR.ARG); });
   fx('ERFC', 1, 1, 'lower limit', 'The complementary error function.', (A) => erfc(A.num(0)));
   // Bessel functions (Deuflhard and Hohmann's adjoint summation for J and Y, the series for I, polynomials for K)
+  /** J and Y of an order far below x (Hankel's expansion); the quarter turns of the order are taken exactly. */
+  function besselFar(x, n) {
+    const s = Math.sin(x); const c = Math.cos(x); const turn = [[c + s, s - c], [s - c, -c - s], [-c - s, c - s], [c - s, c + s]][n % 4];
+    const m = 4 * n * n; const e = 8 * x;
+    const P = 1 - (m - 1) * (m - 9) / (2 * e * e) * (1 - (m - 25) * (m - 49) / (12 * e * e)); const Q = (m - 1) / e * (1 - (m - 9) * (m - 25) / (6 * e * e));
+    const f = Math.sqrt(1 / Math.PI / x);
+    return { j: f * (P * turn[0] - Q * turn[1]), y: f * (P * turn[1] + Q * turn[0]) };
+  }
   function besselJ(x, N) {
     if (N < 0) { return fail(ERR.ARG); }
     if (x === 0) { return N === 0 ? 1 : 0; }
     const sign = N % 2 === 1 && x < 0 ? -1 : 1; const X = Math.abs(x);
     const maxIt = 9000000; const est = X * 1.5 + N; const asym = xpow(X, 0.4) > N;
-    if (est > maxIt) { if (!asym) { return fail(ERR.CONV); } return sign * Math.sqrt(2 / Math.PI / X) * Math.cos(X - N * Math.PI / 2 - Math.PI / 4); }
+    if (est > maxIt) { if (!asym) { return fail(ERR.CONV); } return sign * besselFar(X, N).j; }
     const eps = 1e-15; let found = false; let k = 0; let u; let mBar; let gBar; let gdu; let g = 0; let du = 0; let fBar = -1;
     if (N === 0) { u = 1; gdu = 0; gBar = -2 / X; du = gdu / gBar; u = u + du; g = -1 / gBar; fBar = fBar * g; k = 2; } else {
       u = 0;
@@ -5055,17 +5409,33 @@
   function besselI(x, n) {
     if (n < 0) { return fail(ERR.ARG); }
     const xh = x / 2; let t = 1;
-    for (let k = 1; k <= n; ++k) { t = t / k * xh; }
+    if (n > 1000 || Math.abs(xh) > 700) { const m = Math.abs(xh); t = m === 0 ? 0 : xexp(m - stirlingRest(n) - deviance(n, m)) / Math.sqrt(2 * Math.PI * n); if (x < 0 && n % 2 === 1) { t = -t; } } else { for (let k = 1; k <= n; ++k) { t = t / k * xh; } }
     let r = t;
-    if (t !== 0) { let k = 1; do { t = t * xh / k * xh / (k + n); r += t; k++; } while (Math.abs(t) > Math.abs(r) * 1e-15 && k < 2000); }
+    if (t !== 0) { let k = 1; do { t = t * xh / k * xh / (k + n); r += t; k++; } while (Math.abs(t) > Math.abs(r) * 1e-17 && k < 2000000); }
     return r;
   }
-  function besselK0(x) { if (x <= 2) { const h = x * 0.5; const y = h * h; return -xlog(h) * besselI(x, 0) + (-0.57721566 + y * (0.42278420 + y * (0.23069756 + y * (0.3488590e-1 + y * (0.262698e-2 + y * (0.10750e-3 + y * 0.74e-5)))))); } const y = 2 / x; return xexp(-x) / Math.sqrt(x) * (1.25331414 + y * (-0.7832358e-1 + y * (0.2189568e-1 + y * (-0.1062446e-1 + y * (0.587872e-2 + y * (-0.251540e-2 + y * 0.53208e-3)))))); }
-  function besselK1(x) { if (x <= 2) { const h = x * 0.5; const y = h * h; return xlog(h) * besselI(x, 1) + (1 + y * (0.15443144 + y * (-0.67278579 + y * (-0.18156897 + y * (-0.1919402e-1 + y * (-0.110404e-2 + y * -0.4686e-4)))))) / x; } const y = 2 / x; return xexp(-x) / Math.sqrt(x) * (1.25331414 + y * (0.23498619 + y * (-0.3655620e-1 + y * (0.1504268e-1 + y * (-0.780353e-2 + y * (0.325614e-2 + y * -0.68245e-3)))))); }
-  function besselK(x, n) { if (n === 0) { return besselK0(x); } if (n === 1) { return besselK1(x); } const tox = 2 / x; let km = besselK0(x); let k = besselK1(x); for (let i = 1; i < n; i++) { const kp = km + i * tox * k; km = k; k = kp; } return k; }
+  /**
+   * K of any order: half the integral of exp(nt − x cosh t), from the largest value outwards. The plain sum of equally
+   * wide steps is exact to the last digits for such a curve, and nothing is subtracted.
+   */
+  function besselK(x, n) {
+    const top = Math.asinh(n / x); const peak = Math.hypot(n, x); // t of the largest value, and x cosh t there
+    const h = Math.min(0.125, 0.7 / Math.sqrt(peak));
+    const s = new LSum(1);
+    for (const way of [1, -1]) {
+      for (let i = 1; i < 100000; i++) {
+        const d = way * i * h; const sh = Math.sinh(d / 2);
+        const away = Math.abs(d) < 0.1 ? d * d * d / 6 * (1 + d * d / 20 * (1 + d * d / 42 * (1 + d * d / 72))) : Math.sinh(d) - d;
+        const v = Math.exp(-peak * 2 * sh * sh - n * away);
+        s.add(v); if (v < 1e-18 * s.get()) { break; }
+      }
+    }
+    // exp(n·top − peak), written with n·asinh(n/x)
+    return h / 2 * s.get() * xexp(n === 0 ? -x : n * top - peak);
+  }
   function besselY0(x) {
     if (x <= 0 || Math.abs(x) > 9223372036854775808 * 4) { return fail(ERR.ARG); }
-    if (x > 5.0e+6) { return Math.sqrt(1 / Math.PI / x) * (Math.sin(x) - Math.cos(x)); }
+    if (x > 5.0e+6) { return besselFar(x, 0).y; }
     const eps = 1e-15; const EG = 0.57721566490153286060;
     let alpha = xlog(x / 2) + EG; let u = alpha; let k = 1; let gdu = 0; let gBar = -2 / x; let du = gdu / gBar; let g = -1 / gBar; let fBar = -1 * g; let sa = 1; let found = false;
     k = k + 1;
@@ -5075,7 +5445,7 @@
   }
   function besselY1(x) {
     if (x <= 0 || Math.abs(x) > 9223372036854775808 * 4) { return fail(ERR.ARG); }
-    if (x > 5.0e+6) { return -Math.sqrt(1 / Math.PI / x) * (Math.sin(x) + Math.cos(x)); }
+    if (x > 5.0e+6) { return besselFar(x, 1).y; }
     const eps = 1e-15; const EG = 0.57721566490153286060;
     let alpha = 1 / x; let fBar = -1; let u = alpha; let k = 1;
     alpha = 1 - EG - xlog(x / 2);
@@ -5085,7 +5455,7 @@
     if (!found) { return fail(ERR.CONV); }
     return -u * 2 / Math.PI;
   }
-  function besselY(x, n) { if (n === 0) { return besselY0(x); } if (n === 1) { return besselY1(x); } const tox = 2 / x; let ym = besselY0(x); let y = besselY1(x); for (let i = 1; i < n; i++) { const yp = i * tox * y - ym; ym = y; y = yp; } return y; }
+  function besselY(x, n) { if (n === 0) { return besselY0(x); } if (n === 1) { return besselY1(x); } const tox = 2 / x; let ym = besselY0(x); let y = besselY1(x); for (let i = 1; i < n && isFinite(y); i++) { if (i > 20000000) { return fail(ERR.CONV); } const yp = i * tox * y - ym; ym = y; y = yp; } return y; }
   fx('BESSELJ', 2, 2, 'x; order', 'The Bessel function of the first kind J.', (A) => fin(besselJ(A.num(0), int32(A.num(1)))));
   fx('BESSELI', 2, 2, 'x; order', 'The modified Bessel function I.', (A) => fin(besselI(A.num(0), int32(A.num(1)))));
   fx('BESSELK', 2, 2, 'x; order', 'The modified Bessel function K.', (A) => { const x = A.num(0); const n = int32(A.num(1)); if (n < 0 || x <= 0) { return fail(ERR.ARG); } return fin(besselK(x, n)); });
@@ -5145,14 +5515,15 @@
     cos: (z) => { arcOkC(z.r); return z.i ? { r: Math.cos(z.r) * Math.cosh(z.i), i: -(Math.sin(z.r) * Math.sinh(z.i)), c: z.c } : { r: Math.cos(z.r), i: 0, c: z.c }; },
     exp: (z) => { const e = xexp(z.r); return { r: e * Math.cos(z.i), i: e * Math.sin(z.i), c: z.c }; },
     ln: (z) => { if (z.r === 0 && z.i === 0) { return fail(ERR.ARG); } const a = cxAbs(z); let i = Math.acos(z.r / a); if (z.i < 0) { i = -i; } return { r: xlog(a), i, c: z.c }; },
-    tan: (z) => { if (z.i) { arcOkC(2 * z.r); const s = 1 / (Math.cos(2 * z.r) + Math.cosh(2 * z.i)); return { r: Math.sin(2 * z.r) * s, i: Math.sinh(2 * z.i) * s, c: z.c }; } arcOkC(z.r); return { r: Math.tan(z.r), i: 0, c: z.c }; },
-    sec: (z) => { if (z.i) { arcOkC(2 * z.r); const s = 1 / (Math.cosh(2 * z.i) + Math.cos(2 * z.r)); return { r: 2 * Math.cos(z.r) * Math.cosh(z.i) * s, i: 2 * Math.sin(z.r) * Math.sinh(z.i) * s, c: z.c }; } arcOkC(z.r); return { r: 1 / Math.cos(z.r), i: 0, c: z.c }; },
-    csc: (z) => { if (z.i) { arcOkC(2 * z.r); const s = 1 / (Math.cosh(2 * z.i) - Math.cos(2 * z.r)); return { r: 2 * Math.sin(z.r) * Math.cosh(z.i) * s, i: -2 * Math.cos(z.r) * Math.sinh(z.i) * s, c: z.c }; } arcOkC(z.r); return { r: 1 / Math.sin(z.r), i: 0, c: z.c }; },
-    cot: (z) => { if (z.i) { arcOkC(2 * z.r); const s = 1 / (Math.cosh(2 * z.i) - Math.cos(2 * z.r)); return { r: Math.sin(2 * z.r) * s, i: -(Math.sinh(2 * z.i) * s), c: z.c }; } arcOkC(z.r); return { r: 1 / Math.tan(z.r), i: 0, c: z.c }; },
+    // each divided through by cosh², so that nothing overflows and nothing is subtracted
+    tan: (z) => { arcOkC(z.r); if (!z.i) { return { r: Math.tan(z.r), i: 0, c: z.c }; } const s = Math.sin(z.r); const c = Math.cos(z.r); const u = 1 / Math.cosh(z.i); const t = Math.tanh(z.i); const q = c * u * (c * u) + t * t; return { r: s * u * (c * u) / q, i: t / q, c: z.c }; },
+    sec: (z) => { arcOkC(z.r); if (!z.i) { return { r: 1 / Math.cos(z.r), i: 0, c: z.c }; } const s = Math.sin(z.r); const c = Math.cos(z.r); const u = 1 / Math.cosh(z.i); const t = Math.tanh(z.i); const q = c * u * (c * u) + t * t; return { r: c * u / q, i: s * t * u / q, c: z.c }; },
+    csc: (z) => { arcOkC(z.r); if (!z.i) { return { r: 1 / Math.sin(z.r), i: 0, c: z.c }; } const s = Math.sin(z.r); const c = Math.cos(z.r); const u = 1 / Math.cosh(z.i); const t = Math.tanh(z.i); const q = s * u * (s * u) + t * t; return { r: s * u / q, i: -c * t * u / q, c: z.c }; },
+    cot: (z) => { arcOkC(z.r); if (!z.i) { return { r: 1 / Math.tan(z.r), i: 0, c: z.c }; } const s = Math.sin(z.r); const c = Math.cos(z.r); const u = 1 / Math.cosh(z.i); const t = Math.tanh(z.i); const q = s * u * (s * u) + t * t; return { r: s * u * (c * u) / q, i: -t / q, c: z.c }; },
     sinh: (z) => { arcOkC(z.r); return z.i ? { r: Math.sinh(z.r) * Math.cos(z.i), i: Math.cosh(z.r) * Math.sin(z.i), c: z.c } : { r: Math.sinh(z.r), i: 0, c: z.c }; },
     cosh: (z) => { arcOkC(z.r); return z.i ? { r: Math.cosh(z.r) * Math.cos(z.i), i: Math.sinh(z.r) * Math.sin(z.i), c: z.c } : { r: Math.cosh(z.r), i: 0, c: z.c }; },
-    sech: (z) => { if (z.i) { arcOkC(2 * z.r); const s = 1 / (Math.cosh(2 * z.r) + Math.cos(2 * z.i)); return { r: 2 * Math.cosh(z.r) * Math.cos(z.i) * s, i: -(2 * Math.sinh(z.r) * Math.sin(z.i) * s), c: z.c }; } arcOkC(z.r); return { r: 1 / Math.cosh(z.r), i: 0, c: z.c }; },
-    csch: (z) => { if (z.i) { arcOkC(2 * z.r); const s = 1 / (Math.cosh(2 * z.r) - Math.cos(2 * z.i)); return { r: 2 * Math.sinh(z.r) * Math.cos(z.i) * s, i: -(2 * Math.cosh(z.r) * Math.sin(z.i) * s), c: z.c }; } arcOkC(z.r); return { r: 1 / Math.sinh(z.r), i: 0, c: z.c }; },
+    sech: (z) => { arcOkC(z.r); if (!z.i) { return { r: 1 / Math.cosh(z.r), i: 0, c: z.c }; } const s = Math.sin(z.i); const c = Math.cos(z.i); const u = 1 / Math.cosh(z.r); const t = Math.tanh(z.r); const q = t * t + c * u * (c * u); return { r: c * u / q, i: -t * s * u / q, c: z.c }; },
+    csch: (z) => { arcOkC(z.r); if (!z.i) { return { r: 1 / Math.sinh(z.r), i: 0, c: z.c }; } const s = Math.sin(z.i); const c = Math.cos(z.i); const u = 1 / Math.cosh(z.r); const t = Math.tanh(z.r); const q = t * t + s * u * (s * u); return { r: t * c * u / q, i: -s * u / q, c: z.c }; },
   };
   fx('COMPLEX', 2, 3, 'real part; imaginary part; suffix', 'A complex number as text from its parts.', (A) => { const r = A.num(0); const i = A.num(1); let c = 'i'; if (A.has(2)) { const s = A.str(2); if (s !== 'i' && s !== '' && s !== 'j') { return fail(ERR.ARG); } c = s === 'j' ? 'j' : 'i'; } return cxText({ r, i, c }); });
   fx('IMREAL', 1, 1, 'complex number', 'The real part of a complex number.', (A) => cxArg(A, 0).r);
@@ -5179,7 +5550,68 @@
   fx('IMLOG2', 1, 1, 'complex number', 'The base-2 logarithm of a complex number.', (A) => { const z = CX.ln(cxArg(A, 0)); return cxText({ r: z.r * Math.LOG2E, i: z.i * Math.LOG2E, c: z.c }); });
   [['IMSIN', 'sin', 'sine'], ['IMCOS', 'cos', 'cosine'], ['IMTAN', 'tan', 'tangent'], ['IMSEC', 'sec', 'secant'], ['IMCSC', 'csc', 'cosecant'], ['IMCOT', 'cot', 'cotangent'], ['IMSINH', 'sinh', 'hyperbolic sine'], ['IMCOSH', 'cosh', 'hyperbolic cosine'], ['IMSECH', 'sech', 'hyperbolic secant'], ['IMCSCH', 'csch', 'hyperbolic cosecant']].forEach(([name, f, what]) => fx(name, 1, 1, 'complex number', 'The ' + what + ' of a complex number.', (A) => cxText(CX[f](cxArg(A, 0)))));
   // CONVERT: LibreOffice's table of units (name, factor to the class's base, class, prefixes allowed, offset for temperatures)
-  const UNITS = [["g",1.0000000000000000E00,0,1],["sg",6.8522050005347800E-05,0,0],["lbm",2.2046229146913400E-03,0,0],["u",6.0221370000000000E23,0,1],["ozm",3.5273971800362700E-02,0,0],["stone",1.574730e-04,0,0],["ton",1.102311e-06,0,0],["grain",1.543236E01,0,0],["pweight",7.054792E-01,0,0],["hweight",1.968413E-05,0,0],["shweight",2.204623E-05,0,0],["brton",9.842065E-07,0,0],["cwt",2.2046226218487758E-05,0,0],["shweight",2.2046226218487758E-05,0,0],["uk_cwt",1.9684130552221213E-05,0,0],["lcwt",1.9684130552221213E-05,0,0],["hweight",1.9684130552221213E-05,0,0],["uk_ton",9.8420652761106063E-07,0,0],["LTON",9.8420652761106063E-07,0,0],["m",1.0000000000000000E00,1,1],["mi",6.2137119223733397E-04,1,0],["Nmi",5.3995680345572354E-04,1,0],["in",3.9370078740157480E01,1,0],["ft",3.2808398950131234E00,1,0],["yd",1.0936132983377078E00,1,0],["ang",1.0000000000000000E10,1,1],["Pica",2.8346456692913386E03,1,0],["picapt",2.8346456692913386E03,1,0],["pica",2.36220472441E02,1,0],["ell",8.748906E-01,1,0],["parsec",3.240779E-17,1,1],["pc",3.240779E-17,1,1],["lightyear",1.0570234557732930E-16,1,1],["ly",1.0570234557732930E-16,1,1],["survey_mi",6.2136994949494949E-04,1,0],["yr",3.1688087814028950E-08,2,0],["day",1.1574074074074074E-05,2,0],["d",1.1574074074074074E-05,2,0],["hr",2.7777777777777778E-04,2,0],["mn",1.6666666666666667E-02,2,0],["min",1.6666666666666667E-02,2,0],["sec",1.0000000000000000E00,2,1],["s",1.0000000000000000E00,2,1],["Pa",1.0000000000000000E00,3,1],["atm",9.8692329999819300E-06,3,1],["at",9.8692329999819300E-06,3,1],["mmHg",7.5006170799862700E-03,3,1],["Torr",7.5006380000000000E-03,3,0],["psi",1.4503770000000000E-04,3,0],["N",1.0000000000000000E00,4,1],["dyn",1.0000000000000000E05,4,1],["dy",1.0000000000000000E05,4,1],["lbf",2.24808923655339E-01,4,0],["pond",1.019716E02,4,1],["J",1.0000000000000000E00,5,1],["e",1.0000000000000000E07,5,1],["c",2.3900624947346700E-01,5,1],["cal",2.3884619064201700E-01,5,1],["eV",6.2414570000000000E18,5,1],["ev",6.2414570000000000E18,5,1],["HPh",3.7250611111111111E-07,5,0],["hh",3.7250611111111111E-07,5,0],["Wh",2.7777777777777778E-04,5,1],["wh",2.7777777777777778E-04,5,1],["flb",2.37304222192651E01,5,0],["BTU",9.4781506734901500E-04,5,0],["btu",9.4781506734901500E-04,5,0],["W",1.0000000000000000E00,6,1],["w",1.0000000000000000E00,6,1],["HP",1.341022E-03,6,0],["h",1.341022E-03,6,0],["PS",1.359622E-03,6,0],["T",1.0000000000000000E00,7,1],["ga",1.0000000000000000E04,7,1],["C",1.0000000000000000E00,8,0,-2.7315000000000000E02],["cel",1.0000000000000000E00,8,0,-2.7315000000000000E02],["F",1.8000000000000000E00,8,0,-2.5537222222222222E02],["fah",1.8000000000000000E00,8,0,-2.5537222222222222E02],["K",1.0000000000000000E00,8,1,+0.0000000000000000E00],["kel",1.0000000000000000E00,8,1,+0.0000000000000000E00],["Reau",8.0000000000000000E-01,8,0,-2.7315000000000000E02],["Rank",1.8000000000000000E00,8,0,+0.0000000000000000E00],["tsp",2.0288413621105798E02,9,0],["tbs",6.7628045403685994E01,9,0],["oz",3.3814022701842997E01,9,0],["cup",4.2267528377303746E00,9,0],["pt",2.1133764188651873E00,9,0],["us_pt",2.1133764188651873E00,9,0],["uk_pt",1.7597539863927023E00,9,0],["qt",1.0566882094325937E00,9,0],["gal",2.6417205235814842E-01,9,0],["l",1.0000000000000000E00,9,1],["L",1.0000000000000000E00,9,1],["lt",1.0000000000000000E00,9,1],["m3",1.0000000000000000E-03,9,1],["mi3",2.3991275857892772E-13,9,0],["Nmi3",1.5742621468581148E-13,9,0],["in3",6.1023744094732284E01,9,0],["ft3",3.5314666721488590E-02,9,0],["yd3",1.3079506193143922E-03,9,0],["ang3",1.0000000000000000E27,9,1],["Pica3",2.2776990435870636E07,9,0],["picapt3",2.2776990435870636E07,9,0],["pica3",1.31811287245E04,9,0],["barrel",6.2898107704321051E-03,9,0],["bushel",2.837759E-02,9,0],["regton",3.531467E-04,9,0],["GRT",3.531467E-04,9,0],["Schooner",2.3529411764705882E00,9,0],["Middy",3.5087719298245614E00,9,0],["Glass",5.0000000000000000E00,9,0],["Sixpack",0.5,9,0],["Humpen",2.0,9,0],["ly3",1.1810108125623799E-51,9,0],["MTON",1.4125866688595436E00,9,0],["tspm",2.0000000000000000E02,9,0],["uk_gal",2.1996924829908779E-01,9,0],["uk_qt",8.7987699319635115E-01,9,0],["m2",1.0000000000000000E00,10,1],["mi2",3.8610215854244585E-07,10,0],["Nmi2",2.9155334959812286E-07,10,0],["in2",1.5500031000062000E03,10,0],["ft2",1.0763910416709722E01,10,0],["yd2",1.1959900463010803E00,10,0],["ang2",1.0000000000000000E20,10,1],["Pica2",8.0352160704321409E06,10,0],["picapt2",8.0352160704321409E06,10,0],["pica2",5.58001116002232E04,10,0],["Morgen",4.0000000000000000E-04,10,0],["ar",1.000000E-02,10,1],["acre",2.471053815E-04,10,0],["uk_acre",2.4710538146716534E-04,10,0],["us_acre",2.4710439304662790E-04,10,0],["ly2",1.1172985860549147E-32,10,0],["ha",1.000000E-04,10,0],["m/s",1.0000000000000000E00,11,1],["m/sec",1.0000000000000000E00,11,1],["m/h",3.6000000000000000E03,11,1],["m/hr",3.6000000000000000E03,11,1],["mph",2.2369362920544023E00,11,0],["kn",1.9438444924406048E00,11,0],["admkn",1.9438446603753486E00,11,0],["ludicrous speed",2.0494886343432328E-14,11,0],["ridiculous speed",4.0156958471424288E-06,11,0],["bit",1.00E00,12,1],["byte",1.25E-01,12,1]];
+  /**
+   * The units of CONVERT: names, size in the class's base unit, class, whether SI prefixes go with it, and for a
+   * temperature what is added first. Sizes are the definitions (international foot and pound, SI 2019, CODATA 2022 for
+   * u), written as products so that nothing is rounded before the end.
+   */
+  const UNITS = [
+    ['g', '1', 0, 1], ['sg', '453.59237*9.80665/0.3048', 0, 0], ['lbm', '453.59237', 0, 0], ['u', '1.66053906892e-24', 0, 1],
+    ['ozm', '453.59237/16', 0, 0], ['stone', '14*453.59237', 0, 0], ['ton', '2000*453.59237', 0, 0], ['grain', '453.59237/7000', 0, 0],
+    ['pweight', '24*453.59237/7000', 0, 0], ['cwt|shweight', '100*453.59237', 0, 0], ['hweight|uk_cwt|lcwt', '112*453.59237', 0, 0],
+    ['brton|uk_ton|LTON', '2240*453.59237', 0, 0], ['m', '1', 1, 1], ['mi', '1609.344', 1, 0], ['Nmi', '1852', 1, 0], ['in', '0.0254', 1, 0],
+    ['ft', '0.3048', 1, 0], ['yd', '0.9144', 1, 0], ['ang', '1e-10', 1, 1], ['Pica|Picapt|picapt', '0.0254/72', 1, 0], ['pica', '0.0254/6', 1, 0],
+    ['ell', '45*0.0254', 1, 0], ['parsec|pc', '648000*149597870700/3.14159265358979323846264338327950288', 1, 1],
+    ['lightyear|ly', '9460730472580800', 1, 1], ['survey_mi', '5280*1200/3937', 1, 0], ['yr', '31557600', 2, 0], ['day|d', '86400', 2, 0],
+    ['hr', '3600', 2, 0], ['mn|min', '60', 2, 0], ['sec|s', '1', 2, 1], ['Pa', '1', 3, 1], ['atm|at', '101325', 3, 1],
+    ['mmHg', '133.322387415', 3, 1], ['Torr', '101325/760', 3, 0], ['psi', '0.45359237*9.80665/0.0254^2', 3, 0], ['N', '1', 4, 1],
+    ['dyn|dy', '1e-5', 4, 1], ['lbf', '0.45359237*9.80665', 4, 0], ['pond', '0.00980665', 4, 1], ['J', '1', 5, 1], ['e', '1e-7', 5, 1],
+    ['c', '4.184', 5, 1], ['cal', '4.1868', 5, 1], ['eV|ev', '1.602176634e-19', 5, 1], ['HPh|hh', '550*0.3048*0.45359237*9.80665*3600', 5, 0],
+    ['Wh|wh', '3600', 5, 1], ['flb', '0.3048*0.45359237*9.80665', 5, 0], ['BTU|btu', '1055.05585262', 5, 0], ['W|w', '1', 6, 1],
+    ['HP|h', '550*0.3048*0.45359237*9.80665', 6, 0], ['PS', '75*9.80665', 6, 0], ['T', '1', 7, 1], ['ga', '1e-4', 7, 1],
+    ['C|cel', '1', 8, 0, '273.15'], ['F|fah', '1/1.8', 8, 0, '459.67'], ['K|kel', '1', 8, 1, '0'], ['Reau', '1.25', 8, 0, '218.52'],
+    ['Rank', '1/1.8', 8, 0, '0'], ['tsp', '231*0.0254^3*1000/768', 9, 0], ['tbs', '231*0.0254^3*1000/256', 9, 0],
+    ['oz', '231*0.0254^3*1000/128', 9, 0], ['cup', '231*0.0254^3*1000/16', 9, 0], ['pt|us_pt', '231*0.0254^3*1000/8', 9, 0],
+    ['uk_pt', '4.54609/8', 9, 0], ['qt', '231*0.0254^3*1000/4', 9, 0], ['gal', '231*0.0254^3*1000', 9, 0], ['l|L|lt', '1', 9, 1],
+    ['m3', '1000', 9, 1], ['mi3', '1609.344^3*1000', 9, 0], ['Nmi3', '1852^3*1000', 9, 0], ['in3', '0.0254^3*1000', 9, 0],
+    ['ft3', '0.3048^3*1000', 9, 0], ['yd3', '0.9144^3*1000', 9, 0], ['ang3', '1e-27', 9, 1], ['Pica3|Picapt3|picapt3', '0.0254^3*1000/72^3', 9, 0],
+    ['pica3', '0.0254^3*1000/6^3', 9, 0], ['barrel', '42*231*0.0254^3*1000', 9, 0], ['bushel', '2150.42*0.0254^3*1000', 9, 0],
+    ['regton|GRT', '100*0.3048^3*1000', 9, 0], ['Schooner', '0.425', 9, 0], ['Middy', '0.285', 9, 0], ['Glass', '0.2', 9, 0], ['Sixpack', '2', 9, 0],
+    ['Humpen', '0.5', 9, 0], ['ly3', '9460730472580800^3*1000', 9, 0], ['MTON', '40*0.3048^3*1000', 9, 0], ['tspm', '0.005', 9, 0],
+    ['uk_gal', '4.54609', 9, 0], ['uk_qt', '4.54609/4', 9, 0], ['m2', '1', 10, 1], ['mi2', '1609.344^2', 10, 0], ['Nmi2', '1852^2', 10, 0],
+    ['in2', '0.0254^2', 10, 0], ['ft2', '0.3048^2', 10, 0], ['yd2', '0.9144^2', 10, 0], ['ang2', '1e-20', 10, 1],
+    ['Pica2|Picapt2|picapt2', '0.0254^2/72^2', 10, 0], ['pica2', '0.0254^2/6^2', 10, 0], ['Morgen', '2500', 10, 0], ['ar', '100', 10, 1],
+    ['acre|uk_acre', '43560*0.3048^2', 10, 0], ['us_acre', '43560*1200^2/3937^2', 10, 0], ['ly2', '9460730472580800^2', 10, 0],
+    ['ha', '10000', 10, 0], ['m/s|m/sec', '1', 11, 1], ['m/h|m/hr', '1/3600', 11, 1], ['mph', '1609.344/3600', 11, 0], ['kn', '1852/3600', 11, 0],
+    ['admkn', '6080*0.3048/3600', 11, 0], ['ludicrous speed', '1/2.0494886343432328E-14', 11, 0],
+    ['ridiculous speed', '1/4.0156958471424288E-06', 11, 0], ['bit', '1', 12, 1], ['byte', '8', 12, 1],
+  ].flatMap((u) => u[0].split('|').map((n) => [n, u[1], u[2], u[3], u[4]]));
+  /** A decimal number as a fraction of whole numbers [n, d]. */
+  function decFraction(t) {
+    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(t);
+    const n = BigInt(m[1] + m[2] + (m[3] || '')); const e = (+m[4] || 0) - (m[3] || '').length;
+    return e >= 0 ? [n * 10n ** BigInt(e), 1n] : [n, 10n ** BigInt(-e)];
+  }
+  function unitSize(u) {
+    if (typeof u[1] !== 'string') { return u[1]; }
+    let n = 1n; let d = 1n;
+    for (const m of ('*' + u[1]).matchAll(/([*/])([\d.]+(?:e[+-]?\d+)?)(?:\^(\d))?/gi)) {
+      let [a, b] = decFraction(m[2]); const k = BigInt(m[3] || 1); a **= k; b **= k;
+      if (m[1] === '*') { n *= a; d *= b; } else { n *= b; d *= a; }
+    }
+    u[1] = [n, d]; return u[1];
+  }
+  /** n / d as the nearest number. */
+  function fractionToNumber(n, d) {
+    if (n === 0n) { return 0; }
+    const neg = n < 0n; if (neg) { n = -n; }
+    const bits = (x) => x.toString(16).length * 4;
+    const k = Math.max(-2000, Math.min(1100, 70 - bits(n) + bits(d)));
+    if (k >= 0) { n <<= BigInt(k); } else { d <<= BigInt(-k); }
+    let q = n / d; if (q * d !== n) { q |= 1n; }
+    let v = Number(q); for (let e = -k; e !== 0;) { const s = Math.max(-1000, Math.min(1000, e)); v *= 2 ** s; e -= s; }
+    return neg ? -v : v;
+  }
   /** How a unit name matches a table entry: 0 exactly, a power of ten with an SI prefix (squared/cubed for areas and volumes), binary prefixes for information, or null. */
   function unitLevel(u, ref) {
     let s = ref;
@@ -5215,16 +5647,16 @@
       if (!sf && !st) { break; }
     }
     if (!pf || !pt || pf[2] !== pt[2]) { return fail(ERR.ARG); }
-    let v;
-    if (pf.length === 5) {
-      let x = lf ? pow10Exp(f, lf) : f; x /= pf[1]; x -= pf[4];
-      x += pt[4]; x *= pt[1]; v = lt ? pow10Exp(x, -lt) : x;
-    } else {
-      const binF = lf > 0 && lf % 10 === 0; const binT = lt > 0 && lt % 10 === 0;
-      if (pf[2] === 12 && (binF || binT)) {
-        if (binF && binT) { v = f * (pt[1] / pf[1]); const d = lf - lt; if (d) { v *= xpow(2, d); } } else if (binF) { v = f * ((pt[1] / pf[1]) * (xpow(2, lf) / xpow(10, lt))); } else { v = f * ((pt[1] / pf[1]) * (xpow(10, lf) / xpow(2, lt))); }
-      } else { v = f * (pt[1] / pf[1]); const d = lf - lt; if (d) { v = pow10Exp(v, d); } }
-    }
+    // all in whole numbers, rounded once at the end: 1 in is 2.54 cm, 98.6 °F is 37 °C
+    let [n, d] = decFraction(String(f)); const [fn, fd] = unitSize(pf); const [tn, td] = unitSize(pt);
+    const scale = (l, up) => { if (l === 0) { return; } const b = pf[2] === 12 && l > 0 && l % 10 === 0 ? 2n ** BigInt(l) : 10n ** BigInt(Math.abs(l)); if ((l > 0) === up) { n *= b; } else { d *= b; } };
+    const plus = (o, sign) => { const [a, b] = decFraction(o); n = n * b + sign * a * d; d *= b; };
+    scale(lf, true);
+    if (pf[4]) { plus(pf[4], 1n); }
+    n *= fn * td; d *= fd * tn;
+    if (pt[4]) { plus(pt[4], -1n); }
+    scale(lt, false);
+    const v = fractionToNumber(n, d);
     return fin(v);
   });
 
@@ -5465,7 +5897,7 @@
     }
     rows[rows.length - 1].push(text.slice(start));
     if (ignore) { rows = rows.map((row) => row.filter((x) => x !== '')).filter((row) => row.length); if (!rows.length) { return fail(ERR.CALC); } }
-    const w = Math.max(...rows.map((row) => row.length));
+    const w = maxOf(rows.map((row) => row.length));
     return new ArrayVal(rows.map((row) => { const x = row.slice(); while (x.length < w) { x.push(pad); } return x; }));
   });
   /** TEXTBEFORE and TEXTAFTER: where the n-th delimiter is (from the end when n is negative). */

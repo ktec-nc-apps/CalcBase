@@ -182,7 +182,7 @@ final class OdsWriter {
 				'time' => ' office:value-type="time" office:time-value="' . Cells::durationOfSerial($v) . '" calcext:value-type="time"',
 				default => ' office:value-type="float" office:value="' . Cells::number($v) . '" calcext:value-type="float"',
 			};
-			$paras = [$cell['d'] ?? Cells::number($v)];
+			$paras = [$cell['d'] ?? Cells::shownNumber($v)];
 		} elseif ($t === 'b') {
 			$attrs .= ' office:value-type="boolean" office:boolean-value="' . ($v ? 'true' : 'false') . '" calcext:value-type="boolean"';
 			$paras = [$cell['d'] ?? ($v ? 'TRUE' : 'FALSE')];
