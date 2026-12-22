@@ -168,6 +168,9 @@
   /** a ≥ 0 with exactly d decimals, rounded half away from zero on its decimal digits, at most 15 significant (as Calc writes F format). */
   function fixedStr(a, d) {
     if (a === 0 || !isFinite(a)) { return d > 0 ? '0.' + '0'.repeat(d) : '0'; }
+    // whole numbers a double holds exactly are written with all their digits (a 16-digit number), as Calc does
+    const whole = d <= 0 && a >= 1e14 && a < 9007199254740992 ? roundDec(a, 0, 'half') : a;
+    if (whole < 9007199254740992 && Number.isInteger(whole)) { return String(whole) + (d > 0 ? '.' + '0'.repeat(d) : ''); }
     const n = Math.min(d + shortest(a).exp + 1, 15);
     if (n < 0) { return d > 0 ? '0.' + '0'.repeat(d) : '0'; }
     const r = roundSig(a, n);
@@ -177,14 +180,69 @@
     const intPart = p.intPart.replace(/^0+(?=\d)/, '');
     return d > 0 ? intPart + '.' + frac : intPart;
   }
-  /** ROUND as Calc: half away from zero, judged on the decimal digits (1.005 → 1.01). */
-  function roundHalfAway(x, d) {
-    if (!isFinite(x)) { return x; }
-    const sign = x < 0 ? -1 : 1;
+  /**
+   * How far a may be from the number that was meant, 0 when it is that number itself. A number of up to 15
+   * significant digits is taken as it stands: whatever is typed or read is exact. One that needs 16 or 17 digits
+   * comes from a calculation (17535.95*0.7 is 12275.164999999999, for 12275.165): it may be off by what Calc's
+   * own "=" allows, 2^-48 of its size. From 2^41 up there are too few decimals left to tell (as Calc's approxFloor).
+   */
+  function noiseOf(a, digits) { return digits.length > 15 && a < 2199023255552 && !Number.isInteger(a) ? a * 3.552713678800501e-15 : 0; }
+  /**
+   * x with d decimals (d < 0: tens, hundreds …), on its decimal digits: 'half' away from zero (1.005 → 1.01),
+   * 'down' towards zero or 'up' away from it. Nothing is multiplied or divided, so no error comes in.
+   */
+  function roundDec(x, d, mode) {
+    if (!isFinite(x) || x === 0) { return x; }
     const a = Math.abs(x);
-    if (d >= 0) { return sign * Number(fixedStr(a, Math.min(d, 20))); }
-    const f = xpow(10, -d);
-    return sign * Number(fixedStr(a / f, 0)) * f;
+    const { digits, exp } = shortest(a);
+    const keep = exp + 1 + d;
+    if (keep >= digits.length) { return x; }
+    let up;
+    if (keep < 0) { up = mode === 'up'; } else {
+      const tail = digits.slice(keep);
+      const rest = Number('0.' + tail); // what is cut off, as a part of the last digit kept
+      const noise = keep < 15 || (keep === 15 && mode !== 'half') ? noiseOf(a, digits) : 0;
+      const gap = (from) => { const w = 10n ** BigInt(tail.length); const t = (from === 0.5 ? w / 2n : from === 1 ? w : 0n) - BigInt(tail); return Number(String(t < 0n ? -t : t) + 'e' + (-d - tail.length)); }; // from 0, 0.5 or 1, exactly in decimals
+      if (mode === 'half') { up = tail.charCodeAt(0) >= 53 || (noise > 0 && rest > 0.4 && gap(0.5) <= noise); } else if (mode === 'down') { up = noise > 0 && rest > 0.9 && gap(1) <= noise; } else { up = !(noise > 0 && rest < 0.1 && gap(0) <= noise); }
+    }
+    let head = keep > 0 ? digits.slice(0, keep) : '0';
+    if (up) { head = String(BigInt(head) + 1n); }
+    const r = Number(head + 'e' + (-d));
+    return r === 0 ? 0 : x < 0 ? -r : r;
+  }
+
+  /** ROUND as Calc: half away from zero, judged on the decimal digits (1.005 → 1.01). */
+  function roundHalfAway(x, d) { return roundDec(x, d, 'half'); }
+  /**
+   * x / y as a whole number of times and what is left, in exact decimals: 4.35 / 0.05 is 87 times and nothing.
+   * mode 'floor', 'trunc', 'ceil', 'up' (away from zero) or 'half'. Answers { q, rest, times }: q and rest = x − q·y
+   * as numbers, times = q·y. A rest that is only the noise of a calculated x or y (noiseOf) is none.
+   */
+  function decDiv(x, y, mode) {
+    const X = decInt(x); const Y = decInt(y);
+    const e = Math.min(X.e, Y.e);
+    const n = X.n * 10n ** BigInt(X.e - e); const m = Y.n * 10n ** BigInt(Y.e - e);
+    const num = (v) => (v === 0n ? 0 : Number(String(v) + 'e' + e));
+    let q = n / m; let r = n % m; // towards zero; r has the sign of x
+    if (r !== 0n && (X.noisy || Y.noisy)) {
+      const tol = Math.abs(x) * 3.552713678800501e-15;
+      const s = (n < 0n) === (m < 0n) ? 1n : -1n;
+      if (Math.abs(num(r)) <= tol) { r = 0n; } else { const over = r - (n < 0n ? -1n : 1n) * (m < 0n ? -m : m); if (Math.abs(num(over)) <= tol) { q += s; r = 0n; } }
+      if (r === 0n) { return { q: Number(q), rest: 0, times: num(q * m) }; }
+    }
+    if (r !== 0n) {
+      const neg = (n < 0n) !== (m < 0n);
+      const abs = (v) => (v < 0n ? -v : v);
+      const away = mode === 'up' || (mode === 'floor' && neg) || (mode === 'ceil' && !neg) || (mode === 'half' && 2n * abs(r) >= abs(m));
+      if (away) { q += neg ? -1n : 1n; r = n - q * m; }
+    }
+    return { q: Number(q), rest: num(r), times: num(q * m) };
+  }
+  /** x as a whole number n times 10^e, from its shortest digits. */
+  function decInt(x) {
+    if (x === 0) { return { n: 0n, e: 0, noisy: false }; }
+    const a = Math.abs(x); const s = shortest(a); const n = BigInt(s.digits);
+    return { n: x < 0 ? -n : n, e: s.exp + 1 - s.digits.length, noisy: noiseOf(a, s.digits) > 0 };
   }
   const stripZeros = (s) => (s.indexOf('.') >= 0 ? s.replace(/0+$/, '').replace(/\.$/, '') : s);
   function expStr(a, decimals, minExpDigits) {
@@ -1969,14 +2027,13 @@
   def('LOG10', 1, 1, (A) => { const n = A.num(0); return n <= 0 ? fail(ERR.ARG) : xlog10(n); });
   def('LOG', 1, 2, (A) => { const n = A.num(0); const b = A.given(1) ? A.num(1) : 10; if (n <= 0 || b <= 0 || b === 1) { return fail(ERR.ARG); } return b === 10 ? xlog10(n) : xlog(n) / xlog(b); });
   def('PI', 0, 0, () => Math.PI);
-  def('INT', 1, 1, (A) => { const n = A.num(0); const r = Math.round(n); return approxEqual(n, r) ? r : Math.floor(n); });
+  def('INT', 1, 1, (A) => { const n = A.num(0); return roundDec(n, 0, n < 0 ? 'up' : 'down'); });
   def('ROUND', 1, 2, (A) => roundHalfAway(A.num(0), A.has(1) ? intArg(A.num(1)) : 0));
-  const roundDir = (n, d, up) => { const f = xpow(10, d); const sc = Math.abs(n) * f; const r = Math.round(sc); const v = approxEqual(sc, r) ? r : (up ? Math.ceil(sc) : Math.floor(sc)); return Math.sign(n) * v / f; };
-  def('ROUNDUP', 1, 2, (A) => roundDir(A.num(0), A.has(1) ? intArg(A.num(1)) : 0, true));
-  def('ROUNDDOWN', 1, 2, (A) => roundDir(A.num(0), A.has(1) ? intArg(A.num(1)) : 0, false));
-  def('TRUNC', 1, 2, (A) => roundDir(A.num(0), A.has(1) ? intArg(A.num(1)) : 0, false));
-  def('MOD', 2, 2, (A) => { const n = A.num(0); const d = A.num(1); if (d === 0) { return fail(ERR.DIV0); } const r = n - d * Math.floor(n / d); return approxEqual(Math.abs(r), Math.abs(d)) ? 0 : r; });
-  def('QUOTIENT', 2, 2, (A) => { const d = A.num(1); if (d === 0) { return fail(ERR.ARG); } return Math.trunc(A.num(0) / d); });
+  def('ROUNDUP', 1, 2, (A) => roundDec(A.num(0), A.has(1) ? intArg(A.num(1)) : 0, 'up'));
+  def('ROUNDDOWN', 1, 2, (A) => roundDec(A.num(0), A.has(1) ? intArg(A.num(1)) : 0, 'down'));
+  def('TRUNC', 1, 2, (A) => roundDec(A.num(0), A.has(1) ? intArg(A.num(1)) : 0, 'down'));
+  def('MOD', 2, 2, (A) => { const n = A.num(0); const d = A.num(1); if (d === 0) { return fail(ERR.DIV0); } return decDiv(n, d, 'floor').rest; });
+  def('QUOTIENT', 2, 2, (A) => { const d = A.num(1); if (d === 0) { return fail(ERR.ARG); } return decDiv(A.num(0), d, 'trunc').q; });
   /** Calc's CEILING/FLOOR: significance must share the number's sign; mode ≠ 0 rounds away from zero. */
   function ceilFloor(A, isCeil) {
     const n = A.num(0);
@@ -1984,18 +2041,13 @@
     const mode = A.has(2) ? A.num(2) : 0;
     if (sig === 0 || n === 0) { return 0; }
     if ((n < 0 && sig > 0) || (n > 0 && sig < 0)) { return fail(ERR.ARG); }
-    const q = n / sig;
-    const rq = Math.round(q);
-    if (approxEqual(q, rq)) { return rq * sig; }
-    let k;
-    if (mode !== 0) { k = isCeil ? Math.ceil(Math.abs(q)) : Math.floor(Math.abs(q)); return (n < 0 ? -k : k) * Math.abs(sig); }
-    k = isCeil ? Math.ceil(q) : Math.floor(q);
-    if (n < 0) { k = isCeil ? Math.floor(q) : Math.ceil(q); }
-    return k * sig;
+    // the number and the significance share their sign here, so n / sig ≥ 0 and 'up' is away from zero
+    if (mode !== 0 || n > 0) { return decDiv(n, sig, isCeil ? 'up' : 'trunc').times; }
+    return decDiv(n, sig, isCeil ? 'trunc' : 'up').times;
   }
   def('CEILING', 1, 3, (A) => ceilFloor(A, true));
   def('FLOOR', 1, 3, (A) => ceilFloor(A, false));
-  def('MROUND', 2, 2, (A) => { const n = A.num(0); const m = A.num(1); if (m === 0) { return 0; } return roundHalfAway(n / m, 0) * m; });
+  def('MROUND', 2, 2, (A) => { const n = A.num(0); const m = A.num(1); if (m === 0) { return 0; } return decDiv(n, m, 'half').times; });
   /** The whole numbers of GCD and LCM: a text or a single cell reads as a number (GCD("24"; 36) is 12), in a range only numbers count. */
   function wholeNumbers(A) {
     const out = [];
