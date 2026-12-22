@@ -111,6 +111,7 @@
   const GREGORIAN = ymdToSerial(1582, 10, 15);
   const validDate = (y, m, d) => Number.isInteger(y) && Number.isInteger(m) && Number.isInteger(d) && m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m) && y <= 9999 && ymdToSerial(y, m, d) >= GREGORIAN;
   /** Calc reads a two-digit year inside 1930–2029. */
+  const yearOf = (digits) => (digits.length === 4 ? Number(digits) : fullYear(Number(digits))); // 0024 is no 2024
   const fullYear = (y) => (y < 100 ? (y < 30 ? 2000 + y : 1900 + y) : y);
   const ERAS = [
     { from: ymdToSerial(2019, 5, 1), name: '令和', short: '令', letter: 'R' },
@@ -300,9 +301,13 @@
 
   // ---- reading what is typed ----------------------------------------------
 
-  // full-width digits and the full-width comma and point read as numbers in ja (Calc); －, ％, ： and ／ do not
-  const normalizeWidth = (s) => s.replace(/[０-９．，]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
-  const NUM_RE = /^([-+]?)(\d{1,3}(?:,\d{3})+|\d+)?(?:\.(\d*))?(?:[eE]([-+]?\d+))?$/;
+  // full-width digits and the full-width comma and point read as numbers in ja (Calc), and － before a digit where the
+  // text has a full-width digit (－５, １２－３, not －5); ／ parts dates (readDate); ％ and ： do not read
+  const normalizeWidth = (s) => {
+    const t = s.replace(/[０-９．，]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+    return /[０-９]/.test(s) ? t.replace(/－(?=\d)/g, '-') : t;
+  };
+  const NUM_RE = /^([-+]?)(\d+(?:,\d{3})+|\d+)?(?:\.(\d*))?(?:[eE]([-+]?\d+))?$/;
   function readNumber(s) {
     const m = NUM_RE.exec(s);
     if (!m || (m[2] == null && !m[3])) { return null; }
@@ -311,8 +316,16 @@
     return { v: isFinite(n) ? n : (n < 0 ? -Number.MAX_VALUE : Number.MAX_VALUE), sci: m[4] != null, dec: m[3] ? m[3].length : 0, signed: !!m[1] };
   }
   function readTime(s, L) {
+    // a time taken away: -1:30, (1:30), 1:30-
+    const minus = /^-(\d.*)$|^\((\d.*)\)$|^(\d.*)-$/.exec(s);
+    if (minus) {
+      const t = readTime(minus[1] || minus[2] || minus[3], L);
+      return t && !t.ap ? { v: -t.v, fmt: /\.0/.test(t.fmt) ? '[hh]:mm:ss.00' : '[hh]:mm:ss', hasSec: t.hasSec, ap: false } : null;
+    }
+    const ms = /^(\d{1,2}):(\d{1,2})\.(\d+)$/.exec(s); // minutes, seconds and a fraction: 1:30.5
+    if (ms && Number(ms[1]) < 60 && Number(ms[2]) < 60) { return { v: (Number(ms[1]) * 60 + Number(ms[2] + '.' + ms[3])) / 86400, fmt: 'mm:ss.00', hasSec: true, ap: false }; }
     const ja = L.id === 'ja';
-    let m = (ja ? /^(\d+):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?()$/ : /^(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?(?:\s*([AaPp])\.?[Mm]?\.?)?$/).exec(s);
+    let m = (ja ? /^\+?(\d+):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?()$/ : /^\+?(\d+):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?(?:\s*([AaPp])\.?[Mm]?\.?)?$/).exec(s);
     if (!m && !ja) { const h = /^(\d{1,2})\s*([AaPp])\.?[Mm]\.?$/.exec(s); if (h) { m = [s, h[1], '0', undefined, undefined, h[2]]; } }
     if (!m) { return null; }
     let h = Number(m[1]); const mi = Number(m[2]); const se = m[3] != null ? Number(m[3]) : 0;
@@ -336,14 +349,14 @@
   const JA_DATE = 'm"月"d"日"';
   function readDate(s, L) {
     let m;
-    const today = serialToYmd(Math.floor((Date.now() - DAY0) / MS_DAY));
+    const today = { y: new Date().getFullYear() }; // the year where the user is, not in Greenwich
     const mk = (y, mo, d, fmt, iso) => (validDate(y, mo, d) ? { v: ymdToSerial(y, mo, d), fmt, iso: !!iso } : null);
     if (L.id === 'ja') {
-      if ((m = /^(\d{1,4})-(\d{1,2})-(\d{1,2})$/.exec(s))) { return mk(fullYear(Number(m[1])), Number(m[2]), Number(m[3]), 'yyyy-mm-dd', true); }
-      if ((m = /^(\d{1,4})([/.])(\d{1,2})\2(\d{1,2})$/.exec(s))) { return mk(fullYear(Number(m[1])), Number(m[3]), Number(m[4]), JA_DATE); }
-      if ((m = /^(\d{1,4})年(\d{1,2})月(\d{1,2})日$/.exec(s))) { return mk(fullYear(Number(m[1])), Number(m[2]), Number(m[3]), JA_DATE); }
+      if ((m = /^(\d{1,4})-(\d{1,2})-(\d{1,2})$/.exec(s))) { return mk(yearOf(m[1]), Number(m[2]), Number(m[3]), 'yyyy-mm-dd', true); }
+      if ((m = /^(\d{1,4})([/.／])(\d{1,2})\2(\d{1,2})$/.exec(s))) { return mk(yearOf(m[1]), Number(m[3]), Number(m[4]), JA_DATE); }
+      if ((m = /^(\d{1,4})年(\d{1,2})月(\d{1,2})日$/.exec(s))) { return mk(yearOf(m[1]), Number(m[2]), Number(m[3]), JA_DATE); }
       if ((m = /^(\d{1,2})月(\d{1,2})日$/.exec(s))) { return mk(today.y, Number(m[1]), Number(m[2]), JA_DATE); }
-      if ((m = /^(\d{1,2})[/-](\d{1,2})$/.exec(s))) { return mk(today.y, Number(m[1]), Number(m[2]), JA_DATE); }
+      if ((m = /^(\d{1,2})[/／-](\d{1,2})$/.exec(s))) { return mk(today.y, Number(m[1]), Number(m[2]), JA_DATE); }
       return null;
     }
     if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))) { return mk(Number(m[1]), Number(m[2]), Number(m[3]), 'yyyy-mm-dd', true); }
@@ -2527,7 +2540,7 @@
     return d;
   });
   def('DATEVALUE', 1, 1, (A) => { const v = A.val(0); if (typeof v !== 'string') { return fail(ERR.ARG); } const p = parseInput(v, A.L.id); if (p.t !== 'n' || !p.fmt || !/[yd]/.test(p.fmt)) { return fail(ERR.ARG); } return Math.floor(p.v); });
-  def('TIMEVALUE', 1, 1, (A) => { const v = A.val(0); if (typeof v !== 'string') { return fail(ERR.ARG); } const p = parseInput(v, A.L.id); if (p.t !== 'n' || !p.fmt || !/[hs]/.test(p.fmt)) { return fail(ERR.ARG); } return p.v - Math.floor(p.v); });
+  def('TIMEVALUE', 1, 1, (A) => { const v = A.val(0); if (typeof v !== 'string') { return fail(ERR.ARG); } const p = parseInput(v, A.L.id); if (p.t !== 'n' || !p.fmt || !/[hs]/.test(p.fmt)) { return fail(ERR.ARG); } return (secondsOfDay(p.v) % 86400) / 86400; });
 
   // information
   const cellOf = (A, i) => { const v = A.raw(i); if (v instanceof RangeVal) { return v; } return null; };
