@@ -1486,6 +1486,9 @@
     return c < 0 ? -1 : c > 0 ? 1 : 0;
   }
 
+  /** What f() gives, an error it throws included; a reference that is gone (#REF! in the formula, node) still stops it, as in Calc. */
+  const orError = (f, node) => { try { return f(); } catch (e) { if (isErr(e) && node.k !== 'err') { return e; } throw e; } };
+
   // ---- criteria (COUNTIF, SUMIF, …) ---------------------------------------
 
   const wildCache = new Map();
@@ -1534,7 +1537,7 @@
     const rhs = m[2];
     if (rhs === '') {
       if (op === '<>') { return (v) => v != null; }
-      if (op === '=') { return (v) => v == null || v === ''; }
+      if (op === '=') { return m[1] ? (v) => v == null : (v) => v == null || v === ''; } // "=" is for cells with nothing in them
       return () => false;
     }
     const p = parseInput(rhs, L.id);
@@ -1551,7 +1554,8 @@
       const low = rhs.toLowerCase();
       const eq = (v) => {
         if (v == null) { return false; }
-        const t = typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : toText(v);
+        // an error in the range is not the answer's: it only counts where the criterion names it (as Calc)
+        const t = isErr(v) ? v.code : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : toText(v);
         return re ? re.test(t) : t.toLowerCase() === low;
       };
       return op === '=' ? eq : (v) => !eq(v);
@@ -1860,13 +1864,13 @@
     /** An argument as a matrix (a range, an inline array or an expression worked out as an array): { h, w, rows }. */
     matrix(i) { if (!this.has(i)) { return fail(ERR.MISSING); } const v = this.arr(i); if (isErr(v)) { throw v; } return v instanceof ArrayVal ? v : new ArrayVal([[v]]); }
     /** Every value the arguments give: cells opened out (ref: true), inline values as typed (ref: false). */
-    items(from, to) {
+    items(from, to, keepErrors) {
       const out = [];
       const end = to === undefined ? this.nodes.length : to;
       for (let i = from || 0; i < end; i++) {
         const node = this.nodes[i];
         if (node.k === 'empty') { out.push({ v: null, ref: false }); continue; }
-        const v = ev(node, this.ctx);
+        const v = keepErrors ? orError(() => ev(node, this.ctx), node) : ev(node, this.ctx);
         if (v instanceof RefList) { for (const x of v.areas) { eachCell(x, (r, c) => { out.push({ v: this.ctx.cellValue(x.sheet, r, c), ref: true }); }); } continue; }
         if (v instanceof RangeVal) { eachCell(v, (r, c) => { out.push({ v: this.ctx.cellValue(v.sheet, r, c), ref: true }); }); } else if (v instanceof ArrayVal) { v.rows.forEach((row) => row.forEach((x) => out.push({ v: x, ref: true }))); } else { out.push({ v, ref: false }); }
       }
@@ -1912,25 +1916,39 @@
       const rng = A.ref(i, ERR.ARG);
       if (!shape) { shape = rng; }
       if (shape && (rng.r1 - rng.r0 !== shape.r1 - shape.r0 || rng.c1 - rng.c0 !== shape.c1 - shape.c0)) { return fail(ERR.ARG); }
-      pairs.push({ rng, ok: criterion(A.has(i + 1) ? A.val(i + 1) : null, A.L) });
+      const c = A.has(i + 1) ? A.val(i + 1) : '';
+      // an empty cell given as the criterion looks for 0 (as Calc and Excel)
+      pairs.push({ rng, ok: criterion(c == null ? 0 : c, A.L) });
     }
     return pairs;
   }
   function matchingCells(A, sumRange, from, ctx) {
     const pairs = criteriaPairs(A, from, sumRange);
     const out = [];
-    const first = pairs[0].rng;
-    eachCell(first, (r, c) => {
-      const dr = r - first.r0; const dc = c - first.c0;
+    // where a criterion fits no empty cell, only the cells its range really has can match; where all of
+    // them fit one, only what the sum range has can add to the sum
+    const lead = pairs.find((p) => !p.ok(null));
+    const base = lead ? lead.rng : sumRange;
+    eachCell(base, (r, c) => {
+      const dr = r - base.r0; const dc = c - base.c0;
       for (const p of pairs) { if (!p.ok(ctx.cellValue(p.rng.sheet, p.rng.r0 + dr, p.rng.c0 + dc))) { return; } }
       out.push(sumRange ? ctx.cellValue(sumRange.sheet, sumRange.r0 + dr, sumRange.c0 + dc) : true);
     });
     return out;
   }
+  /** How many places of the ranges meet every criterion: COUNTIF, COUNTIFS. Empty cells count where the criteria fit them, those beyond the used part of the sheet too. */
+  function countMatching(A, ctx) {
+    const pairs = criteriaPairs(A, 0, null);
+    if (pairs.some((p) => !p.ok(null))) { return matchingCells(A, null, 0, ctx).length; }
+    const failing = new Set();
+    for (const p of pairs) { eachCell(p.rng, (r, c) => { if (!p.ok(ctx.cellValue(p.rng.sheet, r, c))) { failing.add((r - p.rng.r0) * MAXC + (c - p.rng.c0)); } }); }
+    const g = pairs[0].rng;
+    return (g.r1 - g.r0 + 1) * (g.c1 - g.c0 + 1) - failing.size;
+  }
   /** SUMIF's sum range is only an anchor: it takes the shape of the test range. */
   function anchored(rng, shape) { return new RangeVal(rng.sheet, rng.r0, rng.c0, rng.r0 + (shape.r1 - shape.r0), rng.c0 + (shape.c1 - shape.c0)); }
-  /** The numbers of a sum range (TRUE and FALSE are 1 and 0 there, as in Calc). */
-  const numsOf = (vals) => { const out = []; for (const v of vals) { if (typeof v === 'number') { out.push(v); } else if (typeof v === 'boolean') { out.push(v ? 1 : 0); } } return out; };
+  /** The numbers of a sum range (TRUE and FALSE are 1 and 0 there, as in Calc). An error among the cells that match is the answer. */
+  const numsOf = (vals) => { const out = []; for (const v of vals) { if (isErr(v)) { throw v; } if (typeof v === 'number') { out.push(v); } else if (typeof v === 'boolean') { out.push(v ? 1 : 0); } } return out; };
 
   // math
   def('SUM', 0, -1, (A) => ksum(A.numbers()));
@@ -2005,21 +2023,22 @@
   def('VARP', 1, -1, (A) => variance(A.numbers(0, undefined, true), false));
   def('STDEV', 1, -1, (A) => Math.sqrt(variance(A.numbers(0, undefined, true), true)));
   def('STDEVP', 1, -1, (A) => Math.sqrt(variance(A.numbers(0, undefined, true), false)));
-  def('COUNT', 1, -1, (A) => A.items().filter(({ v, ref }) => (ref ? typeof v === 'number' || typeof v === 'boolean' : (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && parseInput(v, A.L.id).t === 'n')))).length);
+  // an argument that is an error is no number but it is something: COUNT(1/0) is 0, COUNTA(1/0) 1 (as Calc and Excel)
+  def('COUNT', 1, -1, (A) => A.items(0, undefined, true).filter(({ v, ref }) => (ref ? typeof v === 'number' || typeof v === 'boolean' : (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && parseInput(v, A.L.id).t === 'n')))).length);
   def('COUNTA', 1, -1, (A) => {
     if (A.flags) { return A.items().filter(({ v }) => v != null).length; }
     // a formula cell counts without being worked out (Calc only looks whether a cell is empty)
     let n = 0;
     for (const node of A.nodes) {
       if (node.k === 'empty') { continue; }
-      const v = ev(node, A.ctx);
+      const v = orError(() => ev(node, A.ctx), node);
       if (v instanceof RangeVal) { const sh = v.sheet; eachCell(v, (r, c) => { const x = sh.cells.get(r * MAXC + c); if (x && (x.f || x.of || x.t === 's' || x.t === 'n' || x.t === 'b' || x.t === 'e')) { n++; } }); } else if (v instanceof ArrayVal) { v.rows.forEach((row) => row.forEach((x) => { if (x != null) { n++; } })); } else if (v != null) { n++; }
     }
     return n;
   });
   def('COUNTBLANK', 1, 1, (A, ctx) => { const rv = A.ref(0, ERR.ARG); let used = 0; eachCell(rv, (r, c) => { const v = ctx.cellValue(rv.sheet, r, c); if (v != null && v !== '') { used++; } }); return (rv.r1 - rv.r0 + 1) * (rv.c1 - rv.c0 + 1) - used; });
-  def('COUNTIF', 2, 2, (A, ctx) => matchingCells(A, null, 0, ctx).length);
-  def('COUNTIFS', 2, -1, (A, ctx) => matchingCells(A, null, 0, ctx).length);
+  def('COUNTIF', 2, 2, (A, ctx) => countMatching(A, ctx));
+  def('COUNTIFS', 2, -1, (A, ctx) => countMatching(A, ctx));
   def('AVERAGEIF', 2, 3, (A, ctx) => { const test = A.ref(0, ERR.ARG); const avg = A.has(2) ? anchored(A.ref(2, ERR.ARG), test) : test; const n = numsOf(matchingCells(new Args(A.nodes.slice(0, 2), ctx), avg, 0, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
   def('AVERAGEIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
   def('MINIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? minOf(n) : 0; });
