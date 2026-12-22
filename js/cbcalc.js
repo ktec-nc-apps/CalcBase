@@ -1049,12 +1049,26 @@
     if (info.type === NT_SCI) { return scientificOutput(v, sign, info); }
     return numberOutput(v, sign, info);
   }
+  /**
+   * The time of day of a date number in seconds, as Calc's tools::Time::GetClock reads it. The day is counted
+   * down for a negative number too (-0.25 is 18:00 of the day before). The seconds are rounded to what such a
+   * number can hold (a date leaves some 5 decimals of a second), so that 1.96/86400 is 1.96 s and 12:00:01
+   * does not come out as 12:00:00.999999. Within half a microsecond of midnight it is the next day (86400).
+   */
+  function secondsOfDay(v) {
+    const raw = (v - Math.floor(v)) * 86400;
+    if (raw > 86399.9999995) { return 86400; }
+    const a = Math.abs(v);
+    const s = roundHalfAway(raw, a >= 1 ? Math.max(0, Math.min(9, 10 - Math.ceil(xlog10(a)))) : 9);
+    return s >= 86400 ? raw : s;
+  }
   function formatDateSection(v, sec, L, sign) {
     const n = v < 0 ? -v : v;
-    const day = v < 0 ? Math.ceil(v) : Math.floor(v);
-    let secs = Math.round((n - Math.floor(n)) * 86400 * 1e6) / 1e6;
-    let d = day;
-    if (secs >= 86400) { secs -= 86400; d += 1; }
+    let secs = secondsOfDay(v);
+    let d = Math.floor(v);
+    if (secs >= 86400) { secs = 0; d += 1; }
+    // Calc's calendar ends in the years 32768 AD and BC; the time of day of such a number can still be shown
+    if ((d > 11274307 || d < -12661858) && sec.toks.some((t) => t.k === 'dt' && !t.elapsed && !/^(h+|min[12]|s+|ampm|ap)$/.test(t.v))) { return '#FMT'; }
     const ymd = serialToYmd(d);
     let whole = Math.floor(secs);
     let h = Math.floor(whole / 3600); let mi = Math.floor((whole % 3600) / 60); let s = whole % 60;
@@ -1075,12 +1089,13 @@
     const two = (x) => String(x).padStart(2, '0');
     sec.toks.forEach((t, i) => {
       if (t.k === 'lit') { out.push(t.v); return; }
-      if (t.k === 'secfrac') { out.push(('.' + fixedStr(frac, t.n).split('.')[1])); return; }
+      // rounded, but never up to the next second: 1.96 s with one decimal is 01.9, as in Calc
+      if (t.k === 'secfrac') { const f = roundHalfAway(roundHalfAway(frac, 9), t.n); out.push('.' + (f >= 1 ? '9'.repeat(t.n) : fixedStr(f, t.n).split('.')[1])); return; }
       if (t.k === 'general') { out.push(general(v)); return; }
       if (t.k !== 'dt') { return; }
       const code = t.v;
       if (t.elapsed) {
-        const width = code[0] === 'm' ? code.length - 3 : code.length;
+        const width = code === 'min2' ? 2 : code[0] === 'm' ? 1 : code.length;
         out.push(String(code[0] === 'h' ? h : code[0] === 's' ? s : mi).padStart(width, '0'));
         return;
       }
@@ -2447,7 +2462,7 @@
   def('YEAR', 1, 1, (A) => serialToYmd(dateArg(A, 0)).y);
   def('MONTH', 1, 1, (A) => serialToYmd(dateArg(A, 0)).m);
   def('DAY', 1, 1, (A) => serialToYmd(dateArg(A, 0)).d);
-  const timeParts = (v) => { const f = v - Math.floor(v); const s = Math.floor(Math.round(f * 86400 * 1e6) / 1e6); return { h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 }; };
+  const timeParts = (v) => { const s = Math.floor(secondsOfDay(v)); return { h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 }; };
   def('HOUR', 1, 1, (A) => timeParts(dateArg(A, 0)).h);
   def('MINUTE', 1, 1, (A) => timeParts(dateArg(A, 0)).m);
   def('SECOND', 1, 1, (A) => timeParts(dateArg(A, 0)).s);
