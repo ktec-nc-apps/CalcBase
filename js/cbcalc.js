@@ -2114,7 +2114,7 @@
     for (let i = 0; i < n.length;) { let j = i; while (j < n.length && n[j] === n[i]) { j++; } if (j - i > bestCount) { bestCount = j - i; best = n[i]; } i = j; }
     return best == null ? fail(ERR.VALUE) : best;
   });
-  const variance = (n, sample) => { if (n.length < (sample ? 2 : 1)) { return fail(ERR.DIV0); } const m = ksum(n) / n.length; const k = new KSum(); n.forEach((x) => k.add((x - m) * (x - m))); return k.value / (n.length - (sample ? 1 : 0)); };
+  const variance = (n, sample) => { if (n.length < (sample ? 2 : 1)) { return fail(ERR.DIV0); } return devSq(n) / (n.length - (sample ? 1 : 0)); };
   def('VAR', 1, -1, (A) => variance(A.numbers(0, undefined, true), true));
   def('VARP', 1, -1, (A) => variance(A.numbers(0, undefined, true), false));
   def('STDEV', 1, -1, (A) => Math.sqrt(variance(A.numbers(0, undefined, true), true)));
@@ -3019,18 +3019,8 @@
   // the normal distribution
   const phi = (x) => 0.39894228040143268 * xexp(-(x * x) / 2);
   const integralPhi = (x) => 0.5 * erfc(-x * Math.SQRT1_2);
-  function taylor(p, x) { const k = new LSum(p[p.length - 1]); let v = k; for (let i = p.length - 2; i >= 0; i--) { v = new LSum(v.get() * x).add(p[i]); } return v.get(); }
-  const GT0 = [0.39894228040143268, -0.06649038006690545, 0.00997355701003582, -0.00118732821548045, 0.00011543468761616, -0.00000944465625950, 0.00000066596935163, -0.00000004122667415, 0.00000000227352982, 0.00000000011301172, 0.00000000000511243, -0.00000000000021218];
-  const GT2 = [0.47724986805182079, 0.05399096651318805, -0.05399096651318805, 0.02699548325659403, -0.00449924720943234, -0.00224962360471617, 0.00134977416282970, -0.00011783742691370, -0.00011515930357476, 0.00003704737285544, 0.00000282690796889, -0.00000354513195524, 0.00000037669563126, 0.00000019202407921, -0.00000005226908590, -0.00000000491799345, 0.00000000366377919, -0.00000000015981997, -0.00000000017381238, 0.00000000002624031, 0.00000000000560919, -0.00000000000172127, -0.00000000000008634, 0.00000000000007894];
-  const GT4 = [0.49996832875816688, 0.00013383022576489, -0.00026766045152977, 0.00033457556441221, -0.00028996548915725, 0.00018178605666397, -0.00008252863922168, 0.00002551802519049, -0.00000391665839292, -0.00000074018205222, 0.00000064422023359, -0.00000017370155340, 0.00000000909595465, 0.00000000944943118, -0.00000000329957075, 0.00000000029492075, 0.00000000011874477, -0.00000000004420396, 0.00000000000361422, 0.00000000000143638, -0.00000000000045848];
   /** Calc's GAUSS: the standard normal integral from 0 to x. */
-  function gauss(x) {
-    const ax = Math.abs(x);
-    const xs = Math.floor(approxValue(ax));
-    let v;
-    if (xs === 0) { v = taylor(GT0, ax * ax) * ax; } else if (xs <= 2) { v = taylor(GT2, ax - 2); } else if (xs <= 4) { v = taylor(GT4, ax - 4); } else { v = 0.5 + phi(ax) * taylor([-1, 1, -3, 15, -105], 1 / (ax * ax)) / ax; }
-    return x < 0 ? -v : v;
-  }
+  const gauss = (x) => 0.5 * erf(x * Math.SQRT1_2);
   /** The inverse of the standard normal distribution (Wichura's AS 241, as Calc). */
   function gaussinv(x) {
     const q = x - 0.5; let t; let z;
@@ -3115,6 +3105,43 @@
     const ta = b / (a + gm); const tb = a / (b + gm);
     return -a * Math.log1p(ta) - b * Math.log1p(tb) - gm + llz;
   }
+  // Densities by C. Loader's saddle-point method: the large logarithms cancel on paper, not in the arithmetic
+  /** ln Γ(n + 1) less Stirling's formula for it. */
+  function stirlingRest(n) {
+    if (n < 1) { return n === 0 ? 0 : getLogGamma(n + 1) - (n + 0.5) * xlog(n) + n - 0.9189385332046727; }
+    let more = 0; // from n to n + 1 it falls by (n + 1/2) ln((n + 1) / n) − 1
+    for (; n < 16; n++) { const u = 1 / ((2 * n + 1) * (2 * n + 1)); let w = u; for (let j = 3; w / j > 1e-19; j += 2) { more += w / j; w *= u; } }
+    const v = 1 / (n * n);
+    return (1 / 12 - (1 / 360 - (1 / 1260 - (1 / 1680 - (1 / 1188 - 691 / 360360 * v) * v) * v) * v) * v) / n + more;
+  }
+  /** x·ln(x / m) + m − x, also where x is close to m (m + ml with the digits a number has no room for). */
+  function deviance(x, m, ml) {
+    const d = (x - m) - (ml || 0);
+    if (Math.abs(d) >= 0.1 * (x + m)) { return x * xlog(x / m) - d; }
+    const v = d / (x + m); let s = d * v; let e = 2 * x * v; const v2 = v * v;
+    for (let j = 1; j < 1000; j++) { e *= v2; const t = s + e / (2 * j + 1); if (t === s) { break; } s = t; }
+    return s;
+  }
+  /** m^x e^-m / Γ(x + 1): the Poisson probability, for any x ≥ 0. */
+  function poissonAt(x, m) {
+    if (x === 0) { return xexp(-m); }
+    if (x < 16 && m < 700) { return xpow(m, x) * xexp(-m) / getGamma(x + 1); }
+    if (m < x * 1e-300) { return 0; }
+    return xexp(-stirlingRest(x) - deviance(x, m)) / Math.sqrt(2 * Math.PI * x);
+  }
+  /** Γ(n + 1) / (Γ(x + 1) Γ(n − x + 1)) p^x q^(n − x), with q = 1 − p given: the binomial probability, for any 0 ≤ x ≤ n. */
+  function binomialAt(x, n, p, q, left) {
+    if (p <= 0) { return x === 0 ? 1 : 0; }
+    if (q <= 0) { return x === n ? 1 : 0; }
+    if (x === 0) { return xexp(n * (p < 0.5 ? Math.log1p(-p) : xlog(q))); }
+    if (x === n) { return xexp(n * (q < 0.5 ? Math.log1p(-q) : xlog(p))); }
+    const y = left === undefined ? n - x : left; // the caller gives n − x where n itself is a rounded sum
+    ddAdd(x, 0, y, 0); const nl = DDL;
+    // the smaller of p and q is the exact one, the other is 1 less it: so are the two means
+    twoProd(n, Math.min(p, q)); const m = DDH; const ml = DDL + nl * Math.min(p, q); ddAdd(n, nl, -m, -ml); const o = DDH; const ol = DDL;
+    const d = p <= q ? deviance(x, m, ml) + deviance(y, o, ol) : deviance(y, m, ml) + deviance(x, o, ol);
+    return xexp(stirlingRest(n) - stirlingRest(x) - stirlingRest(y) - d) * Math.sqrt(n / (2 * Math.PI * x) / y);
+  }
   function betaPDF(x, a, b) {
     if (a === 1) {
       if (b === 1) { return 1; }
@@ -3133,40 +3160,60 @@
     const ly = x < 0.1 ? Math.log1p(-x) : xlog(0.5 - x + 0.5);
     const lx = xlog(x);
     const al = (a - 1) * lx; const bl = (b - 1) * ly; const lb = getLogBeta(a, b);
-    if (al < LOG_DBL_MAX && al > LOG_DBL_MIN && bl < LOG_DBL_MAX && bl > LOG_DBL_MIN && lb < LOG_DBL_MAX && lb > LOG_DBL_MIN && al + bl < LOG_DBL_MAX && al + bl > LOG_DBL_MIN) { return xpow(x, a - 1) * xpow(0.5 - x + 0.5, b - 1) / getBeta(a, b); }
+    if (a + b < MAX_GAMMA_ARG && al < LOG_DBL_MAX && al > LOG_DBL_MIN && bl < LOG_DBL_MAX && bl > LOG_DBL_MIN && lb < LOG_DBL_MAX && lb > LOG_DBL_MIN && al + bl < LOG_DBL_MAX && al + bl > LOG_DBL_MIN) { return xpow(x, a - 1) * xpow(0.5 - x + 0.5, b - 1) / getBeta(a, b); }
+    if (a > 1 && b > 1) { return (a + b - 1) * binomialAt(a - 1, a + b - 2, x, 0.5 - x + 0.5, b - 1); }
     return xexp(al + bl - lb);
   }
-  function betaContFrac(x, a, b) {
-    let a1 = 1; let b1 = 1; let b2 = 1 - (a + b) / (a + 1) * x; let a2; let fnorm; let cf;
-    if (b2 === 0) { a2 = 0; fnorm = 1; cf = 1; } else { a2 = 1; fnorm = 1 / b2; cf = a2 * fnorm; }
-    let cfnew = 1; let rm = 1; let done = false;
-    do {
-      const apl2m = a + 2 * rm;
-      const d2m = rm * (b - rm) * x / ((apl2m - 1) * apl2m);
-      const d2m1 = -(a + rm) * (a + b + rm) * x / (apl2m * (apl2m + 1));
-      a1 = (a2 + d2m * a1) * fnorm; b1 = (b2 + d2m * b1) * fnorm;
-      a2 = a1 + d2m1 * a2 * fnorm; b2 = b1 + d2m1 * b2 * fnorm;
-      if (b2 !== 0) { fnorm = 1 / b2; cfnew = a2 * fnorm; done = Math.abs(cf - cfnew) < Math.abs(cf) * EPS; }
-      cf = cfnew; rm += 1;
-    } while (rm < 50000 && !done);
-    return cf;
+  /**
+   * The continued fraction of the incomplete beta function (Didonato and Morris, TOMS 708), for x ≤ a / (a + b).
+   * lam = a − (a + b) x is worked out with twice the digits: for large a and b all depends on this small difference.
+   */
+  function betaContFrac(x, y, a, b, lam) {
+    const c = 1 + lam; const c0 = b / a; const c1 = 1 + 1 / a; const yp1 = y + 1;
+    let p = 1; let s = a + 1; let an = 0; let bn = 1; let an1 = 1; let bn1 = c / c1; let r = c1 / c;
+    for (let n = 1; n < 3000000; n++) {
+      const t = n / a; const w = n * (b - n) * x; let e = a / s;
+      const alpha = p * (p + c0) * e * e * (w * x);
+      e = (1 + t) / (c1 + t + t);
+      const beta = n + w / s + e * (c + n * yp1);
+      p = 1 + t; s += 2;
+      let v = alpha * an + beta * an1; an = an1; an1 = v;
+      v = alpha * bn + beta * bn1; bn = bn1; bn1 = v;
+      const old = r; r = an1 / bn1;
+      if (Math.abs(r - old) <= 1e-16 * r) { return r; }
+      an /= bn1; bn /= bn1; an1 = r; bn1 = 1;
+    }
+    return fail(ERR.CONV);
   }
-  /** The regularized incomplete beta function I_x(a, b). */
-  function betaDist(xin, alpha, beta) {
-    if (xin <= 0) { return 0; }
-    if (xin >= 1) { return 1; }
-    if (beta === 1) { return xpow(xin, alpha); }
-    if (alpha === 1) { return -Math.expm1(beta * Math.log1p(-xin)); }
-    let y = (0.5 - xin) + 0.5; let lny = Math.log1p(-xin); let x = xin; let lnx = xlog(xin); let a = alpha; let b = beta;
-    const reflect = xin > alpha / (alpha + beta);
-    if (reflect) { a = beta; b = alpha; x = y; y = xin; lnx = lny; lny = xlog(xin); }
-    let r = betaContFrac(x, a, b) / a;
-    const p = a / (a + b); const q = b / (a + b);
-    const t = a > 1 && b > 1 && p < 0.97 && q < 0.97 ? betaPDF(x, a, b) * x * y : xexp(a * lnx + b * lny - getLogBeta(a, b));
-    r *= t;
-    if (reflect) { r = 0.5 - r + 0.5; }
-    return r > 1 ? 1 : r < 0 ? 0 : r;
+  /**
+   * The regularized incomplete beta function: I_x(a, b) as p and what is left to 1 as q, each with its own digits (a
+   * probability of 1E-20 is not 1 less something). y = 1 − x is given, as the caller knows it better.
+   */
+  function betaBoth(x, y, a, b, swapped) {
+    if (x <= 0) { return { p: 0, q: 1 }; }
+    if (y <= 0) { return { p: 1, q: 0 }; }
+    const lx = x > 0.5 ? Math.log1p(-y) : xlog(x); const ly = y > 0.5 ? Math.log1p(-x) : xlog(y);
+    if (b === 1) { return { p: a * lx < -0.7 ? xpow(x, a) : xexp(a * lx), q: -Math.expm1(a * lx) }; }
+    if (a === 1) { return { p: -Math.expm1(b * ly), q: b * ly < -0.7 ? xpow(y, b) : xexp(b * ly) }; }
+    if (!swapped && x > a / (a + b)) { const r = betaBoth(y, x, b, a, true); return { p: r.q, q: r.p }; }
+    if (x <= y) { twoProd(a, x); const h = DDH; const l = DDL; twoProd(b, x); ddAdd(h, l, DDH, DDL); ddAdd(a, 0, -DDH, -DDL); } else { twoProd(a, y); const h = DDH; const l = DDL; twoProd(b, y); ddAdd(h, l, DDH, DDL); ddAdd(DDH, DDL, -b, 0); }
+    const lam = Math.max(0, DDH + DDL); // a − (a + b) x
+    if (Math.min(a, b) >= 1e9) {
+      // the normal distribution and Temme's correction: what is left out is below 1E-14
+      const n = a + b; const sd = Math.sqrt(a / n * (b / n));
+      const am = a - lam; const bm = b + lam; const e = lam === 0 ? 0 : deviance(a, am, (a - am) - lam) + deviance(b, bm, (b - bm) + lam);
+      const eta = Math.sqrt(2 * e / n);
+      const c = eta < 1e-8 ? (b - a) / n / (3 * sd) : -1 / eta + sd / (lam / n);
+      const p = 0.5 * erfc(Math.sqrt(e)) + xexp(-e) / Math.sqrt(2 * Math.PI * n) * c;
+      return { p, q: 1 - p };
+    }
+    let t; // x^a y^b / B(a, b)
+    if (a + b < 60 && a * lx > -700 && b * ly > -700) { t = xpow(x, a) * xexp(b * ly) / getBeta(a, b); } else { t = a * b / (a + b) * binomialAt(a, a + b, x, y, b); }
+    if (t === 0) { return { p: 0, q: 1 }; }
+    const p = Math.min(1, betaContFrac(x, y, a, b, lam) * t);
+    return { p, q: 1 - p };
   }
+  const betaDist = (x, alpha, beta) => (x <= 0 ? 0 : x >= 1 ? 1 : betaBoth(x, 0.5 - x + 0.5, alpha, beta).p);
   function gammaContFraction(a, x) {
     const bigInv = EPS; const big = 1 / bigInv;
     let count = 0; let y = 1 - a; let denom = x + 2 - a; let pkm1 = x + 1; let pkm2 = 1; let qkm1 = denom * x; let qkm2 = x;
@@ -3178,37 +3225,68 @@
       if (qk !== 0) { const r = pk / qk; done = Math.abs((approx - r) / r) <= EPS / 2; approx = r; }
       pkm2 = pkm1; pkm1 = pk; qkm2 = qkm1; qkm1 = qk;
       if (Math.abs(pk) > big) { pkm2 *= bigInv; pkm1 *= bigInv; qkm2 *= bigInv; qkm1 *= bigInv; }
-    } while (!done && count < 10000);
+    } while (!done && count < 2000000);
     if (!done) { return fail(ERR.CONV); }
     return approx;
   }
   function gammaSeries(a, x) {
     let den = a; let term = 1 / a; let sum = term; let n = 1;
-    do { den += 1; term = term * x / den; sum += term; n++; } while (term / sum > EPS / 2 && n <= 10000);
-    if (n > 10000) { return fail(ERR.CONV); }
+    do { den += 1; term = term * x / den; sum += term; n++; } while (term / sum > EPS / 2 && n <= 2000000);
+    if (n > 2000000) { return fail(ERR.CONV); }
     return sum;
   }
-  function lowRegIGamma(a, x) { const f = xexp(a * xlog(x) - x - getLogGamma(a)); return x > a + 1 ? 1 - f * gammaContFraction(a, x) : f * gammaSeries(a, x); }
-  function upRegIGamma(a, x) { const f = xexp(a * xlog(x) - x - getLogGamma(a)); return x > a + 1 ? f * gammaContFraction(a, x) : 1 - f * gammaSeries(a, x); }
+  /** The regularized incomplete gamma function: from 0 to x as p, from x on as q. */
+  function gammaBoth(a, x) {
+    if (x <= 0) { return { p: 0, q: 1 }; }
+    if (a >= 1e9) {
+      // Temme's form again, for x away from a by e in the exponent; what is left out is below 1E-15
+      const e = deviance(a, x); const mu = (x - a) / a; const eta = Math.sign(mu) * Math.sqrt(2 * e / a);
+      const r = xexp(-e) / Math.sqrt(2 * Math.PI * a) * (Math.abs(eta) < 1e-8 ? -1 / 3 : 1 / mu - 1 / eta);
+      const tail = 0.5 * erfc(Math.sqrt(e));
+      if (mu > 0) { const q = tail + r; return { p: 1 - q, q }; }
+      const p = tail - r; return { p, q: 1 - p };
+    }
+    const f = a < 16 && x < 700 ? xpow(x, a) * xexp(-x) / getGamma(a) : a * poissonAt(a, x); // x^a e^-x / Γ(a)
+    if (f === 0) { return x > a ? { p: 1, q: 0 } : { p: 0, q: 1 }; }
+    if (x > a + 1) { const q = f * gammaContFraction(a, x); return { p: 1 - q, q }; }
+    const p = f * gammaSeries(a, x); return { p, q: 1 - p };
+  }
+  const lowRegIGamma = (a, x) => gammaBoth(a, x).p;
+  const upRegIGamma = (a, x) => gammaBoth(a, x).q;
   function gammaPDF(x, alpha, lambda) {
     if (x < 0) { return 0; }
     if (x === 0) { if (alpha < 1) { return fail(ERR.DIV0); } return alpha === 1 ? 1 / lambda : 0; }
     const xr = x / lambda;
-    if (xr > 1) {
-      if (xlog(xr) * (alpha - 1) < LOG_DBL_MAX && alpha < MAX_GAMMA_ARG) { return xpow(xr, alpha - 1) * xexp(-xr) / lambda / getGamma(alpha); }
-      return xexp((alpha - 1) * xlog(xr) - xr - xlog(lambda) - getLogGamma(alpha));
-    }
-    if (alpha < MAX_GAMMA_ARG) { return xpow(xr, alpha - 1) * xexp(-xr) / lambda / getGamma(alpha); }
-    return xpow(xr, alpha - 1) * xexp(-xr) / lambda / xexp(getLogGamma(alpha));
+    if (alpha < 1) { return xpow(xr, alpha - 1) * xexp(-xr) / lambda / getGamma(alpha); }
+    return poissonAt(alpha - 1, xr) / lambda;
   }
   const gammaDist = (x, alpha, lambda) => (x <= 0 ? 0 : lowRegIGamma(alpha, x / lambda));
-  const fDist = (x, f1, f2) => betaDist(f2 / (f2 + f1 * x), f2 / 2, f1 / 2);
+  /** The F distribution: up to x as p, from x on as q. */
+  function fBoth(x, f1, f2) {
+    const r = f1 / f2 * x; // x·f1 / f2 against 1
+    const back = betaBoth(r === Infinity ? 0 : 1 / (1 + r), r === Infinity ? 1 : r / (1 + r), f2 / 2, f1 / 2);
+    return { p: back.q, q: back.p };
+  }
+  const fDist = (x, f1, f2) => fBoth(x, f1, f2).q;
+  function fPDF(x, f1, f2) {
+    if (x === 0) { return f1 > 2 ? 0 : f1 === 2 ? 1 : Infinity; }
+    const f = 1 / (f2 + x * f1); const q = f2 * f; const p = x * f1 * f;
+    if (f1 >= 2) { return f1 * q / 2 * binomialAt((f1 - 2) / 2, (f1 + f2 - 2) / 2, p, q); }
+    return f1 * f1 * q / (2 * p * (f1 + f2)) * binomialAt(f1 / 2, (f1 + f2) / 2, p, q);
+  }
+  /** The t-distribution: what lies between −t and t as mid, what lies outside as out. */
+  function tBoth(t, df) {
+    t = Math.abs(t);
+    if (t > 1e150) { const x = df / t / t; return { mid: 1, out: xpow(x, df / 2) / (df / 2 * getBeta(df / 2, 0.5)) }; }
+    const d = df + t * t; const r = betaBoth(df / d, t * t / d, df / 2, 0.5);
+    return { out: r.p, mid: r.q };
+  }
   function tDist(t, df, type) {
     switch (type) {
-      case 1: return 0.5 * betaDist(df / (df + t * t), df / 2, 0.5);
-      case 2: return betaDist(df / (df + t * t), df / 2, 0.5);
-      case 3: return xpow(1 + (t * t / df), -(df + 1) / 2) / (Math.sqrt(df) * getBeta(0.5, df / 2));
-      case 4: { const X = df / (t * t + df); const R = 0.5 * betaDist(X, 0.5 * df, 0.5); return t < 0 ? R : 1 - R; }
+      case 1: return 0.5 * tBoth(t, df).out;
+      case 2: return tBoth(t, df).out;
+      case 3: { const n = df; const u = deviance(n / 2, (n + 1) / 2); const x2n = t * t / n; const s = stirlingRest(n / 2); if (n < 300) { return xexp(-(n + 1) / 2 * Math.log1p(x2n)) / (Math.sqrt(n) * getBeta(0.5, n / 2)); } const v = stirlingRest((n + 1) / 2) - s - u; const l = Math.log1p(x2n) / 2; return xexp(v - n * l) / Math.sqrt(2 * Math.PI * (1 + x2n)); }
+      case 4: { const r = tBoth(t, df); return t < 0 ? 0.5 * r.out : r.out > 0.5 ? 0.5 + 0.5 * r.mid : 1 - 0.5 * r.out; }
       default: return fail(ERR.ARG);
     }
   }
@@ -3216,12 +3294,7 @@
   const chiSqCDF = (x, df) => (x <= 0 ? 0 : lowRegIGamma(df / 2, x / 2));
   function chiSqPDF(x, df) {
     if (x <= 0) { return 0; }
-    if (df * x > 1391000) { return xexp((0.5 * df - 1) * xlog(x * 0.5) - 0.5 * x - xlog(2) - getLogGamma(0.5 * df)); }
-    let v; let c;
-    if (df % 2 < 0.5) { v = 0.5; c = 2; } else { v = 1 / Math.sqrt(x * 2 * Math.PI); c = 1; }
-    while (c < df) { v *= (x / c); c += 2; }
-    if (x >= 1425) { v = xexp(xlog(v) - x / 2); } else { v *= xexp(-x / 2); }
-    return v;
+    return df === 1 ? xexp(-x / 2) / Math.sqrt(2 * Math.PI * x) : poissonAt(df / 2 - 1, x / 2) / 2;
   }
   /** Calc's lcl_IterateInverse: bracket, then inverse quadratic interpolation; null when it does not converge. */
   function iterateInverse(fn, ax, bx) {
@@ -3262,6 +3335,11 @@
     }
     return rx;
   }
+  /**
+   * Where a distribution reaches the probability p; both(x) gives what lies below x (p) and above it (q). The smaller
+   * of the two is compared, for near 1 the other one has no digits left.
+   */
+  const inverseBy = (p, both, a, b) => inverse(p <= 0.5 ? (x) => p - both(x).p : (x) => both(x).q - (1 - p), a, b);
   const inverse = (fn, a, b) => { const v = iterateInverse(fn, a, b); return v === null ? fail(ERR.CONV) : v; };
   /** Calc's Fakultaet: n! for 0 ≤ n ≤ 170. */
   function fakultaet(x) {
@@ -3271,23 +3349,27 @@
     if (x <= 170) { let t = x; while (t > 2) { t--; x *= t; } return x; }
     return fail(ERR.VALUE);
   }
+  /** The product a (a + 1) … (a + k − 1) over k! or alone, exactly; Infinity as soon as it is too large for a number. */
+  function risingProduct(a, k, over) {
+    let v = 1n; let r = BigInt(a); let size = 1;
+    for (let i = 1; i <= k; i++, r++) {
+      v *= r; if (over) { v /= BigInt(i); }
+      size *= over ? Number(r) / i : Number(r);
+      if (size === Infinity) { return Infinity; }
+    }
+    return Number(v);
+  }
   function binomKoeff(n, k) {
     k = approxFloor(k);
-    if (n < k) { return 0; }
     if (k === 0) { return 1; }
-    let v = n / k; n--; k--;
-    while (k > 0) { v *= n / k; k--; n--; }
-    return v;
+    if (n < k) { return 0; }
+    k = Math.min(k, n - k); // at each step at least doubled, so some thousand steps are enough to overflow
+    return risingProduct(n - k + 1, k, true);
   }
   function binomPMF(x, n, p) {
     const q = (0.5 - p) + 0.5;
-    let f = xpow(q, n);
-    if (f <= DBL_MIN) {
-      f = xpow(p, n);
-      if (f <= DBL_MIN) { return betaPDF(p, x + 1, n - x + 1) / (n + 1); }
-      const max = Math.trunc(n - x); for (let i = 0; i < max && f > 0; i++) { f *= (n - i) / (i + 1) * q / p; }
-      return f;
-    }
+    let f = n > 100 ? 0 : xpow(q, n);
+    if (f <= DBL_MIN) { return binomialAt(x, n, p, q); }
     const max = Math.trunc(x); for (let i = 0; i < max && f > 0; i++) { f *= (n - i) / (i + 1) * p / q; }
     return f;
   }
@@ -3303,7 +3385,7 @@
   function hypGeom(x, n, M, N) {
     const num = []; const den = [];
     const put = (arr, lo, hi, base) => { for (let i = lo; i <= hi; ++i) { const v = base - i; if (v > 1) { arr.push(v); } } };
-    if (x + Math.min(n, M) > 500000) { return fail(ERR.VALUE); }
+    if (N > 1000) { const p = n / N; const q = (N - n) / N; return binomialAt(x, M, p, q) * binomialAt(n - x, N - M, p, q) / binomialAt(n, N, p, q); }
     let cNumVarUpper = N - n - M + x - 1; let cDenomVarLower = 1;
     if (N - n - M + x >= M - x + 1) { cNumVarUpper = M - x - 1; cDenomVarLower = N - n - 2 * (M - x) + 1; }
     let cDenomUpper = N - n - M + x + 1 - cDenomVarLower;
@@ -3372,13 +3454,19 @@
     return vals;
   }
   /** Σ(x − mean)² as Calc sums it (plain sum of approxSub squares, mean from a Kahan sum). */
-  function devSq(vals) {
-    const s = new LSum(); vals.forEach((x) => s.add(x));
-    const mean = s.get() / vals.length;
-    let v = 0;
-    for (const x of vals) { const d = approxSub(x, mean); v += d * d; }
-    return v;
+  /**
+   * The mean of a list as hi + lo and what each value lies away from it, taken with twice the digits of a number: a
+   * mean of 100000003.5 leaves the deviations 1, 2, 4 whole, and values that are all the same leave none.
+   */
+  function deviations(vals) {
+    const n = vals.length; let h = 0; let l = 0;
+    for (const x of vals) { ddAdd(h, l, x, 0); h = DDH; l = DDL; }
+    ddDiv(h, l, n, 0); const hi = DDH; const lo = DDL;
+    const dev = vals.map((x) => { ddAdd(x, 0, -hi, -lo); const d = DDH + DDL; return Math.abs(d) < Math.abs(x) * 1e-30 ? 0 : d; });
+    return { n, hi, lo, dev };
   }
+  const sumOf = (list) => { const s = new LSum(0); list.forEach((x) => s.add(x)); return s.get(); };
+  function devSq(vals) { return sumOf(deviations(vals).dev.map((d) => d * d)); }
   const varOf = (vals, sample) => { const n = vals.length; if (sample ? n <= 1 : n === 0) { return fail(ERR.DIV0); } return devSq(vals) / (sample ? n - 1 : n); };
   /** Values of the "A" forms of MIN/MAX/AVERAGE: text in cells and typed text count as 0. */
   function aValues(A) {
@@ -3431,30 +3519,27 @@
   alias('STDEV.S', 'STDEV', 'The standard deviation of a sample.');
   alias('STDEV.P', 'STDEVP', 'The standard deviation of a population.');
   fx('DEVSQ', 1, -1, 'number 1; number 2; …', 'The sum of squared deviations from the mean.', (A) => { const v = stValues(A, false); if (!v.length) { return fail(ERR.DIV0); } return devSq(v); });
-  fx('AVEDEV', 1, -1, 'number 1; number 2; …', 'The average of the absolute deviations from the mean.', (A) => { const v = seqOf(A); const m = mean(v); const s = new LSum(); v.forEach((x) => s.add(Math.abs(x - m))); return s.get() / v.length; });
+  fx('AVEDEV', 1, -1, 'number 1; number 2; …', 'The average of the absolute deviations from the mean.', (A) => { const v = seqOf(A); return sumOf(deviations(v).dev.map(Math.abs)) / v.length; });
   fx('GEOMEAN', 1, -1, 'number 1; number 2; …', 'The geometric mean.', (A) => { const v = seqOf(A); const s = new LSum(); for (const x of v) { if (x === 0) { return 0; } if (x < 0) { return fail(ERR.ARG); } s.add(xlog(x)); } return xexp(s.get() / v.length); });
   fx('HARMEAN', 1, -1, 'number 1; number 2; …', 'The harmonic mean.', (A) => { const v = seqOf(A); const s = new LSum(); for (const x of v) { if (x <= 0) { return fail(ERR.ARG); } s.add(1 / x); } return v.length / s.get(); });
-  function skewParts(A) { const v = seqOf(A); const s = new LSum(); v.forEach((x) => s.add(x)); return { v, n: v.length, m: s.get() / v.length }; }
   function skew(A, p) {
-    const { v, n, m } = skewParts(A);
+    const { n, dev } = deviations(seqOf(A));
     if (n < 3) { return fail(ERR.DIV0); }
-    const vs = new LSum(); v.forEach((x) => vs.add((x - m) * (x - m)));
-    const sd = Math.sqrt(vs.get() / (p ? n : n - 1));
+    const sd = Math.sqrt(sumOf(dev.map((d) => d * d)) / (p ? n : n - 1));
     if (sd === 0) { return fail(ERR.ARG); }
-    const c = new LSum(); v.forEach((x) => { const d = (x - m) / sd; c.add(d * d * d); });
-    return p ? c.get() / n : ((c.get() * n) / (n - 1)) / (n - 2);
+    const c = sumOf(dev.map((d) => { const u = d / sd; return u * u * u; }));
+    return p ? c / n : ((c * n) / (n - 1)) / (n - 2);
   }
   fx('SKEW', 1, -1, 'number 1; number 2; …', 'The skewness of a sample.', (A) => skew(A, false));
   fx('SKEWP', 1, -1, 'number 1; number 2; …', 'The skewness of a population.', (A) => skew(A, true));
   fx('KURT', 1, -1, 'number 1; number 2; …', 'The kurtosis.', (A) => {
-    const { v, n, m } = skewParts(A);
+    const { n, dev } = deviations(seqOf(A));
     if (n < 4) { return fail(ERR.DIV0); }
-    const vs = new LSum(); v.forEach((x) => vs.add((x - m) * (x - m)));
-    const sd = Math.sqrt(vs.get() / (n - 1));
+    const sd = Math.sqrt(sumOf(dev.map((d) => d * d)) / (n - 1));
     if (sd === 0) { return fail(ERR.DIV0); }
-    const p4 = new LSum(); v.forEach((x) => { const d = (x - m) / sd; p4.add((d * d) * (d * d)); });
+    const p4 = sumOf(dev.map((d) => { const u = d / sd; return (u * u) * (u * u); }));
     const kd = (n - 2) * (n - 3); const kl = n * (n + 1) / ((n - 1) * kd); const kt = 3 * (n - 1) * (n - 1) / kd;
-    return p4.get() * kl - kt;
+    return p4 * kl - kt;
   });
   fx('STANDARDIZE', 3, 3, 'x; mean; standard deviation', 'A value as a number of standard deviations from the mean.', (A) => { const x = A.num(0); const m = A.num(1); const s = A.num(2); if (s < 0) { return fail(ERR.ARG); } if (s === 0) { return fail(ERR.DIV0); } return (x - m) / s; });
   fx('FISHER', 1, 1, 'number', 'The Fisher transformation.', (A) => { const x = A.num(0); if (Math.abs(x) >= 1) { return fail(ERR.ARG); } return Math.atanh(x); });
@@ -3593,10 +3678,9 @@
   function pearsonCovar(A, pearson, steyx, sample) {
     const { xs, ys } = pairsOf(A, 1, 0); const n = xs.length;
     if (n < (steyx ? 3 : sample ? 2 : 1)) { return fail(ERR.VALUE); }
-    const sx = new LSum(); const sy = new LSum(); xs.forEach((x, i) => { sx.add(x); sy.add(ys[i]); });
-    const mx = sx.get() / n; const my = sy.get() / n;
+    const dx = deviations(xs).dev; const dy = deviations(ys).dev;
     const dxy = new LSum(); const dxx = new LSum(); const dyy = new LSum();
-    xs.forEach((x, i) => { const y = ys[i]; dxy.add((x - mx) * (y - my)); if (pearson) { dxx.add((x - mx) * (x - mx)); dyy.add((y - my) * (y - my)); } });
+    dx.forEach((x, i) => { const y = dy[i]; dxy.add(x * y); if (pearson) { dxx.add(x * x); dyy.add(y * y); } });
     if (pearson) {
       if (dxx.get() < DBL_MIN || (!steyx && dyy.get() < DBL_MIN)) { return fail(ERR.DIV0); }
       if (steyx) { return Math.sqrt((dyy.get() - dxy.get() * dxy.get() / dxx.get()) / (n - 2)); }
@@ -3615,10 +3699,9 @@
     const { xs: ys, ys: xs } = pairsOf(A, yi, xi);
     const n = xs.length;
     if (n < 1) { return fail(ERR.VALUE); }
-    const sx = new LSum(); const sy = new LSum(); xs.forEach((x, i) => { sx.add(x); sy.add(ys[i]); });
-    const mx = sx.get() / n; const my = sy.get() / n;
+    const X = deviations(xs); const Y = deviations(ys); const mx = X.hi; const my = Y.hi;
     const dxy = new LSum(); const dxx = new LSum();
-    xs.forEach((x, i) => { dxy.add((x - mx) * (ys[i] - my)); dxx.add((x - mx) * (x - mx)); });
+    X.dev.forEach((x, i) => { dxy.add(x * Y.dev[i]); dxx.add(x * x); });
     if (dxx.get() === 0) { return fail(ERR.DIV0); }
     return { mx, my, b: dxy.get() / dxx.get() };
   }
@@ -3630,9 +3713,9 @@
   // combinatorics and gamma
   GRP = 'Mathematical';
   fx('COMBIN', 2, 2, 'count; count chosen', 'The number of combinations without repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (k < 0 || n < 0 || k > n) { return fail(ERR.ARG); } return binomKoeff(n, k); });
-  fx('COMBINA', 2, 2, 'count; count chosen', 'The number of combinations with repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (k < 0 || n < 0 || k > n) { return fail(ERR.ARG); } return binomKoeff(n + k - 1, k); });
+  fx('COMBINA', 2, 2, 'count; count chosen', 'The number of combinations with repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (k < 0 || n < 0) { return fail(ERR.ARG); } return binomKoeff(n + k - 1, k); });
   GRP = 'Statistical';
-  fx('PERMUT', 2, 2, 'count; count chosen', 'The number of permutations without repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (n < 0 || k < 0 || k > n) { return fail(ERR.ARG); } if (k === 0) { return 1; } let v = n; for (let i = k - 1; i >= 1; i--) { v *= n - i; } return v; });
+  fx('PERMUT', 2, 2, 'count; count chosen', 'The number of permutations without repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (n < 0 || k < 0 || k > n) { return fail(ERR.ARG); } return k === 0 ? 1 : risingProduct(n - k + 1, k, false); });
   fx('PERMUTATIONA', 2, 2, 'count; count chosen', 'The number of permutations with repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (n < 0 || k < 0) { return fail(ERR.ARG); } return xpow(n, k); });
   fx('GAMMA', 1, 1, 'number', 'The gamma function.', (A) => { const x = A.num(0); if (x <= 0 && x === approxFloor(x)) { return fail(ERR.ARG); } return getGamma(x); });
   fx('GAMMALN', 1, 1, 'number', 'The natural logarithm of the gamma function.', (A) => { const x = A.num(0); if (x <= 0) { return fail(ERR.ARG); } return getLogGamma(x); });
@@ -3663,16 +3746,16 @@
   fx('LOGNORM.DIST', 4, 4, 'x; mean; standard deviation; cumulative', 'The lognormal distribution.', logNormDist);
   fx('LOGINV', 1, 3, 'probability; mean; standard deviation', 'The inverse of the lognormal distribution.', (A) => { const s = A.n === 3 ? A.num(2) : 1; const m = A.n >= 2 ? A.num(1) : 0; const p = A.num(0); if (s <= 0 || p <= 0 || p >= 1) { return fail(ERR.ARG); } return xexp(m + s * gaussinv(p)); });
   alias('LOGNORM.INV', 'LOGINV');
-  const expDist = (A) => { const x = A.num(0); const l = A.num(1); const k = A.num(2); if (l <= 0) { return fail(ERR.ARG); } if (k === 0) { return x >= 0 ? l * xexp(-l * x) : 0; } return x > 0 ? 1 - xexp(-l * x) : 0; };
+  const expDist = (A) => { const x = A.num(0); const l = A.num(1); const k = A.num(2); if (l <= 0) { return fail(ERR.ARG); } if (k === 0) { return x >= 0 ? l * xexp(-l * x) : 0; } return x > 0 ? -Math.expm1(-l * x) : 0; };
   fx('EXPONDIST', 3, 3, 'x; lambda; cumulative', 'The exponential distribution.', expDist);
   alias('EXPON.DIST', 'EXPONDIST');
-  const weibull = (A) => { const x = A.num(0); const a = A.num(1); const b = A.num(2); const k = A.num(3); if (a <= 0 || b <= 0 || x < 0) { return fail(ERR.ARG); } if (k === 0) { return a / xpow(b, a) * xpow(x, a - 1) * xexp(-xpow(x / b, a)); } return 1 - xexp(-xpow(x / b, a)); };
+  const weibull = (A) => { const x = A.num(0); const a = A.num(1); const b = A.num(2); const k = A.num(3); if (a <= 0 || b <= 0 || x < 0) { return fail(ERR.ARG); } if (k === 0) { return a / b * xpow(x / b, a - 1) * xexp(-xpow(x / b, a)); } return -Math.expm1(-xpow(x / b, a)); };
   fx('WEIBULL', 4, 4, 'x; alpha; beta; cumulative', 'The Weibull distribution.', weibull);
   alias('WEIBULL.DIST', 'WEIBULL');
   const poisson = (A) => {
     const cum = A.n !== 3 || A.bool(2); const l = A.num(1); const x = approxFloor(A.num(0));
     if (l <= 0 || x < 0) { return fail(ERR.ARG); }
-    if (!cum) { if (l > 712) { return xexp(x * xlog(l) - l - getLogGamma(x + 1)); } let p = 1; for (let f = 0; f < x; ++f) { p *= l / (f + 1); } return p * xexp(-l); }
+    if (!cum) { if (l > 712 || x > 1000) { return poissonAt(x, l); } let p = 1; for (let f = 0; f < x; ++f) { p *= l / (f + 1); } return p * xexp(-l); }
     if (l > 712) { return upRegIGamma(x + 1, l); }
     if (x >= 936) { return 1; }
     let t = xexp(-l); const s = new LSum(t); const end = Math.trunc(x);
@@ -3689,6 +3772,7 @@
     if (p === 1) { return x === n ? 1 : 0; }
     if (!cum) { return binomPMF(x, n, p); }
     if (x === n) { return 1; }
+    if (n > 100) { return betaBoth(q, p, n - x, x + 1).p; }
     let f = xpow(q, n);
     if (x === 0) { return f; }
     if (f <= DBL_MIN) {
@@ -3713,6 +3797,11 @@
     const valid = xs >= 0 && xs <= xe && xe <= n;
     if (valid && p > 0 && p < 1) {
       if (xs === xe) { return binomPMF(xs, n, p); }
+      if (n > 100) {
+        if (xe - xs < 1000) { const s = new LSum(0); for (let i = xs; i <= xe; i++) { s.add(binomPMF(i, n, p)); } return s.get(); }
+        const hi = betaBoth(q, p, n - xe, xe + 1); const lo = xs === 0 ? { p: 0, q: 1 } : betaBoth(q, p, n - xs + 1, xs);
+        return xe < n * p ? hi.p - lo.p : lo.q - hi.q; // the smaller tails keep their digits
+      }
       let f = xpow(q, n);
       if (f > DBL_MIN) { return binomRange(n, xs, xe, f, p, q); }
       f = xpow(p, n);
@@ -3728,32 +3817,51 @@
     if (alpha === 0) { return 0; }
     if (alpha === 1) { return p === 0 ? 0 : n; }
     const q = (0.5 - p) + 0.5; const max = Math.trunc(n); let i;
-    if (q > p) {
-      let f = xpow(q, n);
-      if (f > DBL_MIN) { const s = new LSum(f); for (i = 0; i < max && s.get() < alpha; i++) { f *= (n - i) / (i + 1) * p / q; s.add(f); } return i; }
-      const s = new LSum(0); for (i = 0; i < max && s.get() < alpha; i++) { s.add(betaPDF(p, i + 1, n - i + 1) / (n + 1)); } return i - 1;
+    if (n > 1000 || p === 0 || p === 1) {
+      // halving the range, each time by the cumulative probability: adding up one by one took a page of trials for ever
+      if (p === 0) { return 0; }
+      if (p === 1) { return n; }
+      const enough = (k) => { const r = betaBoth(q, p, n - k, k + 1); return alpha <= 0.5 ? r.p >= alpha : r.q <= 1 - alpha; };
+      let lo = -1; let hi = n;
+      while (hi - lo > 1) { const mid = lo + Math.floor((hi - lo) / 2); if (enough(mid)) { hi = mid; } else { lo = mid; } }
+      return hi;
     }
+    if (q > p) { let f = xpow(q, n); const s = new LSum(f); for (i = 0; i < max && s.get() < alpha; i++) { f = binomPMF(i + 1, n, p); s.add(f); } return i; }
     let f = xpow(p, n);
-    if (f > DBL_MIN) { const s = new LSum(1 - f); for (i = 0; i < max && s.get() >= alpha; i++) { f *= (n - i) / (i + 1) * q / p; s.add(-f); } return n - i; }
-    const s = new LSum(0); alpha = 1 - alpha; for (i = 0; i < max && s.get() < alpha; i++) { s.add(betaPDF(q, i + 1, n - i + 1) / (n + 1)); } return n - i + 1;
+    const s = new LSum(1 - f); for (i = 0; i < max && s.get() >= alpha; i++) { f = binomPMF(n - i - 1, n, p); s.add(-f); } return n - i;
   });
   alias('BINOM.INV', 'CRITBINOM');
-  fx('NEGBINOMDIST', 3, 3, 'failures; successes; probability', 'The negative binomial distribution.', (A) => { const f = approxFloor(A.num(0)); const s = approxFloor(A.num(1)); const p = A.num(2); if (f + s <= 1 || p < 0 || p > 1) { return fail(ERR.ARG); } const q = 1 - p; let v = xpow(p, s); for (let i = 0; i < f; i++) { v *= (i + s) / (i + 1) * q; } return v; });
-  fx('NEGBINOM.DIST', 4, 4, 'failures; successes; probability; cumulative', 'The negative binomial distribution.', (A) => { const f = approxFloor(A.num(0)); const s = approxFloor(A.num(1)); const p = A.num(2); const cum = A.bool(3); if (s < 1 || f < 0 || p < 0 || p > 1) { return fail(ERR.ARG); } const q = 1 - p; if (cum) { return 1 - betaDist(q, f + 1, s); } let v = xpow(p, s); for (let i = 0; i < f; i++) { v *= (i + s) / (i + 1) * q; } return v; });
+  function negBinom(f, s, p) {
+    const q = 1 - p;
+    if (f + s > 100 && s > 0) { return s / (s + f) * binomialAt(s, s + f, p, q); }
+    let v = xpow(p, s); for (let i = 0; i < f; i++) { v *= (i + s) / (i + 1) * q; } return v;
+  }
+  fx('NEGBINOMDIST', 3, 3, 'failures; successes; probability', 'The negative binomial distribution.', (A) => { const f = approxFloor(A.num(0)); const s = approxFloor(A.num(1)); const p = A.num(2); if ((f + s <= 1 && !(f === 0 && s === 1)) || p < 0 || p > 1) { return fail(ERR.ARG); } return negBinom(f, s, p); });
+  fx('NEGBINOM.DIST', 4, 4, 'failures; successes; probability; cumulative', 'The negative binomial distribution.', (A) => { const f = approxFloor(A.num(0)); const s = approxFloor(A.num(1)); const p = A.num(2); const cum = A.bool(3); if (s < 1 || f < 0 || p < 0 || p > 1) { return fail(ERR.ARG); } return cum ? betaBoth(p, 0.5 - p + 0.5, s, f + 1).p : negBinom(f, s, p); });
   const hypGeomFn = (A) => {
     const cum = A.n === 5 && A.bool(4);
     const x = approxFloor(A.num(0)); const n = approxFloor(A.num(1)); const M = approxFloor(A.num(2)); const N = approxFloor(A.num(3));
     if (x < 0 || n < x || N < n || N < M || M < 0) { return fail(ERR.ARG); }
-    const s = new LSum(0);
-    for (let i = cum ? 0 : x; i <= x; i++) { if (n - i <= N - M && i <= M) { s.add(hypGeom(i, n, M, N)); } }
-    return s.get();
+    const lowest = Math.max(0, n - (N - M)); const highest = Math.min(n, M);
+    if (!cum) { return x < lowest || x > highest ? 0 : hypGeom(x, n, M, N); }
+    if (x < lowest) { return 0; }
+    if (x >= highest) { return 1; }
+    // from x away from the middle, each probability from the one before it, until nothing more is added
+    const down = x <= (n + 1) * ((M + 1) / (N + 2));
+    let i = down ? x : x + 1; let v = hypGeom(i, n, M, N); const s = new LSum(v);
+    for (let k = 0; v > s.get() * 1e-18; k++) {
+      if (k > 100000000) { return fail(ERR.CONV); }
+      if (down) { if (i <= lowest) { break; } v *= i / (M - i + 1) * ((N - M - n + i) / (n - i + 1)); i--; } else { if (i >= highest) { break; } v *= (M - i) / (i + 1) * ((n - i) / (N - M - n + i + 1)); i++; }
+      s.add(v);
+    }
+    return down ? s.get() : 1 - s.get();
   };
   fx('HYPGEOMDIST', 4, 5, 'successes; sample size; population successes; population size; cumulative', 'The hypergeometric distribution.', hypGeomFn);
   fx('HYPGEOM.DIST', 5, 5, 'successes; sample size; population successes; population size; cumulative', 'The hypergeometric distribution.', hypGeomFn);
   const gammaDistFn = (odff) => (A) => { const cum = A.n === 4 ? A.bool(3) : true; const x = A.num(0); const a = A.num(1); const b = A.num(2); if ((!odff && x < 0) || a <= 0 || b <= 0) { return fail(ERR.ARG); } return cum ? gammaDist(x, a, b) : gammaPDF(x, a, b); };
   fx('GAMMADIST', 3, 4, 'x; alpha; beta; cumulative', 'The gamma distribution.', gammaDistFn(true));
   fx('GAMMA.DIST', 4, 4, 'x; alpha; beta; cumulative', 'The gamma distribution.', gammaDistFn(false));
-  fx('GAMMAINV', 3, 3, 'probability; alpha; beta', 'The inverse of the gamma distribution.', (A) => { const p = A.num(0); const a = A.num(1); const b = A.num(2); if (a <= 0 || b <= 0 || p < 0 || p >= 1) { return fail(ERR.ARG); } if (p === 0) { return 0; } const st = a * b; return inverse((x) => p - gammaDist(x, a, b), st * 0.5, st); });
+  fx('GAMMAINV', 3, 3, 'probability; alpha; beta', 'The inverse of the gamma distribution.', (A) => { const p = A.num(0); const a = A.num(1); const b = A.num(2); if (a <= 0 || b <= 0 || p < 0 || p >= 1) { return fail(ERR.ARG); } if (p === 0) { return 0; } const st = a * b; return inverseBy(p, (x) => gammaBoth(a, x / b), st * 0.5, st); });
   alias('GAMMA.INV', 'GAMMAINV');
   fx('BETADIST', 3, 6, 'x; alpha; beta; start; end; cumulative', 'The beta distribution.', (A) => {
     const cum = A.n === 6 ? A.bool(5) : true; const hi = A.n >= 5 ? A.num(4) : 1; const lo = A.n >= 4 ? A.num(3) : 0;
@@ -3775,7 +3883,7 @@
   fx('BETAINV', 3, 5, 'probability; alpha; beta; start; end', 'The inverse of the beta distribution.', (A) => {
     const hi = A.n === 5 ? A.num(4) : 1; const lo = A.n >= 4 ? A.num(3) : 0; const b = A.num(2); const a = A.num(1); const p = A.num(0);
     if (p < 0 || p > 1 || lo >= hi || a <= 0 || b <= 0) { return fail(ERR.ARG); }
-    return lo + inverse((x) => p - betaDist(x, a, b), 0, 1) * (hi - lo);
+    return lo + inverseBy(p, (x) => (x <= 0 ? { p: 0, q: 1 } : x >= 1 ? { p: 1, q: 0 } : betaBoth(x, 0.5 - x + 0.5, a, b)), 0, 1) * (hi - lo);
   });
   alias('BETA.INV', 'BETAINV');
   fx('TDIST', 3, 3, 'x; degrees of freedom; tails', 'The t-distribution (one or two tails).', (A) => { const t = A.num(0); const df = approxFloor(A.num(1)); const fl = approxFloor(A.num(2)); if (df < 1 || t < 0 || (fl !== 1 && fl !== 2)) { return fail(ERR.ARG); } return tDist(t, df, fl); });
@@ -3786,8 +3894,9 @@
   const tInv = (type) => (A) => {
     const p = A.num(0); const df = approxFloor(A.num(1));
     if (df < 1 || p <= 0 || p > 1) { return fail(ERR.ARG); }
-    const inv = (pp) => inverse((x) => pp - tDist(x, df, type), df * 0.5, df);
-    if (type === 4) { if (p === 1) { return fail(ERR.ARG); } return p < 0.5 ? -inv(1 - p) : inv(p); }
+    // the t for which out of |x| > t comes `out`
+    const inv = (out) => (out === 1 ? 0 : inverseBy(out, (x) => { const r = tBoth(x, df); return { p: r.out, q: r.mid }; }, df * 0.5, df));
+    if (type === 4) { if (p === 1) { return fail(ERR.ARG); } return p < 0.5 ? -inv(2 * p) : inv(2 * (1 - p)); }
     return inv(p);
   };
   fx('TINV', 2, 2, 'probability; degrees of freedom', 'The inverse of the two-tailed t-distribution.', tInv(2));
@@ -3799,10 +3908,9 @@
   fx('F.DIST', 3, 4, 'x; degrees of freedom 1; degrees of freedom 2; cumulative', 'The left-tailed F distribution.', (A) => {
     const cum = A.n === 3 || !A.has(3) ? true : A.bool(3);
     const { x, f1, f2 } = fArgs(A);
-    if (cum) { return 1 - fDist(x, f1, f2); }
-    return xpow(f1 / f2, f1 / 2) * xpow(x, (f1 / 2) - 1) / (xpow((1 + (x * f1 / f2)), (f1 + f2) / 2) * getBeta(f1 / 2, f2 / 2));
+    return cum ? fBoth(x, f1, f2).p : fPDF(x, f1, f2);
   });
-  const fInv = (left) => (A) => { const p = A.num(0); const f1 = approxFloor(A.num(1)); const f2 = approxFloor(A.num(2)); if (p <= 0 || f1 < 1 || f2 < 1 || f1 >= 1e10 || f2 >= 1e10 || p > 1) { return fail(ERR.ARG); } const pp = left ? 1 - p : p; return inverse((x) => pp - fDist(x, f1, f2), f1 * 0.5, f1); };
+  const fInv = (left) => (A) => { const p = A.num(0); const f1 = approxFloor(A.num(1)); const f2 = approxFloor(A.num(2)); if (p <= 0 || f1 < 1 || f2 < 1 || f1 >= 1e10 || f2 >= 1e10 || p > 1) { return fail(ERR.ARG); } return p === 1 ? (left ? fail(ERR.CONV) : 0) : inverseBy(p, (x) => { const r = fBoth(x, f1, f2); return left ? r : { p: r.q, q: r.p }; }, f1 * 0.5, f1); };
   fx('FINV', 3, 3, 'probability; degrees of freedom 1; degrees of freedom 2', 'The inverse of the right-tailed F distribution.', fInv(false));
   alias('F.INV.RT', 'FINV');
   fx('F.INV', 3, 3, 'probability; degrees of freedom 1; degrees of freedom 2', 'The inverse of the left-tailed F distribution.', fInv(true));
@@ -3811,28 +3919,28 @@
   fx('CHISQ.DIST.RT', 2, 2, 'x; degrees of freedom', 'The right-tailed chi-square distribution.', chiDistFn(false));
   fx('CHISQDIST', 2, 3, 'x; degrees of freedom; cumulative', 'The chi-square distribution.', (A) => { const cum = A.n === 3 ? A.bool(2) : true; const df = approxFloor(A.num(1)); if (df < 1) { return fail(ERR.ARG); } const x = A.num(0); return cum ? chiSqCDF(x, df) : chiSqPDF(x, df); });
   fx('CHISQ.DIST', 3, 3, 'x; degrees of freedom; cumulative', 'The left-tailed chi-square distribution.', (A) => { const cum = A.bool(2); const df = approxFloor(A.num(1)); if (df < 1 || df > 1e10) { return fail(ERR.ARG); } const x = A.num(0); if (x < 0) { return fail(ERR.ARG); } return cum ? chiSqCDF(x, df) : chiSqPDF(x, df); });
-  fx('CHIINV', 2, 2, 'probability; degrees of freedom', 'The inverse of the right-tailed chi-square distribution.', (A) => { const p = A.num(0); const df = approxFloor(A.num(1)); if (df < 1 || p <= 0 || p > 1) { return fail(ERR.ARG); } return inverse((x) => p - chiDist(x, df), df * 0.5, df); });
+  fx('CHIINV', 2, 2, 'probability; degrees of freedom', 'The inverse of the right-tailed chi-square distribution.', (A) => { const p = A.num(0); const df = approxFloor(A.num(1)); if (df < 1 || p <= 0 || p > 1) { return fail(ERR.ARG); } return inverseBy(p, (x) => { const r = gammaBoth(df / 2, x / 2); return { p: r.q, q: r.p }; }, df * 0.5, df); });
   alias('CHISQ.INV.RT', 'CHIINV');
-  fx('CHISQINV', 2, 2, 'probability; degrees of freedom', 'The inverse of the left-tailed chi-square distribution.', (A) => { const p = A.num(0); const df = approxFloor(A.num(1)); if (df < 1 || p < 0 || p >= 1) { return fail(ERR.ARG); } return inverse((x) => p - chiSqCDF(x, df), df * 0.5, df); });
+  fx('CHISQINV', 2, 2, 'probability; degrees of freedom', 'The inverse of the left-tailed chi-square distribution.', (A) => { const p = A.num(0); const df = approxFloor(A.num(1)); if (df < 1 || p < 0 || p >= 1) { return fail(ERR.ARG); } return inverseBy(p, (x) => gammaBoth(df / 2, x / 2), df * 0.5, df); });
   alias('CHISQ.INV', 'CHISQINV');
   fx('CONFIDENCE', 3, 3, 'alpha; standard deviation; size', 'The confidence interval of a population mean (normal distribution).', (A) => { const a = A.num(0); const s = A.num(1); const n = approxFloor(A.num(2)); if (s <= 0 || a <= 0 || a >= 1 || n < 1) { return fail(ERR.ARG); } return gaussinv(1 - a / 2) * s / Math.sqrt(n); });
   alias('CONFIDENCE.NORM', 'CONFIDENCE');
-  fx('CONFIDENCE.T', 3, 3, 'alpha; standard deviation; size', 'The confidence interval of a population mean (t-distribution).', (A) => { const a = A.num(0); const s = A.num(1); const n = approxFloor(A.num(2)); if (s <= 0 || a <= 0 || a >= 1 || n < 1) { return fail(ERR.ARG); } if (n === 1) { return fail(ERR.DIV0); } return s * inverse((x) => a - tDist(x, n - 1, 2), (n - 1) * 0.5, n - 1) / Math.sqrt(n); });
+  fx('CONFIDENCE.T', 3, 3, 'alpha; standard deviation; size', 'The confidence interval of a population mean (t-distribution).', (A) => { const a = A.num(0); const s = A.num(1); const n = approxFloor(A.num(2)); if (s <= 0 || a <= 0 || a >= 1 || n < 1) { return fail(ERR.ARG); } if (n === 1) { return fail(ERR.DIV0); } return s * inverseBy(a, (x) => { const r = tBoth(x, n - 1); return { p: r.out, q: r.mid }; }, (n - 1) * 0.5, n - 1) / Math.sqrt(n); });
   fx('ZTEST', 2, 3, 'data; mu; sigma', 'The one-tailed probability of a z-test.', (A) => {
     let sigma = 0;
     if (A.n === 3) { sigma = A.num(2); if (sigma <= 0) { return fail(ERR.ARG); } }
     const x = A.num(1);
     const v = matNums(A.matrix(0));
-    const s = new LSum(); const sq = new LSum(); v.forEach((t) => { s.add(t); sq.add(t * t); });
     const n = v.length;
     if (n <= 1) { return fail(ERR.DIV0); }
-    const mu = s.get() / n;
-    if (A.n !== 3) { const ssn = s.get() * s.get() / n; const sg = sq.copy().add(-ssn).get() / (n - 1); if (sg === 0) { return fail(ERR.DIV0); } return 0.5 - gauss((mu - x) / Math.sqrt(sg / n)); }
-    return 0.5 - gauss((mu - x) * Math.sqrt(n) / sigma);
+    const d = deviations(v); const away = (d.hi - x) + d.lo;
+    if (A.n !== 3) { const sg = sumOf(d.dev.map((t) => t * t)) / (n - 1); if (sg === 0) { return fail(ERR.DIV0); } return integralPhi(-away / Math.sqrt(sg / n)); }
+    return integralPhi(-away * Math.sqrt(n) / sigma);
   });
   alias('Z.TEST', 'ZTEST');
-  function sumSq(v) { const s = new LSum(); const q = new LSum(); v.forEach((x) => { s.add(x); q.add(x * x); }); return { s, q, n: v.length }; }
-  const varFrom = (o) => { const x = o.s.get() * o.s.get() / o.n; return o.q.copy().add(-x).get(); };
+  /** What the t and F tests need of a sample: its size, its mean (hi + lo) and the sum of the squared deviations. */
+  function sampleOf(v) { if (!v.length) { return { n: 0, hi: 0, lo: 0, sq: 0 }; } const d = deviations(v); return { n: d.n, hi: d.hi, lo: d.lo, sq: sumOf(d.dev.map((x) => x * x)) }; }
+  const meansApart = (a, b) => Math.abs((a.hi - b.hi) + (a.lo - b.lo));
   fx('TTEST', 4, 4, 'data 1; data 2; tails; type', 'The probability of a Student t-test.', (A) => {
     const typ = approxFloor(A.num(3)); const tails = approxFloor(A.num(2));
     if (tails !== 1 && tails !== 2) { return fail(ERR.ARG); }
@@ -3840,40 +3948,36 @@
     let t; let df;
     if (typ === 1) {
       if (X.h !== Y.h || X.w !== Y.w) { return fail(ERR.ARG); }
-      let cnt = 0; const s1 = new LSum(); const s2 = new LSum(); const sd = new LSum();
-      for (let c = 0; c < X.w; c++) { for (let r = 0; r < X.h; r++) { const a = X.rows[r][c]; const b = Y.rows[r][c]; if (a == null || b == null || typeof a === 'string' || typeof b === 'string') { continue; } if (isErr(a)) { throw a; } if (isErr(b)) { throw b; } const x1 = numOf(a); const x2 = numOf(b); s1.add(x1); s2.add(x2); sd.add((x1 - x2) * (x1 - x2)); cnt++; } }
-      if (cnt < 1) { return fail(ERR.VALUE); }
-      const sD = s1.copy().addSum(s2.neg());
-      const dv = new LSum(sd.get() * cnt); dv.add(-(sD.get() * sD.get()));
-      const divider = dv.get();
-      if (divider === 0) { return fail(ERR.DIV0); }
-      t = Math.abs(sD.get()) * Math.sqrt((cnt - 1) / divider); df = cnt - 1;
+      const diffs = [];
+      for (let c = 0; c < X.w; c++) { for (let r = 0; r < X.h; r++) { const a = X.rows[r][c]; const b = Y.rows[r][c]; if (a == null || b == null || typeof a === 'string' || typeof b === 'string') { continue; } if (isErr(a)) { throw a; } if (isErr(b)) { throw b; } diffs.push(numOf(a) - numOf(b)); } }
+      if (!diffs.length) { return fail(ERR.VALUE); }
+      const d = sampleOf(diffs);
+      if (d.sq === 0) { return fail(ERR.DIV0); }
+      df = d.n - 1; t = Math.abs(d.hi) / Math.sqrt(d.sq / df / d.n);
     } else if (typ === 2 || typ === 3) {
-      const a = sumSq(matNums(X)); const b = sumSq(matNums(Y));
+      const a = sampleOf(matNums(X)); const b = sampleOf(matNums(Y));
       if (a.n < 2 || b.n < 2) { return fail(ERR.VALUE); }
       if (typ === 3) {
-        const v1 = varFrom(a) / (a.n - 1) / a.n; const v2 = varFrom(b) / (b.n - 1) / b.n;
+        const v1 = a.sq / (a.n - 1) / a.n; const v2 = b.sq / (b.n - 1) / b.n;
         if (v1 + v2 === 0) { return fail(ERR.VALUE); }
-        const dm = new LSum(a.s.get() / a.n).addSum(new LSum(b.s.get() / b.n).neg());
-        t = Math.abs(dm.get()) / Math.sqrt(v1 + v2);
+        t = meansApart(a, b) / Math.sqrt(v1 + v2);
         const c = v1 / (v1 + v2);
         df = 1 / (c * c / (a.n - 1) + (1 - c) * (1 - c) / (b.n - 1));
       } else {
-        const v1 = varFrom(a) / (a.n - 1); const v2 = varFrom(b) / (b.n - 1);
-        t = Math.abs(a.s.get() / a.n - b.s.get() / b.n) / Math.sqrt((a.n - 1) * v1 + (b.n - 1) * v2) * Math.sqrt(a.n * b.n * (a.n + b.n - 2) / (a.n + b.n));
+        t = meansApart(a, b) / Math.sqrt(a.sq + b.sq) * Math.sqrt(a.n * b.n * (a.n + b.n - 2) / (a.n + b.n));
         df = a.n + b.n - 2;
       }
     } else { return fail(ERR.ARG); }
-    return tDist(t, df, tails);
+    return isNaN(t) ? t : tDist(t, df, tails);
   });
   alias('T.TEST', 'TTEST');
   fx('FTEST', 2, 2, 'data 1; data 2', 'The two-tailed probability of an F-test.', (A) => {
-    const a = sumSq(matNums(A.matrix(0))); const b = sumSq(matNums(A.matrix(1)));
+    const a = sampleOf(matNums(A.matrix(0))); const b = sampleOf(matNums(A.matrix(1)));
     if (a.n < 2 || b.n < 2) { return fail(ERR.VALUE); }
-    const s1 = varFrom(a) / (a.n - 1); const s2 = varFrom(b) / (b.n - 1);
+    const s1 = a.sq / (a.n - 1); const s2 = b.sq / (b.n - 1);
     if (s1 === 0 || s2 === 0) { return fail(ERR.VALUE); }
-    const p = s1 > s2 ? fDist(s1 / s2, a.n - 1, b.n - 1) : fDist(s2 / s1, b.n - 1, a.n - 1);
-    return 2 * Math.min(p, 1 - p);
+    const r = s1 > s2 ? fBoth(s1 / s2, a.n - 1, b.n - 1) : fBoth(s2 / s1, b.n - 1, a.n - 1);
+    return 2 * Math.min(r.q, r.p);
   });
   alias('F.TEST', 'FTEST');
   fx('CHITEST', 2, 2, 'observed; expected', 'The probability of a chi-square test of independence.', (A) => {
@@ -3919,7 +4023,7 @@
   fx('ASIN', 1, 1, 'number', 'The arcsine, in radians.', (A) => Math.asin(A.num(0)));
   fx('ACOS', 1, 1, 'number', 'The arccosine, in radians.', (A) => Math.acos(A.num(0)));
   fx('ATAN', 1, 1, 'number', 'The arctangent, in radians.', (A) => Math.atan(A.num(0)));
-  fx('ACOT', 1, 1, 'number', 'The arccotangent, in radians.', (A) => Math.PI / 2 - Math.atan(A.num(0)));
+  fx('ACOT', 1, 1, 'number', 'The arccotangent, in radians.', (A) => { const x = A.num(0); return x > 1 ? Math.atan(1 / x) : Math.PI / 2 - Math.atan(x); });
   fx('ATAN2', 2, 2, 'x; y', 'The angle of the point (x, y) from the x axis, in radians.', (A) => { const x = A.num(0); const y = A.num(1); return Math.atan2(y, x); });
   fx('SINH', 1, 1, 'number', 'The hyperbolic sine.', (A) => Math.sinh(A.num(0)));
   fx('COSH', 1, 1, 'number', 'The hyperbolic cosine.', (A) => Math.cosh(A.num(0)));
@@ -3941,7 +4045,7 @@
     return xlog(2 * x);
   });
   fx('ATANH', 1, 1, 'number', 'The inverse hyperbolic tangent.', (A) => { const x = A.num(0); if (Math.abs(x) >= 1) { return fail(ERR.ARG); } return Math.atanh(x); });
-  fx('ACOTH', 1, 1, 'number', 'The inverse hyperbolic cotangent.', (A) => { const x = A.num(0); if (Math.abs(x) <= 1) { return fail(ERR.ARG); } return 0.5 * xlog((x + 1) / (x - 1)); });
+  fx('ACOTH', 1, 1, 'number', 'The inverse hyperbolic cotangent.', (A) => { const x = A.num(0); if (Math.abs(x) <= 1) { return fail(ERR.ARG); } return Math.abs(x) > 2 ? Math.atanh(1 / x) : Math.sign(x) * 0.5 * Math.log1p(2 / (Math.abs(x) - 1)); });
   fx('DEGREES', 1, 1, 'radians', 'An angle in radians as degrees.', (A) => A.num(0) * (180 / Math.PI));
   fx('RADIANS', 1, 1, 'degrees', 'An angle in degrees as radians.', (A) => A.num(0) * (Math.PI / 180));
   fx('EVEN', 1, 1, 'number', 'Rounds away from zero to the next even whole number.', (A) => { const x = A.num(0); return x < 0 ? approxFloor(x / 2) * 2 : approxCeil(x / 2) * 2; });
@@ -3990,9 +4094,15 @@
     return out;
   }
   fx('MULTINOMIAL', 1, -1, 'number 1; number 2; …', 'The multinomial coefficient of the numbers.', (A) => {
-    const list = addinList(A, 0); if (list.some((d) => d < 0)) { return fail(ERR.ARG); }
+    const list = [];
+    for (let i = 0; i < A.n; i++) { // a single cell reads as a number, in a range only numbers count
+      const v = A.has(i) ? A.raw(i) : null;
+      if (v instanceof RangeVal && v.single) { const x = deref(v, A.ctx); if (x != null) { list.push(toNum(x, A.L)); } } else if (v !== '') { addinList(A, i, i + 1).forEach((x) => list.push(x)); }
+    }
     let z = 0; let r = 1;
-    for (const d of list) { const n = d >= 0 ? approxFloor(d) : approxCeil(d); if (n < 0) { return fail(ERR.ARG); } if (n > 0) { z += n; r *= binomKoeff(z, n); } }
+    for (const d of list) { const n = approxFloor(d); if (n < 0) { return fail(ERR.ARG); } z += n; }
+    // the largest number comes first: what follows is the small ones only
+    z = 0; for (const n of list.map(approxFloor).sort((a, b) => b - a)) { z += n; r *= z === n ? 1 : binomKoeff(z, n); }
     return isFinite(r) ? r : fail(ERR.ARG);
   });
   fx('SERIESSUM', 4, 4, 'x; n; m; coefficients', 'The sum of a power series.', (A) => {
