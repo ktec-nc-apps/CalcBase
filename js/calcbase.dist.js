@@ -7777,6 +7777,7 @@
     [/^a workbook may have at most (\d+) cells$/, 'A book can hold at most {n} cells. Large amounts of data belong in a database, not in a spreadsheet. The limit can be raised in the settings, at your own risk.'],
     [/^there is a file called (.+) there already$/, 'There is already a file called {n} there.'],
     [/^there is no version (\d+)$/, 'There is no version {n}.'],
+    [/^this file was not made by CalcBase, so it is not written over$/, 'This file was not made by CalcBase, so it was not written over.'],
   ];
   function serverSays(msg) {
     const text = String(msg == null ? '' : msg);
@@ -9563,1130 +9564,1130 @@ const _hoisted_152 = {
   key: 1,
   class: "cb-robanner"
 }
-const _hoisted_153 = {
+const _hoisted_153 = { key: 0 }
+const _hoisted_154 = { key: 1 }
+const _hoisted_155 = {
   class: "cb-rail",
   ref: "rail"
 }
-const _hoisted_154 = { class: "rail-cap" }
-const _hoisted_155 = { class: "cb-pop" }
-const _hoisted_156 = ["title", "disabled"]
-const _hoisted_157 = ["innerHTML"]
-const _hoisted_158 = { class: "lbl" }
+const _hoisted_156 = { class: "rail-cap" }
+const _hoisted_157 = { class: "cb-pop" }
+const _hoisted_158 = ["title", "disabled"]
 const _hoisted_159 = ["innerHTML"]
-const _hoisted_160 = ["innerHTML"]
-const _hoisted_161 = /*#__PURE__*/_createElementVNode("div", { class: "cb-menu-sep" }, null, -1 /* HOISTED */)
+const _hoisted_160 = { class: "lbl" }
+const _hoisted_161 = ["innerHTML"]
 const _hoisted_162 = ["innerHTML"]
-const _hoisted_163 = ["innerHTML"]
+const _hoisted_163 = /*#__PURE__*/_createElementVNode("div", { class: "cb-menu-sep" }, null, -1 /* HOISTED */)
 const _hoisted_164 = ["innerHTML"]
 const _hoisted_165 = ["innerHTML"]
 const _hoisted_166 = ["innerHTML"]
 const _hoisted_167 = ["innerHTML"]
-const _hoisted_168 = /*#__PURE__*/_createElementVNode("div", { class: "cb-menu-sep" }, null, -1 /* HOISTED */)
+const _hoisted_168 = ["innerHTML"]
 const _hoisted_169 = ["innerHTML"]
-const _hoisted_170 = ["innerHTML"]
+const _hoisted_170 = /*#__PURE__*/_createElementVNode("div", { class: "cb-menu-sep" }, null, -1 /* HOISTED */)
 const _hoisted_171 = ["innerHTML"]
-const _hoisted_172 = /*#__PURE__*/_createElementVNode("span", { class: "cb-emoji-mark" }, "😀", -1 /* HOISTED */)
+const _hoisted_172 = ["innerHTML"]
 const _hoisted_173 = ["innerHTML"]
-const _hoisted_174 = /*#__PURE__*/_createElementVNode("div", { class: "cb-menu-sep" }, null, -1 /* HOISTED */)
+const _hoisted_174 = /*#__PURE__*/_createElementVNode("span", { class: "cb-emoji-mark" }, "😀", -1 /* HOISTED */)
 const _hoisted_175 = ["innerHTML"]
-const _hoisted_176 = ["disabled", "title", "innerHTML"]
-const _hoisted_177 = ["disabled", "title", "innerHTML"]
+const _hoisted_176 = /*#__PURE__*/_createElementVNode("div", { class: "cb-menu-sep" }, null, -1 /* HOISTED */)
+const _hoisted_177 = ["innerHTML"]
 const _hoisted_178 = ["disabled", "title", "innerHTML"]
-const _hoisted_179 = { class: "rail-cap" }
-const _hoisted_180 = { class: "cb-pop" }
-const _hoisted_181 = ["title", "disabled"]
-const _hoisted_182 = ["innerHTML"]
-const _hoisted_183 = { class: "lbl" }
+const _hoisted_179 = ["disabled", "title", "innerHTML"]
+const _hoisted_180 = ["disabled", "title", "innerHTML"]
+const _hoisted_181 = { class: "rail-cap" }
+const _hoisted_182 = { class: "cb-pop" }
+const _hoisted_183 = ["title", "disabled"]
 const _hoisted_184 = ["innerHTML"]
-const _hoisted_185 = ["onClick"]
-const _hoisted_186 = { class: "cb-srcmark" }
-const _hoisted_187 = {
+const _hoisted_185 = { class: "lbl" }
+const _hoisted_186 = ["innerHTML"]
+const _hoisted_187 = ["onClick"]
+const _hoisted_188 = { class: "cb-srcmark" }
+const _hoisted_189 = {
   key: 0,
   class: "cb-menu-empty"
 }
-const _hoisted_188 = /*#__PURE__*/_createElementVNode("div", { class: "cb-menu-sep" }, null, -1 /* HOISTED */)
-const _hoisted_189 = ["innerHTML"]
-const _hoisted_190 = ["innerHTML"]
-const _hoisted_191 = ["disabled", "title", "innerHTML"]
-const _hoisted_192 = { class: "rail-cap" }
-const _hoisted_193 = { class: "cb-pop" }
-const _hoisted_194 = ["title", "disabled"]
-const _hoisted_195 = ["innerHTML"]
-const _hoisted_196 = { class: "lbl" }
+const _hoisted_190 = /*#__PURE__*/_createElementVNode("div", { class: "cb-menu-sep" }, null, -1 /* HOISTED */)
+const _hoisted_191 = ["innerHTML"]
+const _hoisted_192 = ["innerHTML"]
+const _hoisted_193 = ["disabled", "title", "innerHTML"]
+const _hoisted_194 = { class: "rail-cap" }
+const _hoisted_195 = { class: "cb-pop" }
+const _hoisted_196 = ["title", "disabled"]
 const _hoisted_197 = ["innerHTML"]
-const _hoisted_198 = ["innerHTML"]
+const _hoisted_198 = { class: "lbl" }
 const _hoisted_199 = ["innerHTML"]
 const _hoisted_200 = ["innerHTML"]
-const _hoisted_201 = /*#__PURE__*/_createElementVNode("div", { class: "cb-menu-sep" }, null, -1 /* HOISTED */)
+const _hoisted_201 = ["innerHTML"]
 const _hoisted_202 = ["innerHTML"]
-const _hoisted_203 = ["innerHTML"]
+const _hoisted_203 = /*#__PURE__*/_createElementVNode("div", { class: "cb-menu-sep" }, null, -1 /* HOISTED */)
 const _hoisted_204 = ["innerHTML"]
-const _hoisted_205 = ["disabled", "title", "innerHTML"]
-const _hoisted_206 = ["disabled", "title", "innerHTML"]
+const _hoisted_205 = ["innerHTML"]
+const _hoisted_206 = ["innerHTML"]
 const _hoisted_207 = ["disabled", "title", "innerHTML"]
-const _hoisted_208 = { class: "rail-cap" }
+const _hoisted_208 = ["disabled", "title", "innerHTML"]
 const _hoisted_209 = ["disabled", "title", "innerHTML"]
-const _hoisted_210 = ["title", "innerHTML"]
-const _hoisted_211 = ["title", "innerHTML"]
-const _hoisted_212 = ["disabled", "title", "innerHTML"]
+const _hoisted_210 = { class: "rail-cap" }
+const _hoisted_211 = ["disabled", "title", "innerHTML"]
+const _hoisted_212 = ["title", "innerHTML"]
 const _hoisted_213 = ["title", "innerHTML"]
-const _hoisted_214 = ["title", "innerHTML"]
+const _hoisted_214 = ["disabled", "title", "innerHTML"]
 const _hoisted_215 = ["title", "innerHTML"]
 const _hoisted_216 = ["title", "innerHTML"]
-const _hoisted_217 = { class: "cb-center" }
-const _hoisted_218 = {
+const _hoisted_217 = ["title", "innerHTML"]
+const _hoisted_218 = ["title", "innerHTML"]
+const _hoisted_219 = { class: "cb-center" }
+const _hoisted_220 = {
   key: 0,
   class: "cb-fbar"
 }
-const _hoisted_219 = ["value", "title"]
-const _hoisted_220 = { id: "cb-names-list" }
-const _hoisted_221 = ["value"]
-const _hoisted_222 = ["title", "disabled"]
-const _hoisted_223 = ["title", "disabled"]
-const _hoisted_224 = ["title"]
-const _hoisted_225 = ["title"]
-const _hoisted_226 = ["value", "disabled", "placeholder"]
-const _hoisted_227 = {
+const _hoisted_221 = ["value", "title"]
+const _hoisted_222 = { id: "cb-names-list" }
+const _hoisted_223 = ["value"]
+const _hoisted_224 = ["title", "disabled"]
+const _hoisted_225 = ["title", "disabled"]
+const _hoisted_226 = ["title"]
+const _hoisted_227 = ["title"]
+const _hoisted_228 = ["value", "disabled", "placeholder"]
+const _hoisted_229 = {
   key: 1,
   class: "cb-find"
 }
-const _hoisted_228 = ["innerHTML"]
-const _hoisted_229 = ["placeholder"]
-const _hoisted_230 = { class: "count" }
-const _hoisted_231 = ["title"]
-const _hoisted_232 = ["title"]
-const _hoisted_233 = { class: "opt" }
-const _hoisted_234 = { class: "opt" }
-const _hoisted_235 = /*#__PURE__*/_createElementVNode("span", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_236 = ["placeholder", "disabled"]
-const _hoisted_237 = ["disabled"]
-const _hoisted_238 = ["disabled"]
-const _hoisted_239 = ["title"]
-const _hoisted_240 = ["innerHTML"]
-const _hoisted_241 = {
+const _hoisted_230 = ["innerHTML"]
+const _hoisted_231 = ["placeholder"]
+const _hoisted_232 = { class: "count" }
+const _hoisted_233 = ["title"]
+const _hoisted_234 = ["title"]
+const _hoisted_235 = { class: "opt" }
+const _hoisted_236 = { class: "opt" }
+const _hoisted_237 = /*#__PURE__*/_createElementVNode("span", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_238 = ["placeholder", "disabled"]
+const _hoisted_239 = ["disabled"]
+const _hoisted_240 = ["disabled"]
+const _hoisted_241 = ["title"]
+const _hoisted_242 = ["innerHTML"]
+const _hoisted_243 = {
   class: "cb-view",
   ref: "view"
 }
-const _hoisted_242 = {
+const _hoisted_244 = {
   class: "cb-layers",
   ref: "layers"
 }
-const _hoisted_243 = {
+const _hoisted_245 = {
   class: "cb-piclayer",
   ref: "piclayer"
 }
-const _hoisted_244 = ["spellcheck"]
-const _hoisted_245 = {
+const _hoisted_246 = ["spellcheck"]
+const _hoisted_247 = {
   class: "cb-spacer",
   ref: "spacer"
 }
-const _hoisted_246 = ["onClick"]
-const _hoisted_247 = { class: "d" }
-const _hoisted_248 = ["innerHTML"]
-const _hoisted_249 = {
+const _hoisted_248 = ["onClick"]
+const _hoisted_249 = { class: "d" }
+const _hoisted_250 = ["innerHTML"]
+const _hoisted_251 = {
   key: 2,
   class: "cb-sheets"
 }
-const _hoisted_250 = ["disabled", "title"]
-const _hoisted_251 = ["innerHTML"]
-const _hoisted_252 = ["onClick", "onDblclick", "onContextmenu"]
-const _hoisted_253 = {
+const _hoisted_252 = ["disabled", "title"]
+const _hoisted_253 = ["innerHTML"]
+const _hoisted_254 = ["onClick", "onDblclick", "onContextmenu"]
+const _hoisted_255 = {
   key: 0,
   class: "cb-tabs"
 }
-const _hoisted_254 = {
+const _hoisted_256 = {
   key: 0,
   class: "tab ai ai-bar"
 }
-const _hoisted_255 = ["title", "aria-label"]
-const _hoisted_256 = { class: "lb ai-lb" }
-const _hoisted_257 = {
+const _hoisted_257 = ["title", "aria-label"]
+const _hoisted_258 = { class: "lb ai-lb" }
+const _hoisted_259 = {
   key: 1,
   class: "tab sheets"
 }
-const _hoisted_258 = { class: "lb" }
-const _hoisted_259 = ["title"]
-const _hoisted_260 = ["aria-valuenow", "aria-valuemin", "aria-valuemax", "title", "aria-label"]
-const _hoisted_261 = { class: "head" }
-const _hoisted_262 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
-const _hoisted_263 = ["disabled", "title"]
-const _hoisted_264 = ["innerHTML"]
-const _hoisted_265 = ["title"]
+const _hoisted_260 = { class: "lb" }
+const _hoisted_261 = ["title"]
+const _hoisted_262 = ["aria-valuenow", "aria-valuemin", "aria-valuemax", "title", "aria-label"]
+const _hoisted_263 = { class: "head" }
+const _hoisted_264 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
+const _hoisted_265 = ["disabled", "title"]
 const _hoisted_266 = ["innerHTML"]
-const _hoisted_267 = ["draggable", "onDragstart", "onDragover", "onDragleave", "onDrop", "onClick", "onContextmenu", "title"]
-const _hoisted_268 = { class: "sheet" }
-const _hoisted_269 = ["data-sheet"]
-const _hoisted_270 = { class: "no" }
-const _hoisted_271 = ["aria-valuenow", "aria-valuemin", "aria-valuemax", "title", "aria-label"]
-const _hoisted_272 = { class: "ai-head" }
-const _hoisted_273 = { class: "ai-title" }
-const _hoisted_274 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
-const _hoisted_275 = ["title"]
-const _hoisted_276 = ["disabled", "title", "aria-label"]
-const _hoisted_277 = { class: "lbl" }
-const _hoisted_278 = ["title", "aria-label"]
-const _hoisted_279 = {
+const _hoisted_267 = ["title"]
+const _hoisted_268 = ["innerHTML"]
+const _hoisted_269 = ["draggable", "onDragstart", "onDragover", "onDragleave", "onDrop", "onClick", "onContextmenu", "title"]
+const _hoisted_270 = { class: "sheet" }
+const _hoisted_271 = ["data-sheet"]
+const _hoisted_272 = { class: "no" }
+const _hoisted_273 = ["aria-valuenow", "aria-valuemin", "aria-valuemax", "title", "aria-label"]
+const _hoisted_274 = { class: "ai-head" }
+const _hoisted_275 = { class: "ai-title" }
+const _hoisted_276 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
+const _hoisted_277 = ["title"]
+const _hoisted_278 = ["disabled", "title", "aria-label"]
+const _hoisted_279 = { class: "lbl" }
+const _hoisted_280 = ["title", "aria-label"]
+const _hoisted_281 = {
   class: "ai-msgs",
   ref: "aiMsgs"
 }
-const _hoisted_280 = {
+const _hoisted_282 = {
   key: 0,
   class: "ai-hint"
 }
-const _hoisted_281 = {
+const _hoisted_283 = {
   key: 1,
   class: "ai-hint"
 }
-const _hoisted_282 = {
+const _hoisted_284 = {
   key: 0,
   class: "ai-imgs"
 }
-const _hoisted_283 = ["src", "alt", "title"]
-const _hoisted_284 = ["innerHTML"]
-const _hoisted_285 = {
+const _hoisted_285 = ["src", "alt", "title"]
+const _hoisted_286 = ["innerHTML"]
+const _hoisted_287 = {
   key: 1,
   class: "did"
 }
-const _hoisted_286 = {
+const _hoisted_288 = {
   key: 2,
   class: "ai-acts"
 }
-const _hoisted_287 = { class: "ai-acts-h" }
-const _hoisted_288 = { class: "mark" }
-const _hoisted_289 = { key: 0 }
-const _hoisted_290 = ["title", "aria-label", "onClick"]
-const _hoisted_291 = {
+const _hoisted_289 = { class: "ai-acts-h" }
+const _hoisted_290 = { class: "mark" }
+const _hoisted_291 = { key: 0 }
+const _hoisted_292 = ["title", "aria-label", "onClick"]
+const _hoisted_293 = {
   key: 0,
   class: "ai-copied",
   role: "status"
 }
-const _hoisted_292 = {
+const _hoisted_294 = {
   key: 2,
   class: "ai-msg assistant"
 }
-const _hoisted_293 = { class: "ai-bubble busy" }
-const _hoisted_294 = {
+const _hoisted_295 = { class: "ai-bubble busy" }
+const _hoisted_296 = {
   key: 3,
   class: "ai-err"
 }
-const _hoisted_295 = { class: "ai-foot" }
-const _hoisted_296 = {
+const _hoisted_297 = { class: "ai-foot" }
+const _hoisted_298 = {
   key: 0,
   class: "ai-att"
 }
-const _hoisted_297 = ["src", "alt", "title"]
-const _hoisted_298 = ["title", "aria-label", "onClick"]
-const _hoisted_299 = {
+const _hoisted_299 = ["src", "alt", "title"]
+const _hoisted_300 = ["title", "aria-label", "onClick"]
+const _hoisted_301 = {
   key: 0,
   class: "ai-attnote",
   role: "alert"
 }
-const _hoisted_300 = ["placeholder", "disabled"]
-const _hoisted_301 = ["disabled"]
-const _hoisted_302 = {
+const _hoisted_302 = ["placeholder", "disabled"]
+const _hoisted_303 = ["disabled"]
+const _hoisted_304 = {
   key: 3,
   class: "cb-empty"
 }
-const _hoisted_303 = ["innerHTML"]
-const _hoisted_304 = { class: "grow fname" }
-const _hoisted_305 = {
+const _hoisted_305 = ["innerHTML"]
+const _hoisted_306 = { class: "grow fname" }
+const _hoisted_307 = {
   key: 0,
   class: "cb-readonly"
 }
-const _hoisted_306 = { class: "where" }
-const _hoisted_307 = {
+const _hoisted_308 = { class: "where" }
+const _hoisted_309 = {
   key: 1,
   class: "stat sel"
 }
-const _hoisted_308 = {
+const _hoisted_310 = {
   key: 2,
   class: "stat"
 }
-const _hoisted_309 = {
+const _hoisted_311 = {
   key: 3,
   class: "stat avg"
 }
-const _hoisted_310 = {
+const _hoisted_312 = {
   key: 4,
   class: "stat cnt"
 }
-const _hoisted_311 = {
+const _hoisted_313 = {
   key: 5,
   class: "stat min"
 }
-const _hoisted_312 = {
+const _hoisted_314 = {
   key: 6,
   class: "stat max"
 }
-const _hoisted_313 = {
+const _hoisted_315 = {
   key: 7,
   class: "stat cnta"
 }
-const _hoisted_314 = { class: "paper" }
-const _hoisted_315 = { class: "zoomv" }
-const _hoisted_316 = {
+const _hoisted_316 = { class: "paper" }
+const _hoisted_317 = { class: "zoomv" }
+const _hoisted_318 = {
   key: 1,
   class: "cb-modal-back"
 }
-const _hoisted_317 = { class: "set-head" }
-const _hoisted_318 = /*#__PURE__*/_createElementVNode("span", { class: "ic big" }, "⚙", -1 /* HOISTED */)
-const _hoisted_319 = { class: "dim" }
-const _hoisted_320 = ["title", "aria-label"]
-const _hoisted_321 = /*#__PURE__*/_createElementVNode("svg", { viewBox: "0 0 24 24" }, [
+const _hoisted_319 = { class: "set-head" }
+const _hoisted_320 = /*#__PURE__*/_createElementVNode("span", { class: "ic big" }, "⚙", -1 /* HOISTED */)
+const _hoisted_321 = { class: "dim" }
+const _hoisted_322 = ["title", "aria-label"]
+const _hoisted_323 = /*#__PURE__*/_createElementVNode("svg", { viewBox: "0 0 24 24" }, [
   /*#__PURE__*/_createElementVNode("path", { d: "M18 6L6 18" }),
   /*#__PURE__*/_createElementVNode("path", { d: "M6 6l12 12" })
 ], -1 /* HOISTED */)
-const _hoisted_322 = [
-  _hoisted_321
+const _hoisted_324 = [
+  _hoisted_323
 ]
-const _hoisted_323 = { class: "body" }
-const _hoisted_324 = {
+const _hoisted_325 = { class: "body" }
+const _hoisted_326 = {
   class: "set-tabs",
   role: "tablist"
 }
-const _hoisted_325 = ["aria-selected", "title", "onClick"]
-const _hoisted_326 = { class: "ic" }
-const _hoisted_327 = { class: "set-group" }
-const _hoisted_328 = /*#__PURE__*/_createElementVNode("span", { class: "ic" }, "🎨", -1 /* HOISTED */)
-const _hoisted_329 = { class: "theme-picks" }
-const _hoisted_330 = ["onClick"]
-const _hoisted_331 = /*#__PURE__*/_createElementVNode("i", { class: "bar" }, null, -1 /* HOISTED */)
-const _hoisted_332 = /*#__PURE__*/_createElementVNode("i", { class: "line" }, null, -1 /* HOISTED */)
-const _hoisted_333 = /*#__PURE__*/_createElementVNode("i", { class: "line short" }, null, -1 /* HOISTED */)
-const _hoisted_334 = [
-  _hoisted_331,
-  _hoisted_332,
-  _hoisted_333
+const _hoisted_327 = ["aria-selected", "title", "onClick"]
+const _hoisted_328 = { class: "ic" }
+const _hoisted_329 = { class: "set-group" }
+const _hoisted_330 = /*#__PURE__*/_createElementVNode("span", { class: "ic" }, "🎨", -1 /* HOISTED */)
+const _hoisted_331 = { class: "theme-picks" }
+const _hoisted_332 = ["onClick"]
+const _hoisted_333 = /*#__PURE__*/_createElementVNode("i", { class: "bar" }, null, -1 /* HOISTED */)
+const _hoisted_334 = /*#__PURE__*/_createElementVNode("i", { class: "line" }, null, -1 /* HOISTED */)
+const _hoisted_335 = /*#__PURE__*/_createElementVNode("i", { class: "line short" }, null, -1 /* HOISTED */)
+const _hoisted_336 = [
+  _hoisted_333,
+  _hoisted_334,
+  _hoisted_335
 ]
-const _hoisted_335 = { class: "dim" }
-const _hoisted_336 = {
+const _hoisted_337 = { class: "dim" }
+const _hoisted_338 = {
   key: 0,
   class: "tick"
 }
-const _hoisted_337 = { class: "dim tiny" }
-const _hoisted_338 = { class: "fl" }
-const _hoisted_339 = { value: "auto" }
-const _hoisted_340 = ["value"]
-const _hoisted_341 = { class: "dim tiny" }
-const _hoisted_342 = { class: "fl" }
-const _hoisted_343 = /*#__PURE__*/_createElementVNode("option", { value: "px" }, "px", -1 /* HOISTED */)
-const _hoisted_344 = /*#__PURE__*/_createElementVNode("option", { value: "pt" }, "pt", -1 /* HOISTED */)
-const _hoisted_345 = /*#__PURE__*/_createElementVNode("option", { value: "mm" }, "mm", -1 /* HOISTED */)
-const _hoisted_346 = /*#__PURE__*/_createElementVNode("option", { value: "cm" }, "cm", -1 /* HOISTED */)
-const _hoisted_347 = { value: "in" }
-const _hoisted_348 = { class: "dim tiny" }
-const _hoisted_349 = { class: "fl" }
-const _hoisted_350 = ["aria-label"]
-const _hoisted_351 = { value: 100000 }
-const _hoisted_352 = { value: 300000 }
-const _hoisted_353 = { value: 600000 }
-const _hoisted_354 = { value: 0 }
-const _hoisted_355 = { class: "dim tiny" }
-const _hoisted_356 = { class: "opt" }
+const _hoisted_339 = { class: "dim tiny" }
+const _hoisted_340 = { class: "fl" }
+const _hoisted_341 = { value: "auto" }
+const _hoisted_342 = ["value"]
+const _hoisted_343 = { class: "dim tiny" }
+const _hoisted_344 = { class: "fl" }
+const _hoisted_345 = /*#__PURE__*/_createElementVNode("option", { value: "px" }, "px", -1 /* HOISTED */)
+const _hoisted_346 = /*#__PURE__*/_createElementVNode("option", { value: "pt" }, "pt", -1 /* HOISTED */)
+const _hoisted_347 = /*#__PURE__*/_createElementVNode("option", { value: "mm" }, "mm", -1 /* HOISTED */)
+const _hoisted_348 = /*#__PURE__*/_createElementVNode("option", { value: "cm" }, "cm", -1 /* HOISTED */)
+const _hoisted_349 = { value: "in" }
+const _hoisted_350 = { class: "dim tiny" }
+const _hoisted_351 = { class: "fl" }
+const _hoisted_352 = ["aria-label"]
+const _hoisted_353 = { value: 100000 }
+const _hoisted_354 = { value: 300000 }
+const _hoisted_355 = { value: 600000 }
+const _hoisted_356 = { value: 0 }
 const _hoisted_357 = { class: "dim tiny" }
-const _hoisted_358 = { class: "fl" }
-const _hoisted_359 = { class: "widthbox sheetbar-widthbox" }
-const _hoisted_360 = ["min", "max", "aria-label"]
-const _hoisted_361 = ["aria-label"]
-const _hoisted_362 = /*#__PURE__*/_createElementVNode("option", { value: "px" }, "px", -1 /* HOISTED */)
-const _hoisted_363 = /*#__PURE__*/_createElementVNode("option", { value: "%" }, "%", -1 /* HOISTED */)
-const _hoisted_364 = [
-  _hoisted_362,
-  _hoisted_363
+const _hoisted_358 = { class: "opt" }
+const _hoisted_359 = { class: "dim tiny" }
+const _hoisted_360 = { class: "fl" }
+const _hoisted_361 = { class: "widthbox sheetbar-widthbox" }
+const _hoisted_362 = ["min", "max", "aria-label"]
+const _hoisted_363 = ["aria-label"]
+const _hoisted_364 = /*#__PURE__*/_createElementVNode("option", { value: "px" }, "px", -1 /* HOISTED */)
+const _hoisted_365 = /*#__PURE__*/_createElementVNode("option", { value: "%" }, "%", -1 /* HOISTED */)
+const _hoisted_366 = [
+  _hoisted_364,
+  _hoisted_365
 ]
-const _hoisted_365 = { class: "dim tiny" }
-const _hoisted_366 = { class: "fl" }
-const _hoisted_367 = { class: "ai-widthbox" }
-const _hoisted_368 = ["min", "max", "aria-label"]
-const _hoisted_369 = ["aria-label"]
-const _hoisted_370 = /*#__PURE__*/_createElementVNode("option", { value: "px" }, "px", -1 /* HOISTED */)
-const _hoisted_371 = /*#__PURE__*/_createElementVNode("option", { value: "%" }, "%", -1 /* HOISTED */)
-const _hoisted_372 = [
-  _hoisted_370,
-  _hoisted_371
+const _hoisted_367 = { class: "dim tiny" }
+const _hoisted_368 = { class: "fl" }
+const _hoisted_369 = { class: "ai-widthbox" }
+const _hoisted_370 = ["min", "max", "aria-label"]
+const _hoisted_371 = ["aria-label"]
+const _hoisted_372 = /*#__PURE__*/_createElementVNode("option", { value: "px" }, "px", -1 /* HOISTED */)
+const _hoisted_373 = /*#__PURE__*/_createElementVNode("option", { value: "%" }, "%", -1 /* HOISTED */)
+const _hoisted_374 = [
+  _hoisted_372,
+  _hoisted_373
 ]
-const _hoisted_373 = { class: "dim tiny" }
-const _hoisted_374 = { class: "set-group" }
-const _hoisted_375 = /*#__PURE__*/_createElementVNode("span", { class: "ic" }, "✏️", -1 /* HOISTED */)
-const _hoisted_376 = { class: "fl" }
-const _hoisted_377 = { value: "down" }
-const _hoisted_378 = { value: "right" }
-const _hoisted_379 = { class: "dim tiny" }
-const _hoisted_380 = { class: "opt" }
-const _hoisted_381 = { class: "opt" }
+const _hoisted_375 = { class: "dim tiny" }
+const _hoisted_376 = { class: "set-group" }
+const _hoisted_377 = /*#__PURE__*/_createElementVNode("span", { class: "ic" }, "✏️", -1 /* HOISTED */)
+const _hoisted_378 = { class: "fl" }
+const _hoisted_379 = { value: "down" }
+const _hoisted_380 = { value: "right" }
+const _hoisted_381 = { class: "dim tiny" }
 const _hoisted_382 = { class: "opt" }
-const _hoisted_383 = { class: "dim tiny" }
-const _hoisted_384 = { class: "dim tiny" }
-const _hoisted_385 = { class: "fl-row" }
-const _hoisted_386 = { class: "fl" }
-const _hoisted_387 = { class: "fl-label" }
-const _hoisted_388 = {
+const _hoisted_383 = { class: "opt" }
+const _hoisted_384 = { class: "opt" }
+const _hoisted_385 = { class: "dim tiny" }
+const _hoisted_386 = { class: "dim tiny" }
+const _hoisted_387 = { class: "fl-row" }
+const _hoisted_388 = { class: "fl" }
+const _hoisted_389 = { class: "fl-label" }
+const _hoisted_390 = {
   key: 0,
   class: "tag"
 }
-const _hoisted_389 = ["innerHTML"]
-const _hoisted_390 = { class: "fl short" }
-const _hoisted_391 = { class: "fl-label" }
-const _hoisted_392 = { class: "dim tiny" }
-const _hoisted_393 = { class: "set-group" }
-const _hoisted_394 = /*#__PURE__*/_createElementVNode("span", { class: "ic" }, "💾", -1 /* HOISTED */)
-const _hoisted_395 = { class: "opt" }
-const _hoisted_396 = { class: "fl" }
-const _hoisted_397 = ["aria-label"]
-const _hoisted_398 = { class: "dim tiny" }
-const _hoisted_399 = { class: "fl-row" }
-const _hoisted_400 = { class: "fl short" }
-const _hoisted_401 = { class: "fl-label" }
-const _hoisted_402 = { class: "fl" }
+const _hoisted_391 = ["innerHTML"]
+const _hoisted_392 = { class: "fl short" }
+const _hoisted_393 = { class: "fl-label" }
+const _hoisted_394 = { class: "dim tiny" }
+const _hoisted_395 = { class: "set-group" }
+const _hoisted_396 = /*#__PURE__*/_createElementVNode("span", { class: "ic" }, "💾", -1 /* HOISTED */)
+const _hoisted_397 = { class: "opt" }
+const _hoisted_398 = { class: "fl" }
+const _hoisted_399 = ["aria-label"]
+const _hoisted_400 = { class: "dim tiny" }
+const _hoisted_401 = { class: "fl-row" }
+const _hoisted_402 = { class: "fl short" }
 const _hoisted_403 = { class: "fl-label" }
-const _hoisted_404 = { value: "manual" }
-const _hoisted_405 = { value: "auto" }
-const _hoisted_406 = { class: "dim tiny" }
-const _hoisted_407 = { class: "foot" }
-const _hoisted_408 = {
+const _hoisted_404 = { class: "fl" }
+const _hoisted_405 = { class: "fl-label" }
+const _hoisted_406 = { value: "manual" }
+const _hoisted_407 = { value: "auto" }
+const _hoisted_408 = { class: "dim tiny" }
+const _hoisted_409 = { class: "foot" }
+const _hoisted_410 = {
   key: 2,
   class: "cb-modal-back cb-fonts-back"
 }
-const _hoisted_409 = ["innerHTML"]
-const _hoisted_410 = { class: "body" }
-const _hoisted_411 = { class: "font-search" }
-const _hoisted_412 = ["innerHTML"]
-const _hoisted_413 = ["placeholder"]
-const _hoisted_414 = { class: "chips" }
-const _hoisted_415 = ["onClick"]
+const _hoisted_411 = ["innerHTML"]
+const _hoisted_412 = { class: "body" }
+const _hoisted_413 = { class: "font-search" }
+const _hoisted_414 = ["innerHTML"]
+const _hoisted_415 = ["placeholder"]
 const _hoisted_416 = { class: "chips" }
-const _hoisted_417 = { value: "auto" }
-const _hoisted_418 = { value: "all" }
-const _hoisted_419 = ["value"]
-const _hoisted_420 = { class: "count" }
-const _hoisted_421 = { class: "font-list" }
-const _hoisted_422 = { class: "nm" }
-const _hoisted_423 = { class: "meta" }
-const _hoisted_424 = ["onClick"]
+const _hoisted_417 = ["onClick"]
+const _hoisted_418 = { class: "chips" }
+const _hoisted_419 = { value: "auto" }
+const _hoisted_420 = { value: "all" }
+const _hoisted_421 = ["value"]
+const _hoisted_422 = { class: "count" }
+const _hoisted_423 = { class: "font-list" }
+const _hoisted_424 = { class: "nm" }
 const _hoisted_425 = { class: "meta" }
-const _hoisted_426 = {
+const _hoisted_426 = ["onClick"]
+const _hoisted_427 = { class: "meta" }
+const _hoisted_428 = {
   key: 0,
   class: "hint"
 }
-const _hoisted_427 = {
+const _hoisted_429 = {
   key: 1,
   class: "hint"
 }
-const _hoisted_428 = { class: "cb-field" }
-const _hoisted_429 = { class: "foot" }
-const _hoisted_430 = {
+const _hoisted_430 = { class: "cb-field" }
+const _hoisted_431 = { class: "foot" }
+const _hoisted_432 = {
   key: 3,
   class: "cb-modal-back"
 }
-const _hoisted_431 = { class: "body" }
-const _hoisted_432 = { class: "docname" }
-const _hoisted_433 = { class: "first" }
-const _hoisted_434 = { class: "cb-field" }
-const _hoisted_435 = ["placeholder", "disabled"]
+const _hoisted_433 = { class: "body" }
+const _hoisted_434 = { class: "docname" }
+const _hoisted_435 = { class: "first" }
 const _hoisted_436 = { class: "cb-field" }
-const _hoisted_437 = ["disabled"]
-const _hoisted_438 = { class: "cb-tip" }
-const _hoisted_439 = { class: "cb-row" }
-const _hoisted_440 = { class: "cb-field" }
-const _hoisted_441 = ["placeholder", "disabled"]
+const _hoisted_437 = ["placeholder", "disabled"]
+const _hoisted_438 = { class: "cb-field" }
+const _hoisted_439 = ["disabled"]
+const _hoisted_440 = { class: "cb-tip" }
+const _hoisted_441 = { class: "cb-row" }
 const _hoisted_442 = { class: "cb-field" }
-const _hoisted_443 = ["disabled"]
+const _hoisted_443 = ["placeholder", "disabled"]
 const _hoisted_444 = { class: "cb-field" }
 const _hoisted_445 = ["disabled"]
-const _hoisted_446 = ["value"]
-const _hoisted_447 = { class: "cb-tip" }
-const _hoisted_448 = { class: "cb-field" }
-const _hoisted_449 = ["disabled"]
-const _hoisted_450 = { value: "" }
-const _hoisted_451 = { value: "nofollow" }
-const _hoisted_452 = { value: "noindex" }
-const _hoisted_453 = { value: "noindex, nofollow" }
-const _hoisted_454 = { class: "cb-field" }
-const _hoisted_455 = ["disabled"]
-const _hoisted_456 = { class: "cb-tip" }
-const _hoisted_457 = { class: "cb-row" }
-const _hoisted_458 = { class: "cb-field" }
-const _hoisted_459 = ["placeholder", "disabled"]
+const _hoisted_446 = { class: "cb-field" }
+const _hoisted_447 = ["disabled"]
+const _hoisted_448 = ["value"]
+const _hoisted_449 = { class: "cb-tip" }
+const _hoisted_450 = { class: "cb-field" }
+const _hoisted_451 = ["disabled"]
+const _hoisted_452 = { value: "" }
+const _hoisted_453 = { value: "nofollow" }
+const _hoisted_454 = { value: "noindex" }
+const _hoisted_455 = { value: "noindex, nofollow" }
+const _hoisted_456 = { class: "cb-field" }
+const _hoisted_457 = ["disabled"]
+const _hoisted_458 = { class: "cb-tip" }
+const _hoisted_459 = { class: "cb-row" }
 const _hoisted_460 = { class: "cb-field" }
-const _hoisted_461 = ["disabled"]
+const _hoisted_461 = ["placeholder", "disabled"]
 const _hoisted_462 = { class: "cb-field" }
-const _hoisted_463 = ["placeholder", "disabled"]
+const _hoisted_463 = ["disabled"]
 const _hoisted_464 = { class: "cb-field" }
-const _hoisted_465 = ["disabled"]
-const _hoisted_466 = { class: "cb-tip" }
-const _hoisted_467 = { class: "cb-row" }
-const _hoisted_468 = { class: "cb-field" }
-const _hoisted_469 = ["disabled"]
-const _hoisted_470 = { value: "" }
-const _hoisted_471 = { value: "article" }
-const _hoisted_472 = { value: "website" }
-const _hoisted_473 = { class: "cb-field" }
-const _hoisted_474 = ["disabled"]
-const _hoisted_475 = { value: "" }
-const _hoisted_476 = { value: "summary" }
-const _hoisted_477 = { value: "summary_large_image" }
-const _hoisted_478 = { class: "foot" }
-const _hoisted_479 = ["disabled"]
-const _hoisted_480 = {
+const _hoisted_465 = ["placeholder", "disabled"]
+const _hoisted_466 = { class: "cb-field" }
+const _hoisted_467 = ["disabled"]
+const _hoisted_468 = { class: "cb-tip" }
+const _hoisted_469 = { class: "cb-row" }
+const _hoisted_470 = { class: "cb-field" }
+const _hoisted_471 = ["disabled"]
+const _hoisted_472 = { value: "" }
+const _hoisted_473 = { value: "article" }
+const _hoisted_474 = { value: "website" }
+const _hoisted_475 = { class: "cb-field" }
+const _hoisted_476 = ["disabled"]
+const _hoisted_477 = { value: "" }
+const _hoisted_478 = { value: "summary" }
+const _hoisted_479 = { value: "summary_large_image" }
+const _hoisted_480 = { class: "foot" }
+const _hoisted_481 = ["disabled"]
+const _hoisted_482 = {
   key: 4,
   class: "cb-modal-back"
 }
-const _hoisted_481 = { class: "body" }
-const _hoisted_482 = { class: "cb-field" }
-const _hoisted_483 = { value: "" }
-const _hoisted_484 = { value: "1 / 1" }
-const _hoisted_485 = /*#__PURE__*/_createStaticVNode("<option value=\"4 / 3\">4 : 3</option><option value=\"3 / 2\">3 : 2</option><option value=\"16 / 9\">16 : 9</option><option value=\"3 / 4\">3 : 4</option><option value=\"2 / 3\">2 : 3</option>", 5)
-const _hoisted_490 = ["src"]
-const _hoisted_491 = { class: "hint" }
-const _hoisted_492 = { class: "cb-tip" }
-const _hoisted_493 = { class: "foot" }
-const _hoisted_494 = {
+const _hoisted_483 = { class: "body" }
+const _hoisted_484 = { class: "cb-field" }
+const _hoisted_485 = { value: "" }
+const _hoisted_486 = { value: "1 / 1" }
+const _hoisted_487 = /*#__PURE__*/_createStaticVNode("<option value=\"4 / 3\">4 : 3</option><option value=\"3 / 2\">3 : 2</option><option value=\"16 / 9\">16 : 9</option><option value=\"3 / 4\">3 : 4</option><option value=\"2 / 3\">2 : 3</option>", 5)
+const _hoisted_492 = ["src"]
+const _hoisted_493 = { class: "hint" }
+const _hoisted_494 = { class: "cb-tip" }
+const _hoisted_495 = { class: "foot" }
+const _hoisted_496 = {
   key: 5,
   class: "cb-modal-back"
 }
-const _hoisted_495 = { class: "body" }
-const _hoisted_496 = { class: "cb-field" }
-const _hoisted_497 = { class: "cb-tip" }
-const _hoisted_498 = { class: "foot" }
-const _hoisted_499 = {
+const _hoisted_497 = { class: "body" }
+const _hoisted_498 = { class: "cb-field" }
+const _hoisted_499 = { class: "cb-tip" }
+const _hoisted_500 = { class: "foot" }
+const _hoisted_501 = {
   key: 6,
   class: "cb-modal-back"
 }
-const _hoisted_500 = {
+const _hoisted_502 = {
   class: "cb-tip",
   style: {"font-weight":"400"}
 }
-const _hoisted_501 = {
+const _hoisted_503 = {
   class: "cb-fp-tabs",
   role: "tablist"
 }
-const _hoisted_502 = ["onClick"]
-const _hoisted_503 = { class: "body" }
-const _hoisted_504 = {
+const _hoisted_504 = ["onClick"]
+const _hoisted_505 = { class: "body" }
+const _hoisted_506 = {
   key: 0,
   class: "cb-nf"
 }
-const _hoisted_505 = { class: "cb-nf-cats" }
-const _hoisted_506 = ["onClick"]
-const _hoisted_507 = { class: "cb-nf-main" }
-const _hoisted_508 = { class: "cb-nf-sample" }
-const _hoisted_509 = { class: "k" }
-const _hoisted_510 = { class: "v" }
-const _hoisted_511 = { class: "cb-tip" }
-const _hoisted_512 = {
+const _hoisted_507 = { class: "cb-nf-cats" }
+const _hoisted_508 = ["onClick"]
+const _hoisted_509 = { class: "cb-nf-main" }
+const _hoisted_510 = { class: "cb-nf-sample" }
+const _hoisted_511 = { class: "k" }
+const _hoisted_512 = { class: "v" }
+const _hoisted_513 = { class: "cb-tip" }
+const _hoisted_514 = {
   key: 0,
   class: "cb-row"
 }
-const _hoisted_513 = { class: "cb-field" }
-const _hoisted_514 = {
+const _hoisted_515 = { class: "cb-field" }
+const _hoisted_516 = {
   key: 0,
   class: "cb-field"
 }
-const _hoisted_515 = /*#__PURE__*/_createElementVNode("label", null, " ", -1 /* HOISTED */)
-const _hoisted_516 = { class: "opt" }
-const _hoisted_517 = {
+const _hoisted_517 = /*#__PURE__*/_createElementVNode("label", null, " ", -1 /* HOISTED */)
+const _hoisted_518 = { class: "opt" }
+const _hoisted_519 = {
   key: 1,
   class: "cb-field"
 }
-const _hoisted_518 = /*#__PURE__*/_createElementVNode("option", null, "¥", -1 /* HOISTED */)
-const _hoisted_519 = /*#__PURE__*/_createElementVNode("option", null, "$", -1 /* HOISTED */)
-const _hoisted_520 = /*#__PURE__*/_createElementVNode("option", null, "€", -1 /* HOISTED */)
-const _hoisted_521 = /*#__PURE__*/_createElementVNode("option", null, "£", -1 /* HOISTED */)
-const _hoisted_522 = [
-  _hoisted_518,
-  _hoisted_519,
+const _hoisted_520 = /*#__PURE__*/_createElementVNode("option", null, "¥", -1 /* HOISTED */)
+const _hoisted_521 = /*#__PURE__*/_createElementVNode("option", null, "$", -1 /* HOISTED */)
+const _hoisted_522 = /*#__PURE__*/_createElementVNode("option", null, "€", -1 /* HOISTED */)
+const _hoisted_523 = /*#__PURE__*/_createElementVNode("option", null, "£", -1 /* HOISTED */)
+const _hoisted_524 = [
   _hoisted_520,
-  _hoisted_521
+  _hoisted_521,
+  _hoisted_522,
+  _hoisted_523
 ]
-const _hoisted_523 = {
+const _hoisted_525 = {
   key: 2,
   class: "cb-field"
 }
-const _hoisted_524 = /*#__PURE__*/_createElementVNode("label", null, " ", -1 /* HOISTED */)
-const _hoisted_525 = { class: "opt" }
-const _hoisted_526 = {
+const _hoisted_526 = /*#__PURE__*/_createElementVNode("label", null, " ", -1 /* HOISTED */)
+const _hoisted_527 = { class: "opt" }
+const _hoisted_528 = {
   key: 1,
   class: "cb-field"
 }
-const _hoisted_527 = /*#__PURE__*/_createStaticVNode("<option value=\"yyyy/mm/dd\">2026/10/05</option><option value=\"yyyy-mm-dd\">2026-10-05</option><option value=\"yyyy年m月d日\">2026年10月5日</option><option value=\"ggge年m月d日\">令和8年10月5日</option><option value=\"m/d\">10/5</option><option value=\"yyyy/mm/dd h:mm\">2026/10/05 9:30</option>", 6)
-const _hoisted_533 = [
-  _hoisted_527
+const _hoisted_529 = /*#__PURE__*/_createStaticVNode("<option value=\"yyyy/mm/dd\">2026/10/05</option><option value=\"yyyy-mm-dd\">2026-10-05</option><option value=\"yyyy年m月d日\">2026年10月5日</option><option value=\"ggge年m月d日\">令和8年10月5日</option><option value=\"m/d\">10/5</option><option value=\"yyyy/mm/dd h:mm\">2026/10/05 9:30</option>", 6)
+const _hoisted_535 = [
+  _hoisted_529
 ]
-const _hoisted_534 = {
+const _hoisted_536 = {
   key: 2,
   class: "cb-field"
 }
-const _hoisted_535 = /*#__PURE__*/_createElementVNode("option", { value: "h:mm" }, "9:30", -1 /* HOISTED */)
-const _hoisted_536 = /*#__PURE__*/_createElementVNode("option", { value: "h:mm:ss" }, "9:30:15", -1 /* HOISTED */)
-const _hoisted_537 = [
-  _hoisted_535,
-  _hoisted_536
+const _hoisted_537 = /*#__PURE__*/_createElementVNode("option", { value: "h:mm" }, "9:30", -1 /* HOISTED */)
+const _hoisted_538 = /*#__PURE__*/_createElementVNode("option", { value: "h:mm:ss" }, "9:30:15", -1 /* HOISTED */)
+const _hoisted_539 = [
+  _hoisted_537,
+  _hoisted_538
 ]
-const _hoisted_538 = { class: "cb-field" }
-const _hoisted_539 = { class: "cb-nf-examples" }
-const _hoisted_540 = ["onClick"]
-const _hoisted_541 = { class: "s" }
-const _hoisted_542 = {
+const _hoisted_540 = { class: "cb-field" }
+const _hoisted_541 = { class: "cb-nf-examples" }
+const _hoisted_542 = ["onClick"]
+const _hoisted_543 = { class: "s" }
+const _hoisted_544 = {
   key: 1,
   class: "cb-row",
   style: {"margin-top":"10px"}
 }
-const _hoisted_543 = { class: "cb-field" }
-const _hoisted_544 = { value: "" }
-const _hoisted_545 = { value: "left" }
-const _hoisted_546 = { value: "center" }
-const _hoisted_547 = { value: "right" }
-const _hoisted_548 = { value: "justify" }
-const _hoisted_549 = { class: "cb-field" }
-const _hoisted_550 = { value: "" }
-const _hoisted_551 = { value: "top" }
-const _hoisted_552 = { value: "middle" }
-const _hoisted_553 = {
+const _hoisted_545 = { class: "cb-field" }
+const _hoisted_546 = { value: "" }
+const _hoisted_547 = { value: "left" }
+const _hoisted_548 = { value: "center" }
+const _hoisted_549 = { value: "right" }
+const _hoisted_550 = { value: "justify" }
+const _hoisted_551 = { class: "cb-field" }
+const _hoisted_552 = { value: "" }
+const _hoisted_553 = { value: "top" }
+const _hoisted_554 = { value: "middle" }
+const _hoisted_555 = {
   class: "cb-field",
   style: {"flex-basis":"100%"}
 }
-const _hoisted_554 = /*#__PURE__*/_createElementVNode("label", null, " ", -1 /* HOISTED */)
-const _hoisted_555 = { class: "opt" }
-const _hoisted_556 = {
+const _hoisted_556 = /*#__PURE__*/_createElementVNode("label", null, " ", -1 /* HOISTED */)
+const _hoisted_557 = { class: "opt" }
+const _hoisted_558 = {
   key: 2,
   class: "cb-fontpick"
 }
-const _hoisted_557 = { class: "col fam" }
-const _hoisted_558 = ["placeholder"]
-const _hoisted_559 = { class: "list" }
-const _hoisted_560 = ["onClick"]
-const _hoisted_561 = { class: "col sty" }
-const _hoisted_562 = ["value"]
-const _hoisted_563 = { class: "list" }
-const _hoisted_564 = { class: "col siz" }
-const _hoisted_565 = ["placeholder"]
-const _hoisted_566 = { class: "list" }
-const _hoisted_567 = ["onClick"]
-const _hoisted_568 = { class: "row2" }
-const _hoisted_569 = ["value"]
-const _hoisted_570 = { class: "opt" }
-const _hoisted_571 = { class: "opt" }
-const _hoisted_572 = { class: "preview" }
-const _hoisted_573 = {
+const _hoisted_559 = { class: "col fam" }
+const _hoisted_560 = ["placeholder"]
+const _hoisted_561 = { class: "list" }
+const _hoisted_562 = ["onClick"]
+const _hoisted_563 = { class: "col sty" }
+const _hoisted_564 = ["value"]
+const _hoisted_565 = { class: "list" }
+const _hoisted_566 = { class: "col siz" }
+const _hoisted_567 = ["placeholder"]
+const _hoisted_568 = { class: "list" }
+const _hoisted_569 = ["onClick"]
+const _hoisted_570 = { class: "row2" }
+const _hoisted_571 = ["value"]
+const _hoisted_572 = { class: "opt" }
+const _hoisted_573 = { class: "opt" }
+const _hoisted_574 = { class: "preview" }
+const _hoisted_575 = {
   key: 3,
   class: "cb-bd"
 }
-const _hoisted_574 = { class: "cb-bd-line" }
-const _hoisted_575 = ["onClick"]
-const _hoisted_576 = { class: "nm" }
-const _hoisted_577 = { class: "cb-field" }
-const _hoisted_578 = ["value"]
-const _hoisted_579 = ["value"]
-const _hoisted_580 = { value: "custom" }
-const _hoisted_581 = {
+const _hoisted_576 = { class: "cb-bd-line" }
+const _hoisted_577 = ["onClick"]
+const _hoisted_578 = { class: "nm" }
+const _hoisted_579 = { class: "cb-field" }
+const _hoisted_580 = ["value"]
+const _hoisted_581 = ["value"]
+const _hoisted_582 = { value: "custom" }
+const _hoisted_583 = {
   key: 0,
   class: "cb-field"
 }
-const _hoisted_582 = { class: "cb-field" }
-const _hoisted_583 = { class: "cb-bd-main" }
-const _hoisted_584 = { class: "cb-bd-cap" }
-const _hoisted_585 = { class: "cb-bd-presets" }
-const _hoisted_586 = ["onClick", "title", "aria-label"]
-const _hoisted_587 = /*#__PURE__*/_createElementVNode("span", { class: "pp" }, null, -1 /* HOISTED */)
-const _hoisted_588 = [
-  _hoisted_587
+const _hoisted_584 = { class: "cb-field" }
+const _hoisted_585 = { class: "cb-bd-main" }
+const _hoisted_586 = { class: "cb-bd-cap" }
+const _hoisted_587 = { class: "cb-bd-presets" }
+const _hoisted_588 = ["onClick", "title", "aria-label"]
+const _hoisted_589 = /*#__PURE__*/_createElementVNode("span", { class: "pp" }, null, -1 /* HOISTED */)
+const _hoisted_590 = [
+  _hoisted_589
 ]
-const _hoisted_589 = { class: "cb-bd-cap" }
-const _hoisted_590 = ["onClick", "title", "aria-label"]
-const _hoisted_591 = { class: "cb-tip" }
-const _hoisted_592 = {
+const _hoisted_591 = { class: "cb-bd-cap" }
+const _hoisted_592 = ["onClick", "title", "aria-label"]
+const _hoisted_593 = { class: "cb-tip" }
+const _hoisted_594 = {
   key: 4,
   class: "cb-fillpick"
 }
-const _hoisted_593 = { class: "cb-swatches" }
-const _hoisted_594 = ["onClick", "title"]
-const _hoisted_595 = ["value"]
-const _hoisted_596 = {
+const _hoisted_595 = { class: "cb-swatches" }
+const _hoisted_596 = ["onClick", "title"]
+const _hoisted_597 = ["value"]
+const _hoisted_598 = {
   class: "cb-tip",
   style: {"margin-top":"12px"}
 }
-const _hoisted_597 = { class: "foot" }
-const _hoisted_598 = { class: "body" }
-const _hoisted_599 = { class: "cb-row" }
-const _hoisted_600 = { class: "cb-field" }
-const _hoisted_601 = { value: "" }
-const _hoisted_602 = ["value"]
-const _hoisted_603 = { class: "cb-field" }
-const _hoisted_604 = ["placeholder"]
-const _hoisted_605 = { class: "cb-fxlist" }
-const _hoisted_606 = ["onClick"]
-const _hoisted_607 = { class: "d" }
-const _hoisted_608 = { class: "g" }
-const _hoisted_609 = {
+const _hoisted_599 = { class: "foot" }
+const _hoisted_600 = { class: "body" }
+const _hoisted_601 = { class: "cb-row" }
+const _hoisted_602 = { class: "cb-field" }
+const _hoisted_603 = { value: "" }
+const _hoisted_604 = ["value"]
+const _hoisted_605 = { class: "cb-field" }
+const _hoisted_606 = ["placeholder"]
+const _hoisted_607 = { class: "cb-fxlist" }
+const _hoisted_608 = ["onClick"]
+const _hoisted_609 = { class: "d" }
+const _hoisted_610 = { class: "g" }
+const _hoisted_611 = {
   key: 0,
   class: "cb-tip",
   style: {"padding":"10px"}
 }
-const _hoisted_610 = {
+const _hoisted_612 = {
   key: 0,
   class: "cb-fxabout"
 }
-const _hoisted_611 = { class: "cb-tip" }
-const _hoisted_612 = /*#__PURE__*/_createElementVNode("br", null, null, -1 /* HOISTED */)
-const _hoisted_613 = { class: "foot" }
-const _hoisted_614 = ["disabled"]
-const _hoisted_615 = {
+const _hoisted_613 = { class: "cb-tip" }
+const _hoisted_614 = /*#__PURE__*/_createElementVNode("br", null, null, -1 /* HOISTED */)
+const _hoisted_615 = { class: "foot" }
+const _hoisted_616 = ["disabled"]
+const _hoisted_617 = {
   key: 8,
   class: "cb-modal-back"
 }
-const _hoisted_616 = { class: "body" }
-const _hoisted_617 = { class: "cb-field" }
-const _hoisted_618 = ["value"]
-const _hoisted_619 = { class: "cb-styleview" }
-const _hoisted_620 = { class: "cap" }
-const _hoisted_621 = { class: "paper" }
-const _hoisted_622 = { class: "cb-row" }
-const _hoisted_623 = { class: "cb-field" }
-const _hoisted_624 = { value: "" }
-const _hoisted_625 = ["value"]
-const _hoisted_626 = { class: "cb-field" }
-const _hoisted_627 = ["placeholder"]
+const _hoisted_618 = { class: "body" }
+const _hoisted_619 = { class: "cb-field" }
+const _hoisted_620 = ["value"]
+const _hoisted_621 = { class: "cb-styleview" }
+const _hoisted_622 = { class: "cap" }
+const _hoisted_623 = { class: "paper" }
+const _hoisted_624 = { class: "cb-row" }
+const _hoisted_625 = { class: "cb-field" }
+const _hoisted_626 = { value: "" }
+const _hoisted_627 = ["value"]
 const _hoisted_628 = { class: "cb-field" }
-const _hoisted_629 = { value: "" }
-const _hoisted_630 = ["value"]
-const _hoisted_631 = { class: "cb-inks" }
-const _hoisted_632 = ["title"]
-const _hoisted_633 = /*#__PURE__*/_createElementVNode("span", { class: "b" }, "B", -1 /* HOISTED */)
-const _hoisted_634 = [
-  _hoisted_633
+const _hoisted_629 = ["placeholder"]
+const _hoisted_630 = { class: "cb-field" }
+const _hoisted_631 = { value: "" }
+const _hoisted_632 = ["value"]
+const _hoisted_633 = { class: "cb-inks" }
+const _hoisted_634 = ["title"]
+const _hoisted_635 = /*#__PURE__*/_createElementVNode("span", { class: "b" }, "B", -1 /* HOISTED */)
+const _hoisted_636 = [
+  _hoisted_635
 ]
-const _hoisted_635 = ["title"]
-const _hoisted_636 = /*#__PURE__*/_createElementVNode("span", { class: "i" }, "I", -1 /* HOISTED */)
-const _hoisted_637 = [
-  _hoisted_636
+const _hoisted_637 = ["title"]
+const _hoisted_638 = /*#__PURE__*/_createElementVNode("span", { class: "i" }, "I", -1 /* HOISTED */)
+const _hoisted_639 = [
+  _hoisted_638
 ]
-const _hoisted_638 = ["title"]
-const _hoisted_639 = /*#__PURE__*/_createElementVNode("span", { class: "u" }, "U", -1 /* HOISTED */)
-const _hoisted_640 = [
-  _hoisted_639
+const _hoisted_640 = ["title"]
+const _hoisted_641 = /*#__PURE__*/_createElementVNode("span", { class: "u" }, "U", -1 /* HOISTED */)
+const _hoisted_642 = [
+  _hoisted_641
 ]
-const _hoisted_641 = /*#__PURE__*/_createElementVNode("span", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_642 = ["title", "innerHTML"]
-const _hoisted_643 = ["title", "innerHTML"]
+const _hoisted_643 = /*#__PURE__*/_createElementVNode("span", { class: "sep" }, null, -1 /* HOISTED */)
 const _hoisted_644 = ["title", "innerHTML"]
-const _hoisted_645 = { class: "cb-row" }
-const _hoisted_646 = { class: "cb-field" }
-const _hoisted_647 = { class: "colour-pair" }
-const _hoisted_648 = ["value"]
-const _hoisted_649 = { class: "cb-field" }
-const _hoisted_650 = { class: "colour-pair" }
-const _hoisted_651 = ["value"]
-const _hoisted_652 = { class: "cb-row" }
-const _hoisted_653 = { class: "cb-field" }
-const _hoisted_654 = { value: "" }
-const _hoisted_655 = { value: "all" }
-const _hoisted_656 = { value: "bottom" }
-const _hoisted_657 = { value: "top" }
-const _hoisted_658 = { value: "topbottom" }
-const _hoisted_659 = { value: "total" }
-const _hoisted_660 = { class: "cb-field" }
-const _hoisted_661 = { class: "cb-tip" }
-const _hoisted_662 = { class: "foot" }
-const _hoisted_663 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
-const _hoisted_664 = {
+const _hoisted_645 = ["title", "innerHTML"]
+const _hoisted_646 = ["title", "innerHTML"]
+const _hoisted_647 = { class: "cb-row" }
+const _hoisted_648 = { class: "cb-field" }
+const _hoisted_649 = { class: "colour-pair" }
+const _hoisted_650 = ["value"]
+const _hoisted_651 = { class: "cb-field" }
+const _hoisted_652 = { class: "colour-pair" }
+const _hoisted_653 = ["value"]
+const _hoisted_654 = { class: "cb-row" }
+const _hoisted_655 = { class: "cb-field" }
+const _hoisted_656 = { value: "" }
+const _hoisted_657 = { value: "all" }
+const _hoisted_658 = { value: "bottom" }
+const _hoisted_659 = { value: "top" }
+const _hoisted_660 = { value: "topbottom" }
+const _hoisted_661 = { value: "total" }
+const _hoisted_662 = { class: "cb-field" }
+const _hoisted_663 = { class: "cb-tip" }
+const _hoisted_664 = { class: "foot" }
+const _hoisted_665 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
+const _hoisted_666 = {
   key: 9,
   class: "cb-modal-back"
 }
-const _hoisted_665 = {
+const _hoisted_667 = {
   class: "cb-fp-tabs",
   role: "tablist"
 }
-const _hoisted_666 = ["onClick"]
-const _hoisted_667 = { class: "body" }
-const _hoisted_668 = { class: "cb-row" }
-const _hoisted_669 = { class: "cb-field" }
-const _hoisted_670 = ["value"]
+const _hoisted_668 = ["onClick"]
+const _hoisted_669 = { class: "body" }
+const _hoisted_670 = { class: "cb-row" }
 const _hoisted_671 = { class: "cb-field" }
-const _hoisted_672 = { value: "portrait" }
-const _hoisted_673 = { value: "landscape" }
-const _hoisted_674 = { class: "cb-row" }
-const _hoisted_675 = { class: "cb-field" }
-const _hoisted_676 = { class: "cb-field" }
+const _hoisted_672 = ["value"]
+const _hoisted_673 = { class: "cb-field" }
+const _hoisted_674 = { value: "portrait" }
+const _hoisted_675 = { value: "landscape" }
+const _hoisted_676 = { class: "cb-row" }
 const _hoisted_677 = { class: "cb-field" }
 const _hoisted_678 = { class: "cb-field" }
-const _hoisted_679 = { class: "cb-sect" }
-const _hoisted_680 = { class: "cb-row" }
-const _hoisted_681 = { class: "cb-field" }
-const _hoisted_682 = { class: "cb-field" }
+const _hoisted_679 = { class: "cb-field" }
+const _hoisted_680 = { class: "cb-field" }
+const _hoisted_681 = { class: "cb-sect" }
+const _hoisted_682 = { class: "cb-row" }
 const _hoisted_683 = { class: "cb-field" }
-const _hoisted_684 = { class: "cb-sect" }
-const _hoisted_685 = { class: "cb-row" }
-const _hoisted_686 = { class: "cb-field" }
-const _hoisted_687 = { class: "cb-field" }
+const _hoisted_684 = { class: "cb-field" }
+const _hoisted_685 = { class: "cb-field" }
+const _hoisted_686 = { class: "cb-sect" }
+const _hoisted_687 = { class: "cb-row" }
 const _hoisted_688 = { class: "cb-field" }
-const _hoisted_689 = { class: "cb-sect" }
-const _hoisted_690 = { class: "cb-chips" }
-const _hoisted_691 = ["onClick", "title"]
-const _hoisted_692 = { class: "cb-tip" }
-const _hoisted_693 = { class: "cb-field" }
-const _hoisted_694 = { value: "none" }
-const _hoisted_695 = { value: "fit" }
-const _hoisted_696 = { value: "pages" }
-const _hoisted_697 = {
+const _hoisted_689 = { class: "cb-field" }
+const _hoisted_690 = { class: "cb-field" }
+const _hoisted_691 = { class: "cb-sect" }
+const _hoisted_692 = { class: "cb-chips" }
+const _hoisted_693 = ["onClick", "title"]
+const _hoisted_694 = { class: "cb-tip" }
+const _hoisted_695 = { class: "cb-field" }
+const _hoisted_696 = { value: "none" }
+const _hoisted_697 = { value: "fit" }
+const _hoisted_698 = { value: "pages" }
+const _hoisted_699 = {
   key: 0,
   class: "cb-row"
 }
-const _hoisted_698 = { class: "cb-field" }
-const _hoisted_699 = { class: "cb-field" }
-const _hoisted_700 = { class: "opt" }
-const _hoisted_701 = { class: "opt" }
-const _hoisted_702 = { class: "cb-row" }
-const _hoisted_703 = { class: "cb-field" }
-const _hoisted_704 = { class: "cb-tip" }
-const _hoisted_705 = { class: "cb-tip" }
-const _hoisted_706 = { class: "cb-field" }
-const _hoisted_707 = { class: "font-rows" }
-const _hoisted_708 = ["onClick", "disabled"]
-const _hoisted_709 = { class: "role" }
-const _hoisted_710 = {
+const _hoisted_700 = { class: "cb-field" }
+const _hoisted_701 = { class: "cb-field" }
+const _hoisted_702 = { class: "opt" }
+const _hoisted_703 = { class: "opt" }
+const _hoisted_704 = { class: "cb-row" }
+const _hoisted_705 = { class: "cb-field" }
+const _hoisted_706 = { class: "cb-tip" }
+const _hoisted_707 = { class: "cb-tip" }
+const _hoisted_708 = { class: "cb-field" }
+const _hoisted_709 = { class: "font-rows" }
+const _hoisted_710 = ["onClick", "disabled"]
+const _hoisted_711 = { class: "role" }
+const _hoisted_712 = {
   key: 0,
   class: "tag"
 }
-const _hoisted_711 = ["innerHTML"]
-const _hoisted_712 = { class: "cb-tip" }
-const _hoisted_713 = {
+const _hoisted_713 = ["innerHTML"]
+const _hoisted_714 = { class: "cb-tip" }
+const _hoisted_715 = {
   key: 4,
   class: "cb-tip"
 }
-const _hoisted_714 = { class: "foot" }
-const _hoisted_715 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
-const _hoisted_716 = { class: "body" }
-const _hoisted_717 = { class: "cb-row" }
-const _hoisted_718 = { class: "cb-field" }
-const _hoisted_719 = { value: "sheet" }
-const _hoisted_720 = { value: "selection" }
-const _hoisted_721 = { value: "book" }
-const _hoisted_722 = { class: "cb-field" }
-const _hoisted_723 = ["value"]
+const _hoisted_716 = { class: "foot" }
+const _hoisted_717 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
+const _hoisted_718 = { class: "body" }
+const _hoisted_719 = { class: "cb-row" }
+const _hoisted_720 = { class: "cb-field" }
+const _hoisted_721 = { value: "sheet" }
+const _hoisted_722 = { value: "selection" }
+const _hoisted_723 = { value: "book" }
 const _hoisted_724 = { class: "cb-field" }
-const _hoisted_725 = { value: "portrait" }
-const _hoisted_726 = { value: "landscape" }
-const _hoisted_727 = { class: "opt" }
-const _hoisted_728 = { class: "opt" }
-const _hoisted_729 = ["checked"]
+const _hoisted_725 = ["value"]
+const _hoisted_726 = { class: "cb-field" }
+const _hoisted_727 = { value: "portrait" }
+const _hoisted_728 = { value: "landscape" }
+const _hoisted_729 = { class: "opt" }
 const _hoisted_730 = { class: "opt" }
 const _hoisted_731 = ["checked"]
 const _hoisted_732 = { class: "opt" }
-const _hoisted_733 = { class: "cb-tip" }
-const _hoisted_734 = { class: "cb-tip" }
-const _hoisted_735 = { class: "foot" }
-const _hoisted_736 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
-const _hoisted_737 = { class: "body" }
-const _hoisted_738 = {
+const _hoisted_733 = ["checked"]
+const _hoisted_734 = { class: "opt" }
+const _hoisted_735 = { class: "cb-tip" }
+const _hoisted_736 = { class: "cb-tip" }
+const _hoisted_737 = { class: "foot" }
+const _hoisted_738 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
+const _hoisted_739 = { class: "body" }
+const _hoisted_740 = {
   key: 0,
   class: "cb-tip"
 }
-const _hoisted_739 = {
+const _hoisted_741 = {
   key: 1,
   class: "cb-versions"
 }
-const _hoisted_740 = { class: "no" }
-const _hoisted_741 = { class: "when" }
-const _hoisted_742 = { class: "sz" }
-const _hoisted_743 = ["onClick"]
-const _hoisted_744 = ["onClick", "disabled"]
-const _hoisted_745 = ["innerHTML"]
-const _hoisted_746 = { class: "cb-tip" }
-const _hoisted_747 = { class: "foot" }
-const _hoisted_748 = {
+const _hoisted_742 = { class: "no" }
+const _hoisted_743 = { class: "when" }
+const _hoisted_744 = { class: "sz" }
+const _hoisted_745 = ["onClick"]
+const _hoisted_746 = ["onClick", "disabled"]
+const _hoisted_747 = ["innerHTML"]
+const _hoisted_748 = { class: "cb-tip" }
+const _hoisted_749 = { class: "foot" }
+const _hoisted_750 = {
   key: 12,
   class: "cb-modal-back"
 }
-const _hoisted_749 = { class: "body" }
-const _hoisted_750 = { class: "cb-field" }
-const _hoisted_751 = ["placeholder"]
-const _hoisted_752 = {
+const _hoisted_751 = { class: "body" }
+const _hoisted_752 = { class: "cb-field" }
+const _hoisted_753 = ["placeholder"]
+const _hoisted_754 = {
   key: 0,
   class: "cb-people"
 }
-const _hoisted_753 = { class: "who" }
-const _hoisted_754 = { class: "nm" }
-const _hoisted_755 = { class: "id" }
-const _hoisted_756 = ["onClick"]
-const _hoisted_757 = ["onClick"]
-const _hoisted_758 = { class: "cb-sect" }
-const _hoisted_759 = {
+const _hoisted_755 = { class: "who" }
+const _hoisted_756 = { class: "nm" }
+const _hoisted_757 = { class: "id" }
+const _hoisted_758 = ["onClick"]
+const _hoisted_759 = ["onClick"]
+const _hoisted_760 = { class: "cb-sect" }
+const _hoisted_761 = {
   key: 1,
   class: "cb-tip"
 }
-const _hoisted_760 = {
+const _hoisted_762 = {
   key: 2,
   class: "cb-tip"
 }
-const _hoisted_761 = {
+const _hoisted_763 = {
   key: 3,
   class: "cb-people"
 }
-const _hoisted_762 = { class: "who" }
-const _hoisted_763 = { class: "nm" }
-const _hoisted_764 = { class: "id" }
-const _hoisted_765 = { class: "opt" }
-const _hoisted_766 = ["checked", "onChange"]
-const _hoisted_767 = ["onClick"]
-const _hoisted_768 = {
+const _hoisted_764 = { class: "who" }
+const _hoisted_765 = { class: "nm" }
+const _hoisted_766 = { class: "id" }
+const _hoisted_767 = { class: "opt" }
+const _hoisted_768 = ["checked", "onChange"]
+const _hoisted_769 = ["onClick"]
+const _hoisted_770 = {
   key: 4,
   class: "cb-tip"
 }
-const _hoisted_769 = { class: "cb-tip" }
-const _hoisted_770 = { class: "foot" }
-const _hoisted_771 = { class: "body" }
-const _hoisted_772 = {
+const _hoisted_771 = { class: "cb-tip" }
+const _hoisted_772 = { class: "foot" }
+const _hoisted_773 = { class: "body" }
+const _hoisted_774 = {
   key: 0,
   class: "cb-tip"
 }
-const _hoisted_773 = { class: "cb-tip" }
-const _hoisted_774 = { class: "cb-checks" }
-const _hoisted_775 = { class: "what" }
-const _hoisted_776 = ["onClick"]
-const _hoisted_777 = { class: "foot" }
-const _hoisted_778 = { class: "body" }
-const _hoisted_779 = { class: "cb-props" }
-const _hoisted_780 = { class: "foot" }
-const _hoisted_781 = { class: "body" }
-const _hoisted_782 = { class: "cb-tip" }
-const _hoisted_783 = ["value"]
-const _hoisted_784 = { class: "foot" }
-const _hoisted_785 = { class: "body" }
-const _hoisted_786 = { class: "cb-field" }
-const _hoisted_787 = { key: 0 }
-const _hoisted_788 = {
+const _hoisted_775 = { class: "cb-tip" }
+const _hoisted_776 = { class: "cb-checks" }
+const _hoisted_777 = { class: "what" }
+const _hoisted_778 = ["onClick"]
+const _hoisted_779 = { class: "foot" }
+const _hoisted_780 = { class: "body" }
+const _hoisted_781 = { class: "cb-props" }
+const _hoisted_782 = { class: "foot" }
+const _hoisted_783 = { class: "body" }
+const _hoisted_784 = { class: "cb-tip" }
+const _hoisted_785 = ["value"]
+const _hoisted_786 = { class: "foot" }
+const _hoisted_787 = { class: "body" }
+const _hoisted_788 = { class: "cb-field" }
+const _hoisted_789 = { key: 0 }
+const _hoisted_790 = {
   key: 1,
   class: "cb-choices"
 }
-const _hoisted_789 = ["value"]
-const _hoisted_790 = ["type", "min", "max", "step"]
-const _hoisted_791 = {
+const _hoisted_791 = ["value"]
+const _hoisted_792 = ["type", "min", "max", "step"]
+const _hoisted_793 = {
   key: 0,
   class: "cb-tip"
 }
-const _hoisted_792 = { class: "foot" }
-const _hoisted_793 = {
+const _hoisted_794 = { class: "foot" }
+const _hoisted_795 = {
   key: 1,
   class: "grow"
 }
-const _hoisted_794 = { class: "body" }
-const _hoisted_795 = { class: "fp-path" }
-const _hoisted_796 = ["disabled", "title"]
-const _hoisted_797 = ["innerHTML"]
-const _hoisted_798 = { class: "crumbs" }
-const _hoisted_799 = { class: "fp-list" }
-const _hoisted_800 = {
+const _hoisted_796 = { class: "body" }
+const _hoisted_797 = { class: "fp-path" }
+const _hoisted_798 = ["disabled", "title"]
+const _hoisted_799 = ["innerHTML"]
+const _hoisted_800 = { class: "crumbs" }
+const _hoisted_801 = { class: "fp-list" }
+const _hoisted_802 = {
   key: 0,
   class: "cb-tip",
   style: {"padding":"10px"}
 }
-const _hoisted_801 = ["onClick", "onDblclick"]
-const _hoisted_802 = ["innerHTML"]
-const _hoisted_803 = { class: "nm" }
-const _hoisted_804 = {
+const _hoisted_803 = ["onClick", "onDblclick"]
+const _hoisted_804 = ["innerHTML"]
+const _hoisted_805 = { class: "nm" }
+const _hoisted_806 = {
   key: 0,
   class: "meta"
 }
-const _hoisted_805 = {
+const _hoisted_807 = {
   key: 0,
   class: "cb-tip",
   style: {"padding":"10px"}
 }
-const _hoisted_806 = {
+const _hoisted_808 = {
   key: 0,
   class: "cb-tip"
 }
-const _hoisted_807 = {
+const _hoisted_809 = {
   key: 1,
   class: "cb-tip"
 }
-const _hoisted_808 = {
+const _hoisted_810 = {
   key: 2,
   class: "cb-tip"
 }
-const _hoisted_809 = { class: "foot" }
-const _hoisted_810 = ["disabled"]
-const _hoisted_811 = { class: "body" }
-const _hoisted_812 = { class: "cb-field" }
-const _hoisted_813 = /*#__PURE__*/_createElementVNode("option", { value: "xlsx" }, "Excel (.xlsx)", -1 /* HOISTED */)
-const _hoisted_814 = /*#__PURE__*/_createElementVNode("option", { value: "ods" }, "LibreOffice Calc (.ods)", -1 /* HOISTED */)
-const _hoisted_815 = { value: "csv" }
-const _hoisted_816 = { class: "cb-tip" }
-const _hoisted_817 = { class: "foot" }
-const _hoisted_818 = ["disabled"]
-const _hoisted_819 = {
+const _hoisted_811 = { class: "foot" }
+const _hoisted_812 = ["disabled"]
+const _hoisted_813 = { class: "body" }
+const _hoisted_814 = { class: "cb-field" }
+const _hoisted_815 = /*#__PURE__*/_createElementVNode("option", { value: "xlsx" }, "Excel (.xlsx)", -1 /* HOISTED */)
+const _hoisted_816 = /*#__PURE__*/_createElementVNode("option", { value: "ods" }, "LibreOffice Calc (.ods)", -1 /* HOISTED */)
+const _hoisted_817 = { value: "csv" }
+const _hoisted_818 = { class: "cb-tip" }
+const _hoisted_819 = { class: "foot" }
+const _hoisted_820 = ["disabled"]
+const _hoisted_821 = {
   key: 19,
   class: "cb-modal-back"
 }
-const _hoisted_820 = { class: "cb-srcmark" }
-const _hoisted_821 = { class: "body" }
-const _hoisted_822 = {
+const _hoisted_822 = { class: "cb-srcmark" }
+const _hoisted_823 = { class: "body" }
+const _hoisted_824 = {
   key: 0,
   class: "cb-tip"
 }
-const _hoisted_823 = {
+const _hoisted_825 = {
   key: 1,
   class: "cb-tip err"
 }
-const _hoisted_824 = {
+const _hoisted_826 = {
   key: 2,
   class: "cb-srcsearch"
 }
-const _hoisted_825 = ["placeholder"]
-const _hoisted_826 = {
+const _hoisted_827 = ["placeholder"]
+const _hoisted_828 = {
   key: 3,
   class: "cb-row"
 }
-const _hoisted_827 = { class: "cb-field" }
-const _hoisted_828 = { class: "cb-field" }
 const _hoisted_829 = { class: "cb-field" }
-const _hoisted_830 = { value: "" }
-const _hoisted_831 = ["value"]
-const _hoisted_832 = {
+const _hoisted_830 = { class: "cb-field" }
+const _hoisted_831 = { class: "cb-field" }
+const _hoisted_832 = { value: "" }
+const _hoisted_833 = ["value"]
+const _hoisted_834 = {
   key: 4,
   class: "fp-list"
 }
-const _hoisted_833 = ["onClick"]
-const _hoisted_834 = { class: "ic" }
-const _hoisted_835 = { class: "nm" }
-const _hoisted_836 = { class: "meta" }
-const _hoisted_837 = {
+const _hoisted_835 = ["onClick"]
+const _hoisted_836 = { class: "ic" }
+const _hoisted_837 = { class: "nm" }
+const _hoisted_838 = { class: "meta" }
+const _hoisted_839 = {
   key: 5,
   class: "cb-tip"
 }
-const _hoisted_838 = { class: "cb-tip" }
-const _hoisted_839 = {
+const _hoisted_840 = { class: "cb-tip" }
+const _hoisted_841 = {
   key: 0,
   class: "cb-srcsheets"
 }
-const _hoisted_840 = ["onClick"]
-const _hoisted_841 = { class: "src-preview" }
-const _hoisted_842 = { class: "cb-table" }
-const _hoisted_843 = { class: "cb-tip" }
-const _hoisted_844 = { class: "foot" }
-const _hoisted_845 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
-const _hoisted_846 = ["disabled"]
-const _hoisted_847 = {
+const _hoisted_842 = ["onClick"]
+const _hoisted_843 = { class: "src-preview" }
+const _hoisted_844 = { class: "cb-table" }
+const _hoisted_845 = { class: "cb-tip" }
+const _hoisted_846 = { class: "foot" }
+const _hoisted_847 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
+const _hoisted_848 = ["disabled"]
+const _hoisted_849 = {
   key: 20,
   class: "cb-modal-back"
 }
-const _hoisted_848 = { class: "body" }
-const _hoisted_849 = { class: "cb-field" }
-const _hoisted_850 = { class: "cb-tip" }
-const _hoisted_851 = {
+const _hoisted_850 = { class: "body" }
+const _hoisted_851 = { class: "cb-field" }
+const _hoisted_852 = { class: "cb-tip" }
+const _hoisted_853 = {
   key: 0,
   class: "cb-tip"
 }
-const _hoisted_852 = { class: "foot" }
-const _hoisted_853 = ["disabled"]
-const _hoisted_854 = {
+const _hoisted_854 = { class: "foot" }
+const _hoisted_855 = ["disabled"]
+const _hoisted_856 = {
   key: 21,
   class: "cb-modal-back"
 }
-const _hoisted_855 = {
+const _hoisted_857 = {
   class: "cb-tip",
   style: {"font-weight":"400"}
 }
-const _hoisted_856 = { class: "body" }
-const _hoisted_857 = { class: "opt" }
-const _hoisted_858 = { class: "cb-field" }
-const _hoisted_859 = ["onUpdate:modelValue"]
-const _hoisted_860 = { value: "" }
-const _hoisted_861 = ["value"]
-const _hoisted_862 = { class: "cb-field" }
-const _hoisted_863 = ["onUpdate:modelValue"]
-const _hoisted_864 = { value: 1 }
-const _hoisted_865 = { value: -1 }
-const _hoisted_866 = { class: "cb-tip" }
-const _hoisted_867 = { class: "foot" }
-const _hoisted_868 = {
+const _hoisted_858 = { class: "body" }
+const _hoisted_859 = { class: "opt" }
+const _hoisted_860 = { class: "cb-field" }
+const _hoisted_861 = ["onUpdate:modelValue"]
+const _hoisted_862 = { value: "" }
+const _hoisted_863 = ["value"]
+const _hoisted_864 = { class: "cb-field" }
+const _hoisted_865 = ["onUpdate:modelValue"]
+const _hoisted_866 = { value: 1 }
+const _hoisted_867 = { value: -1 }
+const _hoisted_868 = { class: "cb-tip" }
+const _hoisted_869 = { class: "foot" }
+const _hoisted_870 = {
   key: 22,
   class: "cb-modal-back"
 }
-const _hoisted_869 = {
+const _hoisted_871 = {
   class: "cb-tip",
   style: {"font-weight":"400"}
 }
-const _hoisted_870 = { class: "body" }
-const _hoisted_871 = { class: "cb-field" }
-const _hoisted_872 = { value: "," }
-const _hoisted_873 = { value: "tab" }
-const _hoisted_874 = { value: ";" }
-const _hoisted_875 = { value: " " }
-const _hoisted_876 = { value: "、" }
-const _hoisted_877 = { value: "other" }
-const _hoisted_878 = {
+const _hoisted_872 = { class: "body" }
+const _hoisted_873 = { class: "cb-field" }
+const _hoisted_874 = { value: "," }
+const _hoisted_875 = { value: "tab" }
+const _hoisted_876 = { value: ";" }
+const _hoisted_877 = { value: " " }
+const _hoisted_878 = { value: "、" }
+const _hoisted_879 = { value: "other" }
+const _hoisted_880 = {
   key: 0,
   class: "cb-field"
 }
-const _hoisted_879 = { class: "opt" }
-const _hoisted_880 = { class: "cb-tip" }
-const _hoisted_881 = { class: "foot" }
-const _hoisted_882 = {
+const _hoisted_881 = { class: "opt" }
+const _hoisted_882 = { class: "cb-tip" }
+const _hoisted_883 = { class: "foot" }
+const _hoisted_884 = {
   key: 23,
   class: "cb-modal-back"
 }
-const _hoisted_883 = { class: "body" }
-const _hoisted_884 = { class: "cb-row" }
-const _hoisted_885 = { class: "cb-field" }
-const _hoisted_886 = ["placeholder"]
+const _hoisted_885 = { class: "body" }
+const _hoisted_886 = { class: "cb-row" }
 const _hoisted_887 = { class: "cb-field" }
-const _hoisted_888 = ["disabled"]
-const _hoisted_889 = { class: "cb-sect" }
-const _hoisted_890 = {
+const _hoisted_888 = ["placeholder"]
+const _hoisted_889 = { class: "cb-field" }
+const _hoisted_890 = ["disabled"]
+const _hoisted_891 = { class: "cb-sect" }
+const _hoisted_892 = {
   key: 0,
   class: "cb-tip"
 }
-const _hoisted_891 = {
+const _hoisted_893 = {
   key: 1,
   class: "cb-people"
 }
-const _hoisted_892 = { class: "who" }
-const _hoisted_893 = { class: "nm" }
-const _hoisted_894 = { class: "id" }
-const _hoisted_895 = ["onClick"]
-const _hoisted_896 = ["onClick", "disabled"]
-const _hoisted_897 = { class: "cb-tip" }
-const _hoisted_898 = {
+const _hoisted_894 = { class: "who" }
+const _hoisted_895 = { class: "nm" }
+const _hoisted_896 = { class: "id" }
+const _hoisted_897 = ["onClick"]
+const _hoisted_898 = ["onClick", "disabled"]
+const _hoisted_899 = { class: "cb-tip" }
+const _hoisted_900 = {
   key: 2,
   class: "cb-tip"
 }
-const _hoisted_899 = { class: "foot" }
-const _hoisted_900 = { class: "body" }
-const _hoisted_901 = { class: "cb-chips" }
-const _hoisted_902 = ["onClick"]
-const _hoisted_903 = { class: "cb-chargrid" }
+const _hoisted_901 = { class: "foot" }
+const _hoisted_902 = { class: "body" }
+const _hoisted_903 = { class: "cb-chips" }
 const _hoisted_904 = ["onClick"]
-const _hoisted_905 = { class: "cb-tip" }
-const _hoisted_906 = { class: "foot" }
-const _hoisted_907 = { class: "body" }
-const _hoisted_908 = ["placeholder"]
-const _hoisted_909 = {
+const _hoisted_905 = { class: "cb-chargrid" }
+const _hoisted_906 = ["onClick"]
+const _hoisted_907 = { class: "cb-tip" }
+const _hoisted_908 = { class: "foot" }
+const _hoisted_909 = { class: "body" }
+const _hoisted_910 = ["placeholder"]
+const _hoisted_911 = {
   key: 0,
   class: "cb-emoji-tabs"
 }
-const _hoisted_910 = ["onClick", "title"]
-const _hoisted_911 = { class: "cb-emoji-cat" }
-const _hoisted_912 = { class: "cb-emoji-grid" }
-const _hoisted_913 = ["onClick", "title"]
-const _hoisted_914 = { class: "cb-tip" }
-const _hoisted_915 = { class: "foot" }
-const _hoisted_916 = { class: "body" }
-const _hoisted_917 = { class: "cb-keys" }
-const _hoisted_918 = { class: "foot" }
-const _hoisted_919 = {
+const _hoisted_912 = ["onClick", "title"]
+const _hoisted_913 = { class: "cb-emoji-cat" }
+const _hoisted_914 = { class: "cb-emoji-grid" }
+const _hoisted_915 = ["onClick", "title"]
+const _hoisted_916 = { class: "cb-tip" }
+const _hoisted_917 = { class: "foot" }
+const _hoisted_918 = { class: "body" }
+const _hoisted_919 = { class: "cb-keys" }
+const _hoisted_920 = { class: "foot" }
+const _hoisted_921 = {
   class: "opt",
   style: {"margin":"0"}
 }
-const _hoisted_920 = ["checked"]
-const _hoisted_921 = { class: "list" }
-const _hoisted_922 = ["checked", "onChange"]
-const _hoisted_923 = { class: "acts" }
-const _hoisted_924 = { class: "body" }
-const _hoisted_925 = { class: "cb-sect" }
-const _hoisted_926 = { class: "opt" }
-const _hoisted_927 = { class: "opt" }
-const _hoisted_928 = ["disabled"]
+const _hoisted_922 = ["checked"]
+const _hoisted_923 = { class: "list" }
+const _hoisted_924 = ["checked", "onChange"]
+const _hoisted_925 = { class: "acts" }
+const _hoisted_926 = { class: "body" }
+const _hoisted_927 = { class: "cb-sect" }
+const _hoisted_928 = { class: "opt" }
 const _hoisted_929 = { class: "opt" }
 const _hoisted_930 = ["disabled"]
 const _hoisted_931 = { class: "opt" }
@@ -10699,118 +10700,120 @@ const _hoisted_937 = { class: "opt" }
 const _hoisted_938 = ["disabled"]
 const _hoisted_939 = { class: "opt" }
 const _hoisted_940 = ["disabled"]
-const _hoisted_941 = { class: "foot" }
-const _hoisted_942 = { class: "hd" }
-const _hoisted_943 = {
+const _hoisted_941 = { class: "opt" }
+const _hoisted_942 = ["disabled"]
+const _hoisted_943 = { class: "foot" }
+const _hoisted_944 = { class: "hd" }
+const _hoisted_945 = {
   key: 1,
   class: "sep"
 }
-const _hoisted_944 = { class: "cb-swatches cat" }
-const _hoisted_945 = ["title", "onClick"]
-const _hoisted_946 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_947 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_948 = { class: "hd" }
+const _hoisted_946 = { class: "cb-swatches cat" }
+const _hoisted_947 = ["title", "onClick"]
+const _hoisted_948 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
 const _hoisted_949 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_950 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "›", -1 /* HOISTED */)
-const _hoisted_951 = { class: "fly" }
-const _hoisted_952 = ["onClick"]
-const _hoisted_953 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_954 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_955 = { class: "hd" }
+const _hoisted_950 = { class: "hd" }
+const _hoisted_951 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_952 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "›", -1 /* HOISTED */)
+const _hoisted_953 = { class: "fly" }
+const _hoisted_954 = ["onClick"]
+const _hoisted_955 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
 const _hoisted_956 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_957 = ["disabled"]
-const _hoisted_958 = ["disabled"]
+const _hoisted_957 = { class: "hd" }
+const _hoisted_958 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
 const _hoisted_959 = ["disabled"]
 const _hoisted_960 = ["disabled"]
-const _hoisted_961 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_961 = ["disabled"]
 const _hoisted_962 = ["disabled"]
-const _hoisted_963 = ["disabled"]
-const _hoisted_964 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_963 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_964 = ["disabled"]
 const _hoisted_965 = ["disabled"]
-const _hoisted_966 = { class: "hd" }
-const _hoisted_967 = { class: "hd" }
-const _hoisted_968 = ["disabled"]
-const _hoisted_969 = ["disabled"]
-const _hoisted_970 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_966 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_967 = ["disabled"]
+const _hoisted_968 = { class: "hd" }
+const _hoisted_969 = { class: "hd" }
+const _hoisted_970 = ["disabled"]
 const _hoisted_971 = ["disabled"]
-const _hoisted_972 = ["disabled"]
+const _hoisted_972 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
 const _hoisted_973 = ["disabled"]
-const _hoisted_974 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_974 = ["disabled"]
 const _hoisted_975 = ["disabled"]
-const _hoisted_976 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Delete", -1 /* HOISTED */)
-const _hoisted_977 = { class: "hd" }
-const _hoisted_978 = ["disabled"]
-const _hoisted_979 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+X", -1 /* HOISTED */)
-const _hoisted_980 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+C", -1 /* HOISTED */)
-const _hoisted_981 = ["disabled"]
-const _hoisted_982 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+V", -1 /* HOISTED */)
-const _hoisted_983 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_984 = ["disabled"]
-const _hoisted_985 = ["disabled"]
+const _hoisted_976 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_977 = ["disabled"]
+const _hoisted_978 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Delete", -1 /* HOISTED */)
+const _hoisted_979 = { class: "hd" }
+const _hoisted_980 = ["disabled"]
+const _hoisted_981 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+X", -1 /* HOISTED */)
+const _hoisted_982 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+C", -1 /* HOISTED */)
+const _hoisted_983 = ["disabled"]
+const _hoisted_984 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+V", -1 /* HOISTED */)
+const _hoisted_985 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
 const _hoisted_986 = ["disabled"]
-const _hoisted_987 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_987 = ["disabled"]
 const _hoisted_988 = ["disabled"]
-const _hoisted_989 = ["disabled"]
+const _hoisted_989 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
 const _hoisted_990 = ["disabled"]
 const _hoisted_991 = ["disabled"]
 const _hoisted_992 = ["disabled"]
 const _hoisted_993 = ["disabled"]
 const _hoisted_994 = ["disabled"]
-const _hoisted_995 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_995 = ["disabled"]
 const _hoisted_996 = ["disabled"]
-const _hoisted_997 = ["disabled"]
+const _hoisted_997 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
 const _hoisted_998 = ["disabled"]
 const _hoisted_999 = ["disabled"]
-const _hoisted_1000 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_1000 = ["disabled"]
 const _hoisted_1001 = ["disabled"]
-const _hoisted_1002 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+1", -1 /* HOISTED */)
+const _hoisted_1002 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
 const _hoisted_1003 = ["disabled"]
-const _hoisted_1004 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+X", -1 /* HOISTED */)
-const _hoisted_1005 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+C", -1 /* HOISTED */)
-const _hoisted_1006 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+V", -1 /* HOISTED */)
-const _hoisted_1007 = { class: "hd" }
-const _hoisted_1008 = ["disabled"]
-const _hoisted_1009 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+X", -1 /* HOISTED */)
-const _hoisted_1010 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+C", -1 /* HOISTED */)
-const _hoisted_1011 = ["disabled"]
-const _hoisted_1012 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+V", -1 /* HOISTED */)
+const _hoisted_1004 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+1", -1 /* HOISTED */)
+const _hoisted_1005 = ["disabled"]
+const _hoisted_1006 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+X", -1 /* HOISTED */)
+const _hoisted_1007 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+C", -1 /* HOISTED */)
+const _hoisted_1008 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+V", -1 /* HOISTED */)
+const _hoisted_1009 = { class: "hd" }
+const _hoisted_1010 = ["disabled"]
+const _hoisted_1011 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+X", -1 /* HOISTED */)
+const _hoisted_1012 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+C", -1 /* HOISTED */)
 const _hoisted_1013 = ["disabled"]
-const _hoisted_1014 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+Shift+V", -1 /* HOISTED */)
-const _hoisted_1015 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_1016 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "›", -1 /* HOISTED */)
-const _hoisted_1017 = { class: "fly" }
-const _hoisted_1018 = ["disabled"]
-const _hoisted_1019 = ["disabled"]
+const _hoisted_1014 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+V", -1 /* HOISTED */)
+const _hoisted_1015 = ["disabled"]
+const _hoisted_1016 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+Shift+V", -1 /* HOISTED */)
+const _hoisted_1017 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_1018 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "›", -1 /* HOISTED */)
+const _hoisted_1019 = { class: "fly" }
 const _hoisted_1020 = ["disabled"]
 const _hoisted_1021 = ["disabled"]
 const _hoisted_1022 = ["disabled"]
-const _hoisted_1023 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "›", -1 /* HOISTED */)
-const _hoisted_1024 = { class: "fly" }
-const _hoisted_1025 = ["disabled"]
-const _hoisted_1026 = ["disabled"]
-const _hoisted_1027 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "›", -1 /* HOISTED */)
-const _hoisted_1028 = { class: "fly" }
-const _hoisted_1029 = ["disabled"]
-const _hoisted_1030 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Delete", -1 /* HOISTED */)
+const _hoisted_1023 = ["disabled"]
+const _hoisted_1024 = ["disabled"]
+const _hoisted_1025 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "›", -1 /* HOISTED */)
+const _hoisted_1026 = { class: "fly" }
+const _hoisted_1027 = ["disabled"]
+const _hoisted_1028 = ["disabled"]
+const _hoisted_1029 = /*#__PURE__*/_createElementVNode("span", { class: "s" }, "›", -1 /* HOISTED */)
+const _hoisted_1030 = { class: "fly" }
 const _hoisted_1031 = ["disabled"]
-const _hoisted_1032 = ["disabled"]
-const _hoisted_1033 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_1034 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+click", -1 /* HOISTED */)
-const _hoisted_1035 = ["disabled"]
-const _hoisted_1036 = ["disabled"]
+const _hoisted_1032 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Delete", -1 /* HOISTED */)
+const _hoisted_1033 = ["disabled"]
+const _hoisted_1034 = ["disabled"]
+const _hoisted_1035 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_1036 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+click", -1 /* HOISTED */)
 const _hoisted_1037 = ["disabled"]
-const _hoisted_1038 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+K", -1 /* HOISTED */)
+const _hoisted_1038 = ["disabled"]
 const _hoisted_1039 = ["disabled"]
-const _hoisted_1040 = ["disabled"]
-const _hoisted_1041 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_1040 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+K", -1 /* HOISTED */)
+const _hoisted_1041 = ["disabled"]
 const _hoisted_1042 = ["disabled"]
-const _hoisted_1043 = ["disabled"]
+const _hoisted_1043 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
 const _hoisted_1044 = ["disabled"]
-const _hoisted_1045 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_1045 = ["disabled"]
 const _hoisted_1046 = ["disabled"]
-const _hoisted_1047 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+1", -1 /* HOISTED */)
-const _hoisted_1048 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
-const _hoisted_1049 = {
+const _hoisted_1047 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_1048 = ["disabled"]
+const _hoisted_1049 = /*#__PURE__*/_createElementVNode("span", { class: "s k" }, "Ctrl+1", -1 /* HOISTED */)
+const _hoisted_1050 = /*#__PURE__*/_createElementVNode("div", { class: "sep" }, null, -1 /* HOISTED */)
+const _hoisted_1051 = {
   key: 32,
   class: "cb-toast"
 }
@@ -11729,7 +11732,9 @@ return function render(_ctx, _cache) {
       _createCommentVNode(" A book that may only be read says so where the eye is, not only in the status bar. "),
       (_ctx.book.id && _ctx.book.readOnly)
         ? (_openBlock(), _createElementBlock("div", _hoisted_152, [
-            _createElementVNode("span", null, "🔒 " + _toDisplayString(_ctx.t('This book is read only: it can be looked at, copied and printed, but not changed here.')), 1 /* TEXT */)
+            (_ctx.book.foreign)
+              ? (_openBlock(), _createElementBlock("span", _hoisted_153, "🔒 " + _toDisplayString(_ctx.t('This file was not made by CalcBase, so it is shown read-only: saving it would keep only its first table and lose the rest of the page.')), 1 /* TEXT */))
+              : (_openBlock(), _createElementBlock("span", _hoisted_154, "🔒 " + _toDisplayString(_ctx.t('This book is read only: it can be looked at, copied and printed, but not changed here.')), 1 /* TEXT */))
           ]))
         : _createCommentVNode("v-if", true),
       (_ctx.book.id)
@@ -11738,9 +11743,9 @@ return function render(_ctx, _cache) {
             class: _normalizeClass(["cb-workarea", { aiopen: _ctx.ai.show && _ctx.ai.open }])
           }, [
             _createCommentVNode(" Down the left, as EditBase's rail: what goes INTO the sheet, what is\n         brought in from elsewhere, the data tools, and what is shown. "),
-            _createElementVNode("div", _hoisted_153, [
-              _createElementVNode("div", _hoisted_154, _toDisplayString(_ctx.t('Insert')), 1 /* TEXT */),
-              _createElementVNode("span", _hoisted_155, [
+            _createElementVNode("div", _hoisted_155, [
+              _createElementVNode("div", _hoisted_156, _toDisplayString(_ctx.t('Insert')), 1 /* TEXT */),
+              _createElementVNode("span", _hoisted_157, [
                 _createElementVNode("button", {
                   class: _normalizeClass(["cb-tb text", { on: _ctx.menu === 'insert' }]),
                   onMousedown: _cache[124] || (_cache[124] = _withModifiers(() => {}, ["prevent"])),
@@ -11750,13 +11755,13 @@ return function render(_ctx, _cache) {
                 }, [
                   _createElementVNode("span", {
                     innerHTML: _ctx.icons.plus
-                  }, null, 8 /* PROPS */, _hoisted_157),
-                  _createElementVNode("span", _hoisted_158, _toDisplayString(_ctx.t('Insert')), 1 /* TEXT */),
+                  }, null, 8 /* PROPS */, _hoisted_159),
+                  _createElementVNode("span", _hoisted_160, _toDisplayString(_ctx.t('Insert')), 1 /* TEXT */),
                   _createElementVNode("span", {
                     class: "caret",
                     innerHTML: _ctx.icons.down
-                  }, null, 8 /* PROPS */, _hoisted_159)
-                ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_156),
+                  }, null, 8 /* PROPS */, _hoisted_161)
+                ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_158),
                 (_ctx.menu === 'insert')
                   ? (_openBlock(), _createElementBlock("div", {
                       key: 0,
@@ -11769,17 +11774,17 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.fx
-                        }, null, 8 /* PROPS */, _hoisted_160),
+                        }, null, 8 /* PROPS */, _hoisted_162),
                         _createTextVNode(_toDisplayString(_ctx.t('Function…')), 1 /* TEXT */)
                       ]),
-                      _hoisted_161,
+                      _hoisted_163,
                       _createElementVNode("button", {
                         class: "cb-menu-item",
                         onClick: _cache[127] || (_cache[127] = $event => {_ctx.menu = ''; _ctx.insertRows(0)})
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.rows
-                        }, null, 8 /* PROPS */, _hoisted_162),
+                        }, null, 8 /* PROPS */, _hoisted_164),
                         _createTextVNode(_toDisplayString(_ctx.t('Insert rows above')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
@@ -11788,7 +11793,7 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.rows
-                        }, null, 8 /* PROPS */, _hoisted_163),
+                        }, null, 8 /* PROPS */, _hoisted_165),
                         _createTextVNode(_toDisplayString(_ctx.t('Insert rows below')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
@@ -11797,7 +11802,7 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.cols
-                        }, null, 8 /* PROPS */, _hoisted_164),
+                        }, null, 8 /* PROPS */, _hoisted_166),
                         _createTextVNode(_toDisplayString(_ctx.t('Insert columns before')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
@@ -11806,7 +11811,7 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.cols
-                        }, null, 8 /* PROPS */, _hoisted_165),
+                        }, null, 8 /* PROPS */, _hoisted_167),
                         _createTextVNode(_toDisplayString(_ctx.t('Insert columns after')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
@@ -11815,7 +11820,7 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.cells
-                        }, null, 8 /* PROPS */, _hoisted_166),
+                        }, null, 8 /* PROPS */, _hoisted_168),
                         _createTextVNode(_toDisplayString(_ctx.t('Insert cells…')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
@@ -11824,17 +11829,17 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.table
-                        }, null, 8 /* PROPS */, _hoisted_167),
+                        }, null, 8 /* PROPS */, _hoisted_169),
                         _createTextVNode(_toDisplayString(_ctx.t('Insert sheet')), 1 /* TEXT */)
                       ]),
-                      _hoisted_168,
+                      _hoisted_170,
                       _createElementVNode("button", {
                         class: "cb-menu-item",
                         onClick: _cache[133] || (_cache[133] = $event => {_ctx.menu = ''; _ctx.openImagePicker()})
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.image
-                        }, null, 8 /* PROPS */, _hoisted_169),
+                        }, null, 8 /* PROPS */, _hoisted_171),
                         _createTextVNode(_toDisplayString(_ctx.t('Picture…')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
@@ -11843,7 +11848,7 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.link
-                        }, null, 8 /* PROPS */, _hoisted_170),
+                        }, null, 8 /* PROPS */, _hoisted_172),
                         _createTextVNode(_toDisplayString(_ctx.t('Hyperlink…')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
@@ -11852,14 +11857,14 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.text
-                        }, null, 8 /* PROPS */, _hoisted_171),
+                        }, null, 8 /* PROPS */, _hoisted_173),
                         _createTextVNode(_toDisplayString(_ctx.t('Special character…')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
                         class: "cb-menu-item",
                         onClick: _cache[136] || (_cache[136] = $event => {_ctx.menu = ''; _ctx.openEmoji()})
                       }, [
-                        _hoisted_172,
+                        _hoisted_174,
                         _createTextVNode(_toDisplayString(_ctx.t('Emoji…')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
@@ -11868,17 +11873,17 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.note
-                        }, null, 8 /* PROPS */, _hoisted_173),
+                        }, null, 8 /* PROPS */, _hoisted_175),
                         _createTextVNode(_toDisplayString(_ctx.t('Comment…')), 1 /* TEXT */)
                       ]),
-                      _hoisted_174,
+                      _hoisted_176,
                       _createElementVNode("button", {
                         class: "cb-menu-item",
                         onClick: _cache[138] || (_cache[138] = $event => {_ctx.menu = ''; _ctx.openNames()})
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.name
-                        }, null, 8 /* PROPS */, _hoisted_175),
+                        }, null, 8 /* PROPS */, _hoisted_177),
                         _createTextVNode(_toDisplayString(_ctx.t('Define a name…')), 1 /* TEXT */)
                       ])
                     ], 32 /* NEED_HYDRATION */))
@@ -11891,7 +11896,7 @@ return function render(_ctx, _cache) {
                 disabled: _ctx.book.readOnly,
                 title: _ctx.t('Insert function…'),
                 innerHTML: _ctx.icons.fx
-              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_176),
+              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_178),
               _createElementVNode("button", {
                 class: "cb-tb",
                 onMousedown: _cache[142] || (_cache[142] = _withModifiers(() => {}, ["prevent"])),
@@ -11899,7 +11904,7 @@ return function render(_ctx, _cache) {
                 disabled: _ctx.book.readOnly,
                 title: _ctx.t('Picture…'),
                 innerHTML: _ctx.icons.image
-              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_177),
+              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_179),
               _createElementVNode("button", {
                 class: "cb-tb",
                 onMousedown: _cache[144] || (_cache[144] = _withModifiers(() => {}, ["prevent"])),
@@ -11907,9 +11912,9 @@ return function render(_ctx, _cache) {
                 disabled: _ctx.book.readOnly,
                 title: _ctx.t('Comment…'),
                 innerHTML: _ctx.icons.note
-              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_178),
-              _createElementVNode("div", _hoisted_179, _toDisplayString(_ctx.t('Bring in')), 1 /* TEXT */),
-              _createElementVNode("span", _hoisted_180, [
+              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_180),
+              _createElementVNode("div", _hoisted_181, _toDisplayString(_ctx.t('Bring in')), 1 /* TEXT */),
+              _createElementVNode("span", _hoisted_182, [
                 _createElementVNode("button", {
                   class: _normalizeClass(["cb-tb text", { on: _ctx.menu === 'bring' }]),
                   onMousedown: _cache[146] || (_cache[146] = _withModifiers(() => {}, ["prevent"])),
@@ -11919,13 +11924,13 @@ return function render(_ctx, _cache) {
                 }, [
                   _createElementVNode("span", {
                     innerHTML: _ctx.icons.bring
-                  }, null, 8 /* PROPS */, _hoisted_182),
-                  _createElementVNode("span", _hoisted_183, _toDisplayString(_ctx.t('Bring in')), 1 /* TEXT */),
+                  }, null, 8 /* PROPS */, _hoisted_184),
+                  _createElementVNode("span", _hoisted_185, _toDisplayString(_ctx.t('Bring in')), 1 /* TEXT */),
                   _createElementVNode("span", {
                     class: "caret",
                     innerHTML: _ctx.icons.down
-                  }, null, 8 /* PROPS */, _hoisted_184)
-                ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_181),
+                  }, null, 8 /* PROPS */, _hoisted_186)
+                ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_183),
                 (_ctx.menu === 'bring')
                   ? (_openBlock(), _createElementBlock("div", {
                       key: 0,
@@ -11938,21 +11943,21 @@ return function render(_ctx, _cache) {
                           class: "cb-menu-item",
                           onClick: $event => (_ctx.openSource(key))
                         }, [
-                          _createElementVNode("span", _hoisted_186, _toDisplayString(_ctx.sourceMark(key)), 1 /* TEXT */),
+                          _createElementVNode("span", _hoisted_188, _toDisplayString(_ctx.sourceMark(key)), 1 /* TEXT */),
                           _createTextVNode(_toDisplayString(_ctx.sourceLabel(key)), 1 /* TEXT */)
-                        ], 8 /* PROPS */, _hoisted_185))
+                        ], 8 /* PROPS */, _hoisted_187))
                       }), 128 /* KEYED_FRAGMENT */)),
                       (!_ctx.anySource)
-                        ? (_openBlock(), _createElementBlock("div", _hoisted_187, _toDisplayString(_ctx.t('No other app of ours is switched on for you.')), 1 /* TEXT */))
+                        ? (_openBlock(), _createElementBlock("div", _hoisted_189, _toDisplayString(_ctx.t('No other app of ours is switched on for you.')), 1 /* TEXT */))
                         : _createCommentVNode("v-if", true),
-                      _hoisted_188,
+                      _hoisted_190,
                       _createElementVNode("button", {
                         class: "cb-menu-item",
                         onClick: _cache[148] || (_cache[148] = $event => {_ctx.menu = ''; _ctx.webOpen = true})
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.link
-                        }, null, 8 /* PROPS */, _hoisted_189),
+                        }, null, 8 /* PROPS */, _hoisted_191),
                         _createTextVNode(_toDisplayString(_ctx.t('The tables of a web page…')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
@@ -11961,7 +11966,7 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.import
-                        }, null, 8 /* PROPS */, _hoisted_190),
+                        }, null, 8 /* PROPS */, _hoisted_192),
                         _createTextVNode(_toDisplayString(_ctx.t('A CSV, ODS, XLSX or Markdown file…')), 1 /* TEXT */)
                       ])
                     ], 32 /* NEED_HYDRATION */))
@@ -11974,9 +11979,9 @@ return function render(_ctx, _cache) {
                 disabled: _ctx.book.readOnly,
                 title: _ctx.t('A CSV, ODS, XLSX or Markdown file…'),
                 innerHTML: _ctx.icons.import
-              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_191),
-              _createElementVNode("div", _hoisted_192, _toDisplayString(_ctx.t('Data')), 1 /* TEXT */),
-              _createElementVNode("span", _hoisted_193, [
+              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_193),
+              _createElementVNode("div", _hoisted_194, _toDisplayString(_ctx.t('Data')), 1 /* TEXT */),
+              _createElementVNode("span", _hoisted_195, [
                 _createElementVNode("button", {
                   class: _normalizeClass(["cb-tb text", { on: _ctx.menu === 'data' }]),
                   onMousedown: _cache[153] || (_cache[153] = _withModifiers(() => {}, ["prevent"])),
@@ -11986,13 +11991,13 @@ return function render(_ctx, _cache) {
                 }, [
                   _createElementVNode("span", {
                     innerHTML: _ctx.icons.data
-                  }, null, 8 /* PROPS */, _hoisted_195),
-                  _createElementVNode("span", _hoisted_196, _toDisplayString(_ctx.t('Data')), 1 /* TEXT */),
+                  }, null, 8 /* PROPS */, _hoisted_197),
+                  _createElementVNode("span", _hoisted_198, _toDisplayString(_ctx.t('Data')), 1 /* TEXT */),
                   _createElementVNode("span", {
                     class: "caret",
                     innerHTML: _ctx.icons.down
-                  }, null, 8 /* PROPS */, _hoisted_197)
-                ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_194),
+                  }, null, 8 /* PROPS */, _hoisted_199)
+                ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_196),
                 (_ctx.menu === 'data')
                   ? (_openBlock(), _createElementBlock("div", {
                       key: 0,
@@ -12005,7 +12010,7 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.sortAZ
-                        }, null, 8 /* PROPS */, _hoisted_198),
+                        }, null, 8 /* PROPS */, _hoisted_200),
                         _createTextVNode(_toDisplayString(_ctx.t('Sort…')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
@@ -12014,7 +12019,7 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.sortAZ
-                        }, null, 8 /* PROPS */, _hoisted_199),
+                        }, null, 8 /* PROPS */, _hoisted_201),
                         _createTextVNode(_toDisplayString(_ctx.t('Sort ascending')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
@@ -12023,17 +12028,17 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.sortZA
-                        }, null, 8 /* PROPS */, _hoisted_200),
+                        }, null, 8 /* PROPS */, _hoisted_202),
                         _createTextVNode(_toDisplayString(_ctx.t('Sort descending')), 1 /* TEXT */)
                       ]),
-                      _hoisted_201,
+                      _hoisted_203,
                       _createElementVNode("button", {
                         class: _normalizeClass(["cb-menu-item", { on: _ctx.hasFilter }]),
                         onClick: _cache[158] || (_cache[158] = $event => {_ctx.menu = ''; _ctx.toggleFilter()})
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.filter
-                        }, null, 8 /* PROPS */, _hoisted_202),
+                        }, null, 8 /* PROPS */, _hoisted_204),
                         _createTextVNode(_toDisplayString(_ctx.t('AutoFilter')), 1 /* TEXT */)
                       ], 2 /* CLASS */),
                       _createElementVNode("button", {
@@ -12042,7 +12047,7 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.dedupe
-                        }, null, 8 /* PROPS */, _hoisted_203),
+                        }, null, 8 /* PROPS */, _hoisted_205),
                         _createTextVNode(_toDisplayString(_ctx.t('Remove duplicates')), 1 /* TEXT */)
                       ]),
                       _createElementVNode("button", {
@@ -12051,7 +12056,7 @@ return function render(_ctx, _cache) {
                       }, [
                         _createElementVNode("span", {
                           innerHTML: _ctx.icons.split
-                        }, null, 8 /* PROPS */, _hoisted_204),
+                        }, null, 8 /* PROPS */, _hoisted_206),
                         _createTextVNode(_toDisplayString(_ctx.t('Text to columns…')), 1 /* TEXT */)
                       ])
                     ], 32 /* NEED_HYDRATION */))
@@ -12064,7 +12069,7 @@ return function render(_ctx, _cache) {
                 disabled: _ctx.book.readOnly,
                 title: _ctx.t('Sort ascending'),
                 innerHTML: _ctx.icons.sortAZ
-              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_205),
+              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_207),
               _createElementVNode("button", {
                 class: "cb-tb",
                 onMousedown: _cache[164] || (_cache[164] = _withModifiers(() => {}, ["prevent"])),
@@ -12072,7 +12077,7 @@ return function render(_ctx, _cache) {
                 disabled: _ctx.book.readOnly,
                 title: _ctx.t('Sort descending'),
                 innerHTML: _ctx.icons.sortZA
-              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_206),
+              }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_208),
               _createElementVNode("button", {
                 class: _normalizeClass(["cb-tb", { on: _ctx.hasFilter }]),
                 onMousedown: _cache[166] || (_cache[166] = _withModifiers(() => {}, ["prevent"])),
@@ -12080,8 +12085,8 @@ return function render(_ctx, _cache) {
                 disabled: _ctx.book.readOnly,
                 title: _ctx.t('AutoFilter'),
                 innerHTML: _ctx.icons.filter
-              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_207),
-              _createElementVNode("div", _hoisted_208, _toDisplayString(_ctx.t('View')), 1 /* TEXT */),
+              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_209),
+              _createElementVNode("div", _hoisted_210, _toDisplayString(_ctx.t('View')), 1 /* TEXT */),
               _createElementVNode("button", {
                 class: _normalizeClass(["cb-tb", { on: _ctx.gridOn }]),
                 onMousedown: _cache[168] || (_cache[168] = _withModifiers(() => {}, ["prevent"])),
@@ -12089,21 +12094,21 @@ return function render(_ctx, _cache) {
                 disabled: _ctx.book.readOnly,
                 title: _ctx.gridOn ? _ctx.t('Hide gridlines') : _ctx.t('Show gridlines'),
                 innerHTML: _ctx.icons.table
-              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_209),
+              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_211),
               _createElementVNode("button", {
                 class: _normalizeClass(["cb-tb", { on: _ctx.view.headings }]),
                 onMousedown: _cache[170] || (_cache[170] = _withModifiers(() => {}, ["prevent"])),
                 onClick: _cache[171] || (_cache[171] = $event => (_ctx.toggleView('headings'))),
                 title: _ctx.view.headings ? _ctx.t('Hide the row numbers and column letters') : _ctx.t('Show the row numbers and column letters'),
                 innerHTML: _ctx.icons.headings
-              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_210),
+              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_212),
               _createElementVNode("button", {
                 class: _normalizeClass(["cb-tb", { on: _ctx.view.fbar }]),
                 onMousedown: _cache[172] || (_cache[172] = _withModifiers(() => {}, ["prevent"])),
                 onClick: _cache[173] || (_cache[173] = $event => (_ctx.toggleView('fbar'))),
                 title: _ctx.view.fbar ? _ctx.t('Hide the formula bar') : _ctx.t('Show the formula bar'),
                 innerHTML: _ctx.icons.fbar
-              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_211),
+              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_213),
               _createElementVNode("button", {
                 class: _normalizeClass(["cb-tb", { on: _ctx.hasFreeze }]),
                 onMousedown: _cache[174] || (_cache[174] = _withModifiers(() => {}, ["prevent"])),
@@ -12111,28 +12116,28 @@ return function render(_ctx, _cache) {
                 disabled: _ctx.book.readOnly,
                 title: _ctx.hasFreeze ? _ctx.t('Unfreeze rows and columns') : _ctx.t('Freeze rows and columns at the cursor'),
                 innerHTML: _ctx.icons.freeze
-              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_212),
+              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_214),
               _createElementVNode("button", {
                 class: _normalizeClass(["cb-tb", { on: _ctx.view.formulas }]),
                 onMousedown: _cache[176] || (_cache[176] = _withModifiers(() => {}, ["prevent"])),
                 onClick: _cache[177] || (_cache[177] = $event => (_ctx.toggleView('formulas'))),
                 title: _ctx.view.formulas ? _ctx.t('Show the values again') : _ctx.t('Show the formulas') + ' (Ctrl+' + _ctx.backtick + ')',
                 innerHTML: _ctx.icons.formulas
-              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_213),
+              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_215),
               _createElementVNode("button", {
                 class: _normalizeClass(["cb-tb", { on: _ctx.view.zeros }]),
                 onMousedown: _cache[178] || (_cache[178] = _withModifiers(() => {}, ["prevent"])),
                 onClick: _cache[179] || (_cache[179] = $event => (_ctx.toggleView('zeros'))),
                 title: _ctx.view.zeros ? _ctx.t('Hide zero values') : _ctx.t('Show zero values'),
                 innerHTML: _ctx.icons.zero
-              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_214),
+              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_216),
               _createElementVNode("button", {
                 class: _normalizeClass(["cb-tb", { on: _ctx.view.breaks }]),
                 onMousedown: _cache[180] || (_cache[180] = _withModifiers(() => {}, ["prevent"])),
                 onClick: _cache[181] || (_cache[181] = $event => (_ctx.toggleView('breaks'))),
                 title: _ctx.view.breaks ? _ctx.t('Hide the page breaks') : _ctx.t('Show the page breaks'),
                 innerHTML: _ctx.icons.breaks
-              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_215),
+              }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_217),
               (!_ctx.narrow)
                 ? (_openBlock(), _createElementBlock("button", {
                     key: 0,
@@ -12141,13 +12146,13 @@ return function render(_ctx, _cache) {
                     onClick: _cache[183] || (_cache[183] = $event => (_ctx.toggleSheetBar())),
                     title: _ctx.t('Sheet bar'),
                     innerHTML: _ctx.icons.pages
-                  }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_216))
+                  }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_218))
                 : _createCommentVNode("v-if", true)
             ], 512 /* NEED_PATCH */),
-            _createElementVNode("div", _hoisted_217, [
+            _createElementVNode("div", _hoisted_219, [
               _createCommentVNode(" the formula bar "),
               (_ctx.view.fbar)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_218, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_220, [
                     _createElementVNode("input", {
                       class: "namebox",
                       value: _ctx.nameBoxText,
@@ -12159,13 +12164,13 @@ return function render(_ctx, _cache) {
                       onFocus: _cache[186] || (_cache[186] = $event => ($event.target.select())),
                       title: _ctx.t('Name box: the cell or range, or type an address or a name to go there'),
                       spellcheck: "false"
-                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_219),
-                    _createElementVNode("datalist", _hoisted_220, [
+                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_221),
+                    _createElementVNode("datalist", _hoisted_222, [
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.nameList, (n) => {
                         return (_openBlock(), _createElementBlock("option", {
                           key: n.name,
                           value: n.name
-                        }, _toDisplayString(n.ref), 9 /* TEXT, PROPS */, _hoisted_221))
+                        }, _toDisplayString(n.ref), 9 /* TEXT, PROPS */, _hoisted_223))
                       }), 128 /* KEYED_FRAGMENT */))
                     ]),
                     _createElementVNode("button", {
@@ -12174,14 +12179,14 @@ return function render(_ctx, _cache) {
                       onClick: _cache[188] || (_cache[188] = (...args) => (_ctx.openFx && _ctx.openFx(...args))),
                       title: _ctx.t('Insert function…'),
                       disabled: _ctx.book.readOnly
-                    }, "fx", 40 /* PROPS, NEED_HYDRATION */, _hoisted_222),
+                    }, "fx", 40 /* PROPS, NEED_HYDRATION */, _hoisted_224),
                     _createElementVNode("button", {
                       class: "cb-tb sum",
                       onMousedown: _cache[189] || (_cache[189] = _withModifiers(() => {}, ["prevent"])),
                       onClick: _cache[190] || (_cache[190] = (...args) => (_ctx.autoSum && _ctx.autoSum(...args))),
                       title: _ctx.t('Sum') + ' (Alt+=)',
                       disabled: _ctx.book.readOnly
-                    }, "Σ", 40 /* PROPS, NEED_HYDRATION */, _hoisted_223),
+                    }, "Σ", 40 /* PROPS, NEED_HYDRATION */, _hoisted_225),
                     (_ctx.edit.on)
                       ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
                           _createElementVNode("button", {
@@ -12189,13 +12194,13 @@ return function render(_ctx, _cache) {
                             onMousedown: _cache[191] || (_cache[191] = _withModifiers(() => {}, ["prevent"])),
                             onClick: _cache[192] || (_cache[192] = (...args) => (_ctx.cancelEdit && _ctx.cancelEdit(...args))),
                             title: _ctx.t('Cancel')
-                          }, "✕", 40 /* PROPS, NEED_HYDRATION */, _hoisted_224),
+                          }, "✕", 40 /* PROPS, NEED_HYDRATION */, _hoisted_226),
                           _createElementVNode("button", {
                             class: "cb-tb ok",
                             onMousedown: _cache[193] || (_cache[193] = _withModifiers(() => {}, ["prevent"])),
                             onClick: _cache[194] || (_cache[194] = $event => (_ctx.commitEdit())),
                             title: _ctx.t('Accept')
-                          }, "✓", 40 /* PROPS, NEED_HYDRATION */, _hoisted_225)
+                          }, "✓", 40 /* PROPS, NEED_HYDRATION */, _hoisted_227)
                         ], 64 /* STABLE_FRAGMENT */))
                       : _createCommentVNode("v-if", true),
                     _createElementVNode("textarea", {
@@ -12213,16 +12218,16 @@ return function render(_ctx, _cache) {
                       onClick: _cache[199] || (_cache[199] = $event => (_ctx.caretMoved($event.target))),
                       onKeyup: _cache[200] || (_cache[200] = $event => (_ctx.caretMoved($event.target))),
                       placeholder: _ctx.t('Type here, or in the cell')
-                    }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_226)
+                    }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_228)
                   ]))
                 : _createCommentVNode("v-if", true),
               _createCommentVNode(" find and replace "),
               (_ctx.find.open)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_227, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_229, [
                     _createElementVNode("span", {
                       class: "ic",
                       innerHTML: _ctx.icons.search
-                    }, null, 8 /* PROPS */, _hoisted_228),
+                    }, null, 8 /* PROPS */, _hoisted_230),
                     _withDirectives(_createElementVNode("input", {
                       ref: "findInput",
                       type: "text",
@@ -12233,23 +12238,23 @@ return function render(_ctx, _cache) {
                         _cache[203] || (_cache[203] = _withKeys(_withModifiers($event => (_ctx.findNext($event.shiftKey ? -1 : 1)), ["prevent"]), ["enter"])),
                         _cache[204] || (_cache[204] = _withKeys(_withModifiers($event => (_ctx.toggleFind(false)), ["prevent"]), ["esc"]))
                       ]
-                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_229), [
+                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_231), [
                       [_vModelText, _ctx.find.query]
                     ]),
-                    _createElementVNode("span", _hoisted_230, _toDisplayString(_ctx.find.hits.length ? (_ctx.find.index + 1) + ' / ' + _ctx.find.hits.length : _ctx.t('none')), 1 /* TEXT */),
+                    _createElementVNode("span", _hoisted_232, _toDisplayString(_ctx.find.hits.length ? (_ctx.find.index + 1) + ' / ' + _ctx.find.hits.length : _ctx.t('none')), 1 /* TEXT */),
                     _createElementVNode("button", {
                       class: "cb-tb",
                       onMousedown: _cache[205] || (_cache[205] = _withModifiers(() => {}, ["prevent"])),
                       onClick: _cache[206] || (_cache[206] = $event => (_ctx.findNext(-1))),
                       title: _ctx.t('Previous')
-                    }, "↑", 40 /* PROPS, NEED_HYDRATION */, _hoisted_231),
+                    }, "↑", 40 /* PROPS, NEED_HYDRATION */, _hoisted_233),
                     _createElementVNode("button", {
                       class: "cb-tb",
                       onMousedown: _cache[207] || (_cache[207] = _withModifiers(() => {}, ["prevent"])),
                       onClick: _cache[208] || (_cache[208] = $event => (_ctx.findNext(1))),
                       title: _ctx.t('Next')
-                    }, "↓", 40 /* PROPS, NEED_HYDRATION */, _hoisted_232),
-                    _createElementVNode("label", _hoisted_233, [
+                    }, "↓", 40 /* PROPS, NEED_HYDRATION */, _hoisted_234),
+                    _createElementVNode("label", _hoisted_235, [
                       _withDirectives(_createElementVNode("input", {
                         type: "checkbox",
                         "onUpdate:modelValue": _cache[209] || (_cache[209] = $event => ((_ctx.find.caseSensitive) = $event)),
@@ -12259,7 +12264,7 @@ return function render(_ctx, _cache) {
                       ]),
                       _createTextVNode(" " + _toDisplayString(_ctx.t('Match case')), 1 /* TEXT */)
                     ]),
-                    _createElementVNode("label", _hoisted_234, [
+                    _createElementVNode("label", _hoisted_236, [
                       _withDirectives(_createElementVNode("input", {
                         type: "checkbox",
                         "onUpdate:modelValue": _cache[211] || (_cache[211] = $event => ((_ctx.find.formulas) = $event)),
@@ -12269,14 +12274,14 @@ return function render(_ctx, _cache) {
                       ]),
                       _createTextVNode(" " + _toDisplayString(_ctx.t('In formulas')), 1 /* TEXT */)
                     ]),
-                    _hoisted_235,
+                    _hoisted_237,
                     _withDirectives(_createElementVNode("input", {
                       type: "text",
                       "onUpdate:modelValue": _cache[213] || (_cache[213] = $event => ((_ctx.find.replace) = $event)),
                       placeholder: _ctx.t('Replace with'),
                       onKeydown: _cache[214] || (_cache[214] = _withKeys(_withModifiers((...args) => (_ctx.replaceOne && _ctx.replaceOne(...args)), ["prevent"]), ["enter"])),
                       disabled: _ctx.book.readOnly
-                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_236), [
+                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_238), [
                       [_vModelText, _ctx.find.replace]
                     ]),
                     _createElementVNode("button", {
@@ -12284,13 +12289,13 @@ return function render(_ctx, _cache) {
                       onMousedown: _cache[215] || (_cache[215] = _withModifiers(() => {}, ["prevent"])),
                       onClick: _cache[216] || (_cache[216] = (...args) => (_ctx.replaceOne && _ctx.replaceOne(...args))),
                       disabled: !_ctx.find.hits.length || _ctx.book.readOnly
-                    }, _toDisplayString(_ctx.t('Replace')), 41 /* TEXT, PROPS, NEED_HYDRATION */, _hoisted_237),
+                    }, _toDisplayString(_ctx.t('Replace')), 41 /* TEXT, PROPS, NEED_HYDRATION */, _hoisted_239),
                     _createElementVNode("button", {
                       class: "cb-btn",
                       onMousedown: _cache[217] || (_cache[217] = _withModifiers(() => {}, ["prevent"])),
                       onClick: _cache[218] || (_cache[218] = (...args) => (_ctx.replaceAll && _ctx.replaceAll(...args))),
                       disabled: !_ctx.find.hits.length || _ctx.book.readOnly
-                    }, _toDisplayString(_ctx.t('Replace all')), 41 /* TEXT, PROPS, NEED_HYDRATION */, _hoisted_238),
+                    }, _toDisplayString(_ctx.t('Replace all')), 41 /* TEXT, PROPS, NEED_HYDRATION */, _hoisted_240),
                     _createElementVNode("button", {
                       class: "cb-tb",
                       onClick: _cache[219] || (_cache[219] = $event => (_ctx.toggleFind(false))),
@@ -12298,8 +12303,8 @@ return function render(_ctx, _cache) {
                     }, [
                       _createElementVNode("span", {
                         innerHTML: _ctx.icons.close
-                      }, null, 8 /* PROPS */, _hoisted_240)
-                    ], 8 /* PROPS */, _hoisted_239)
+                      }, null, 8 /* PROPS */, _hoisted_242)
+                    ], 8 /* PROPS */, _hoisted_241)
                   ]))
                 : _createCommentVNode("v-if", true),
               _createCommentVNode(" the grid: drawn by hand into .cb-layers (see paint()) "),
@@ -12321,9 +12326,9 @@ return function render(_ctx, _cache) {
                   ref: "scroller",
                   onScrollPassive: _cache[230] || (_cache[230] = (...args) => (_ctx.onScroll && _ctx.onScroll(...args)))
                 }, [
-                  _createElementVNode("div", _hoisted_241, [
-                    _createElementVNode("div", _hoisted_242, null, 512 /* NEED_PATCH */),
-                    _createElementVNode("div", _hoisted_243, null, 512 /* NEED_PATCH */),
+                  _createElementVNode("div", _hoisted_243, [
+                    _createElementVNode("div", _hoisted_244, null, 512 /* NEED_PATCH */),
+                    _createElementVNode("div", _hoisted_245, null, 512 /* NEED_PATCH */),
                     _createElementVNode("textarea", {
                       ref: "editor",
                       class: _normalizeClass(["cb-editor", { wrap: _ctx.edit.wrap, idle: !_ctx.edit.on }]),
@@ -12342,9 +12347,9 @@ return function render(_ctx, _cache) {
                       onCut: _cache[227] || (_cache[227] = $event => (_ctx.onCut($event))),
                       onCompositionstart: _cache[228] || (_cache[228] = $event => (_ctx.composing = true)),
                       onCompositionend: _cache[229] || (_cache[229] = $event => {_ctx.composing = false; _ctx.editorInput($event)})
-                    }, null, 46 /* CLASS, STYLE, PROPS, NEED_HYDRATION */, _hoisted_244)
+                    }, null, 46 /* CLASS, STYLE, PROPS, NEED_HYDRATION */, _hoisted_246)
                   ], 512 /* NEED_PATCH */),
-                  _createElementVNode("div", _hoisted_245, null, 512 /* NEED_PATCH */)
+                  _createElementVNode("div", _hoisted_247, null, 512 /* NEED_PATCH */)
                 ], 544 /* NEED_HYDRATION, NEED_PATCH */),
                 (_ctx.edit.on && (_ctx.edit.hints.length || _ctx.edit.sig))
                   ? (_openBlock(), _createElementBlock("div", {
@@ -12361,15 +12366,15 @@ return function render(_ctx, _cache) {
                               onClick: $event => (_ctx.takeHint(h))
                             }, [
                               _createElementVNode("b", null, _toDisplayString(h.name) + "(" + _toDisplayString(h.args) + ")", 1 /* TEXT */),
-                              _createElementVNode("span", _hoisted_247, _toDisplayString(_ctx.t(h.description)), 1 /* TEXT */)
-                            ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_246))
+                              _createElementVNode("span", _hoisted_249, _toDisplayString(_ctx.t(h.description)), 1 /* TEXT */)
+                            ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_248))
                           }), 128 /* KEYED_FRAGMENT */))
                         : (_ctx.edit.sig)
                           ? (_openBlock(), _createElementBlock("div", {
                               key: 1,
                               class: "sig",
                               innerHTML: _ctx.sigHtml
-                            }, null, 8 /* PROPS */, _hoisted_248))
+                            }, null, 8 /* PROPS */, _hoisted_250))
                           : _createCommentVNode("v-if", true)
                     ], 4 /* STYLE */))
                   : _createCommentVNode("v-if", true),
@@ -12384,7 +12389,7 @@ return function render(_ctx, _cache) {
               ], 34 /* CLASS, NEED_HYDRATION */),
               _createCommentVNode(" sheet tabs "),
               (_ctx.settings.sheetTabs || _ctx.narrow)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_249, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_251, [
                     _createElementVNode("button", {
                       class: "cb-tb add",
                       onClick: _cache[240] || (_cache[240] = $event => (_ctx.addSheet())),
@@ -12393,8 +12398,8 @@ return function render(_ctx, _cache) {
                     }, [
                       _createElementVNode("span", {
                         innerHTML: _ctx.icons.plus
-                      }, null, 8 /* PROPS */, _hoisted_251)
-                    ], 8 /* PROPS */, _hoisted_250),
+                      }, null, 8 /* PROPS */, _hoisted_253)
+                    ], 8 /* PROPS */, _hoisted_252),
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.sheetNames, (name, i) => {
                       return (_openBlock(), _createElementBlock(_Fragment, {
                         key: i + ':' + name
@@ -12421,7 +12426,7 @@ return function render(_ctx, _cache) {
                               onClick: $event => (_ctx.switchSheet(i)),
                               onDblclick: $event => (_ctx.startRenameSheet(i)),
                               onContextmenu: _withModifiers($event => (_ctx.sheetCtx($event, i)), ["prevent","stop"])
-                            }, _toDisplayString(name), 43 /* TEXT, CLASS, PROPS, NEED_HYDRATION */, _hoisted_252))
+                            }, _toDisplayString(name), 43 /* TEXT, CLASS, PROPS, NEED_HYDRATION */, _hoisted_254))
                       ], 64 /* STABLE_FRAGMENT */))
                     }), 128 /* KEYED_FRAGMENT */))
                   ]))
@@ -12429,28 +12434,28 @@ return function render(_ctx, _cache) {
             ]),
             _createCommentVNode(" The handles for the bars on the right, at the height of the eye (as\n         EditBase's): pointing left pulls a bar out, pointing right pushes it away. "),
             ((_ctx.ai.show && !_ctx.ai.open) || !_ctx.narrow)
-              ? (_openBlock(), _createElementBlock("div", _hoisted_253, [
+              ? (_openBlock(), _createElementBlock("div", _hoisted_255, [
                   (_ctx.ai.show && !_ctx.ai.open)
-                    ? (_openBlock(), _createElementBlock("div", _hoisted_254, [
+                    ? (_openBlock(), _createElementBlock("div", _hoisted_256, [
                         _createElementVNode("button", {
                           type: "button",
                           class: "hnd",
                           title: _ctx.t('Show') + ' — ' + _ctx.t('AI assistant'),
                           "aria-label": _ctx.t('Show') + ' — ' + _ctx.t('AI assistant'),
                           onClick: _cache[245] || (_cache[245] = (...args) => (_ctx.aiToggle && _ctx.aiToggle(...args)))
-                        }, _toDisplayString(_ctx.narrow ? '▲' : '◀'), 9 /* TEXT, PROPS */, _hoisted_255),
-                        _createElementVNode("span", _hoisted_256, _toDisplayString(_ctx.t('AI assistant')), 1 /* TEXT */)
+                        }, _toDisplayString(_ctx.narrow ? '▲' : '◀'), 9 /* TEXT, PROPS */, _hoisted_257),
+                        _createElementVNode("span", _hoisted_258, _toDisplayString(_ctx.t('AI assistant')), 1 /* TEXT */)
                       ]))
                     : _createCommentVNode("v-if", true),
                   (!_ctx.narrow)
-                    ? (_openBlock(), _createElementBlock("div", _hoisted_257, [
-                        _createElementVNode("span", _hoisted_258, _toDisplayString(_ctx.t('Sheet bar')), 1 /* TEXT */),
+                    ? (_openBlock(), _createElementBlock("div", _hoisted_259, [
+                        _createElementVNode("span", _hoisted_260, _toDisplayString(_ctx.t('Sheet bar')), 1 /* TEXT */),
                         _createElementVNode("button", {
                           type: "button",
                           class: "hnd",
                           onClick: _cache[246] || (_cache[246] = $event => (_ctx.toggleSheetBar())),
                           title: (_ctx.sheetBar.open ? _ctx.t('Hide') : _ctx.t('Show')) + ' — ' + _ctx.t('Sheet bar')
-                        }, _toDisplayString(_ctx.sheetBar.open ? '▶' : '◀'), 9 /* TEXT, PROPS */, _hoisted_259)
+                        }, _toDisplayString(_ctx.sheetBar.open ? '▶' : '◀'), 9 /* TEXT, PROPS */, _hoisted_261)
                       ]))
                     : _createCommentVNode("v-if", true)
                 ]))
@@ -12472,7 +12477,7 @@ return function render(_ctx, _cache) {
                   onPointerdown: _cache[247] || (_cache[247] = _withModifiers($event => (_ctx.sheetSplitDown($event)), ["prevent"])),
                   onDblclick: _cache[248] || (_cache[248] = _withModifiers((...args) => (_ctx.sheetSplitReset && _ctx.sheetSplitReset(...args)), ["prevent"])),
                   onKeydown: _cache[249] || (_cache[249] = $event => (_ctx.sheetSplitKey($event)))
-                }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_260))
+                }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_262))
               : _createCommentVNode("v-if", true),
             (_ctx.sheetBar.open && !_ctx.narrow)
               ? (_openBlock(), _createElementBlock("aside", {
@@ -12480,9 +12485,9 @@ return function render(_ctx, _cache) {
                   class: "cb-sheetbar",
                   style: _normalizeStyle({ width: _ctx.sheetBarWidth(), flex: '0 0 ' + _ctx.sheetBarWidth() })
                 }, [
-                  _createElementVNode("div", _hoisted_261, [
+                  _createElementVNode("div", _hoisted_263, [
                     _createElementVNode("span", null, _toDisplayString(_ctx.t('Sheets')), 1 /* TEXT */),
-                    _hoisted_262,
+                    _hoisted_264,
                     _createElementVNode("button", {
                       class: "cb-tb",
                       onClick: _cache[250] || (_cache[250] = $event => (_ctx.addSheet())),
@@ -12491,8 +12496,8 @@ return function render(_ctx, _cache) {
                     }, [
                       _createElementVNode("span", {
                         innerHTML: _ctx.icons.plus
-                      }, null, 8 /* PROPS */, _hoisted_264)
-                    ], 8 /* PROPS */, _hoisted_263),
+                      }, null, 8 /* PROPS */, _hoisted_266)
+                    ], 8 /* PROPS */, _hoisted_265),
                     _createElementVNode("button", {
                       class: "cb-tb",
                       onClick: _cache[251] || (_cache[251] = $event => (_ctx.toggleSheetBar(false))),
@@ -12500,8 +12505,8 @@ return function render(_ctx, _cache) {
                     }, [
                       _createElementVNode("span", {
                         innerHTML: _ctx.icons.close
-                      }, null, 8 /* PROPS */, _hoisted_266)
-                    ], 8 /* PROPS */, _hoisted_265)
+                      }, null, 8 /* PROPS */, _hoisted_268)
+                    ], 8 /* PROPS */, _hoisted_267)
                   ]),
                   _createElementVNode("div", {
                     class: "pages",
@@ -12521,16 +12526,16 @@ return function render(_ctx, _cache) {
                         onContextmenu: _withModifiers($event => (_ctx.sheetCtx($event, i)), ["prevent","stop"]),
                         title: name
                       }, [
-                        _createElementVNode("span", _hoisted_268, [
+                        _createElementVNode("span", _hoisted_270, [
                           _createElementVNode("canvas", {
                             class: "thumb",
                             "data-sheet": i,
                             width: "240",
                             height: "168"
-                          }, null, 8 /* PROPS */, _hoisted_269)
+                          }, null, 8 /* PROPS */, _hoisted_271)
                         ]),
-                        _createElementVNode("span", _hoisted_270, _toDisplayString(name), 1 /* TEXT */)
-                      ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_267))
+                        _createElementVNode("span", _hoisted_272, _toDisplayString(name), 1 /* TEXT */)
+                      ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_269))
                     }), 128 /* KEYED_FRAGMENT */))
                   ], 512 /* NEED_PATCH */)
                 ], 4 /* STYLE */))
@@ -12561,17 +12566,17 @@ return function render(_ctx, _cache) {
                         onPointerdown: _cache[253] || (_cache[253] = _withModifiers($event => (_ctx.aiSplitDown($event)), ["prevent"])),
                         onDblclick: _cache[254] || (_cache[254] = _withModifiers((...args) => (_ctx.aiSplitReset && _ctx.aiSplitReset(...args)), ["prevent"])),
                         onKeydown: _cache[255] || (_cache[255] = $event => (_ctx.aiSplitKey($event)))
-                      }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_271))
+                      }, null, 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_273))
                     : _createCommentVNode("v-if", true),
-                  _createElementVNode("div", _hoisted_272, [
-                    _createElementVNode("span", _hoisted_273, _toDisplayString(_ctx.t('AI assistant')), 1 /* TEXT */),
-                    _hoisted_274,
+                  _createElementVNode("div", _hoisted_274, [
+                    _createElementVNode("span", _hoisted_275, _toDisplayString(_ctx.t('AI assistant')), 1 /* TEXT */),
+                    _hoisted_276,
                     (_ctx.ai.model)
                       ? (_openBlock(), _createElementBlock("span", {
                           key: 0,
                           class: "ai-model",
                           title: _ctx.ai.model
-                        }, _toDisplayString(_ctx.ai.model), 9 /* TEXT, PROPS */, _hoisted_275))
+                        }, _toDisplayString(_ctx.ai.model), 9 /* TEXT, PROPS */, _hoisted_277))
                       : _createCommentVNode("v-if", true),
                     _createElementVNode("button", {
                       type: "button",
@@ -12582,22 +12587,22 @@ return function render(_ctx, _cache) {
                       onClick: _cache[256] || (_cache[256] = (...args) => (_ctx.aiClear && _ctx.aiClear(...args)))
                     }, [
                       _createTextVNode("＋"),
-                      _createElementVNode("span", _hoisted_277, _toDisplayString(_ctx.t('New conversation')), 1 /* TEXT */)
-                    ], 8 /* PROPS */, _hoisted_276),
+                      _createElementVNode("span", _hoisted_279, _toDisplayString(_ctx.t('New conversation')), 1 /* TEXT */)
+                    ], 8 /* PROPS */, _hoisted_278),
                     _createElementVNode("button", {
                       type: "button",
                       class: "hnd",
                       title: _ctx.t('Hide') + ' — ' + _ctx.t('AI assistant'),
                       "aria-label": _ctx.t('Hide') + ' — ' + _ctx.t('AI assistant'),
                       onClick: _cache[257] || (_cache[257] = (...args) => (_ctx.aiToggle && _ctx.aiToggle(...args)))
-                    }, _toDisplayString(_ctx.narrow ? '▼' : '▶'), 9 /* TEXT, PROPS */, _hoisted_278)
+                    }, _toDisplayString(_ctx.narrow ? '▼' : '▶'), 9 /* TEXT, PROPS */, _hoisted_280)
                   ]),
-                  _createElementVNode("div", _hoisted_279, [
+                  _createElementVNode("div", _hoisted_281, [
                     (!_ctx.ai.msgs.some((m) => !m.hidden))
-                      ? (_openBlock(), _createElementBlock("p", _hoisted_280, _toDisplayString(_ctx.t('Ask how to do something in CalcBase, or say what to change in this book: the assistant can write into cells.')), 1 /* TEXT */))
+                      ? (_openBlock(), _createElementBlock("p", _hoisted_282, _toDisplayString(_ctx.t('Ask how to do something in CalcBase, or say what to change in this book: the assistant can write into cells.')), 1 /* TEXT */))
                       : _createCommentVNode("v-if", true),
                     (!_ctx.ai.msgs.some((m) => !m.hidden) && _ctx.ai.imagesOk)
-                      ? (_openBlock(), _createElementBlock("p", _hoisted_281, _toDisplayString(_ctx.t('You can also paste (Ctrl+V) or drop images here.')), 1 /* TEXT */))
+                      ? (_openBlock(), _createElementBlock("p", _hoisted_283, _toDisplayString(_ctx.t('You can also paste (Ctrl+V) or drop images here.')), 1 /* TEXT */))
                       : _createCommentVNode("v-if", true),
                     _createCommentVNode(" Each message can be copied as it stands (the owner, 2026-10-06): the button shows while\n             the pointer is on the message; images sent with a question are shown small above its words. "),
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.ai.msgs, (m, i) => {
@@ -12608,37 +12613,37 @@ return function render(_ctx, _cache) {
                               class: _normalizeClass(["ai-msg", m.role])
                             }, [
                               (m.images && m.images.length)
-                                ? (_openBlock(), _createElementBlock("div", _hoisted_282, [
+                                ? (_openBlock(), _createElementBlock("div", _hoisted_284, [
                                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(m.images, (im, k) => {
                                       return (_openBlock(), _createElementBlock("img", {
                                         key: k,
                                         src: im.url,
                                         alt: im.name,
                                         title: im.name
-                                      }, null, 8 /* PROPS */, _hoisted_283))
+                                      }, null, 8 /* PROPS */, _hoisted_285))
                                     }), 128 /* KEYED_FRAGMENT */))
                                   ]))
                                 : _createCommentVNode("v-if", true),
                               _createElementVNode("div", {
                                 class: "ai-bubble",
                                 innerHTML: _ctx.aiHtml(m)
-                              }, null, 8 /* PROPS */, _hoisted_284),
+                              }, null, 8 /* PROPS */, _hoisted_286),
                               (m.did)
-                                ? (_openBlock(), _createElementBlock("div", _hoisted_285, _toDisplayString(m.did), 1 /* TEXT */))
+                                ? (_openBlock(), _createElementBlock("div", _hoisted_287, _toDisplayString(m.did), 1 /* TEXT */))
                                 : _createCommentVNode("v-if", true),
                               (m.acts && m.acts.length)
-                                ? (_openBlock(), _createElementBlock("div", _hoisted_286, [
-                                    _createElementVNode("div", _hoisted_287, _toDisplayString(_ctx.t('What was actually done')), 1 /* TEXT */),
+                                ? (_openBlock(), _createElementBlock("div", _hoisted_288, [
+                                    _createElementVNode("div", _hoisted_289, _toDisplayString(_ctx.t('What was actually done')), 1 /* TEXT */),
                                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(m.acts, (a, k) => {
                                       return (_openBlock(), _createElementBlock("div", {
                                         class: _normalizeClass(["ai-act", a.ok ? 'ok' : 'fail']),
                                         key: k
                                       }, [
-                                        _createElementVNode("span", _hoisted_288, _toDisplayString(a.ok ? '✓' : '✗'), 1 /* TEXT */),
+                                        _createElementVNode("span", _hoisted_290, _toDisplayString(a.ok ? '✓' : '✗'), 1 /* TEXT */),
                                         _createTextVNode(),
                                         _createElementVNode("span", null, _toDisplayString(a.ok ? (a.report || _ctx.t(a.label)) : _ctx.t(a.label)), 1 /* TEXT */),
                                         (!a.ok)
-                                          ? (_openBlock(), _createElementBlock("span", _hoisted_289, " （" + _toDisplayString(_ctx.t('Failed')) + "）", 1 /* TEXT */))
+                                          ? (_openBlock(), _createElementBlock("span", _hoisted_291, " （" + _toDisplayString(_ctx.t('Failed')) + "）", 1 /* TEXT */))
                                           : _createCommentVNode("v-if", true)
                                       ], 2 /* CLASS */))
                                     }), 128 /* KEYED_FRAGMENT */))
@@ -12655,27 +12660,27 @@ return function render(_ctx, _cache) {
                                   }, [
                                     _createTextVNode(_toDisplayString(m.copied ? '✓' : '📋'), 1 /* TEXT */),
                                     (m.copied)
-                                      ? (_openBlock(), _createElementBlock("span", _hoisted_291, _toDisplayString(_ctx.t('Copied')), 1 /* TEXT */))
+                                      ? (_openBlock(), _createElementBlock("span", _hoisted_293, _toDisplayString(_ctx.t('Copied')), 1 /* TEXT */))
                                       : _createCommentVNode("v-if", true)
-                                  ], 10 /* CLASS, PROPS */, _hoisted_290))
+                                  ], 10 /* CLASS, PROPS */, _hoisted_292))
                                 : _createCommentVNode("v-if", true)
                             ], 2 /* CLASS */))
                           : _createCommentVNode("v-if", true)
                       ], 64 /* STABLE_FRAGMENT */))
                     }), 128 /* KEYED_FRAGMENT */)),
                     (_ctx.ai.busy)
-                      ? (_openBlock(), _createElementBlock("div", _hoisted_292, [
-                          _createElementVNode("div", _hoisted_293, _toDisplayString(_ctx.ai.busyText || _ctx.t('Thinking…')), 1 /* TEXT */)
+                      ? (_openBlock(), _createElementBlock("div", _hoisted_294, [
+                          _createElementVNode("div", _hoisted_295, _toDisplayString(_ctx.ai.busyText || _ctx.t('Thinking…')), 1 /* TEXT */)
                         ]))
                       : _createCommentVNode("v-if", true),
                     (_ctx.ai.error)
-                      ? (_openBlock(), _createElementBlock("p", _hoisted_294, _toDisplayString(_ctx.ai.error), 1 /* TEXT */))
+                      ? (_openBlock(), _createElementBlock("p", _hoisted_296, _toDisplayString(_ctx.ai.error), 1 /* TEXT */))
                       : _createCommentVNode("v-if", true)
                   ], 512 /* NEED_PATCH */),
-                  _createElementVNode("div", _hoisted_295, [
+                  _createElementVNode("div", _hoisted_297, [
                     _createCommentVNode(" Images pasted (Ctrl+V) or dropped go with the next question: shown small here, × takes one off. "),
                     (_ctx.ai.images.length || _ctx.ai.attNote)
-                      ? (_openBlock(), _createElementBlock("div", _hoisted_296, [
+                      ? (_openBlock(), _createElementBlock("div", _hoisted_298, [
                           (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.ai.images, (im, k) => {
                             return (_openBlock(), _createElementBlock("span", {
                               class: "ai-thumb",
@@ -12685,17 +12690,17 @@ return function render(_ctx, _cache) {
                                 src: im.url,
                                 alt: im.name,
                                 title: im.name
-                              }, null, 8 /* PROPS */, _hoisted_297),
+                              }, null, 8 /* PROPS */, _hoisted_299),
                               _createElementVNode("button", {
                                 type: "button",
                                 title: _ctx.t('Remove image'),
                                 "aria-label": _ctx.t('Remove image'),
                                 onClick: $event => (_ctx.aiUnattach(k))
-                              }, "×", 8 /* PROPS */, _hoisted_298)
+                              }, "×", 8 /* PROPS */, _hoisted_300)
                             ]))
                           }), 128 /* KEYED_FRAGMENT */)),
                           (_ctx.ai.attNote)
-                            ? (_openBlock(), _createElementBlock("p", _hoisted_299, _toDisplayString(_ctx.ai.attNote), 1 /* TEXT */))
+                            ? (_openBlock(), _createElementBlock("p", _hoisted_301, _toDisplayString(_ctx.ai.attNote), 1 /* TEXT */))
                             : _createCommentVNode("v-if", true)
                         ]))
                       : _createCommentVNode("v-if", true),
@@ -12708,23 +12713,23 @@ return function render(_ctx, _cache) {
                       onPaste: _cache[260] || (_cache[260] = (...args) => (_ctx.aiPaste && _ctx.aiPaste(...args))),
                       onCompositionstart: _cache[261] || (_cache[261] = $event => (_ctx.ai.composing = true)),
                       onCompositionend: _cache[262] || (_cache[262] = $event => (_ctx.ai.composing = false))
-                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_300), [
+                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_302), [
                       [_vModelText, _ctx.ai.input]
                     ]),
                     _createElementVNode("button", {
                       class: "cb-btn primary",
                       onClick: _cache[263] || (_cache[263] = (...args) => (_ctx.aiSend && _ctx.aiSend(...args))),
                       disabled: _ctx.ai.busy || !_ctx.ai.ready || (!_ctx.ai.input.trim() && !_ctx.ai.images.length)
-                    }, _toDisplayString(_ctx.t('Send')), 9 /* TEXT, PROPS */, _hoisted_301)
+                    }, _toDisplayString(_ctx.t('Send')), 9 /* TEXT, PROPS */, _hoisted_303)
                   ])
                 ], 38 /* CLASS, STYLE, NEED_HYDRATION */))
               : _createCommentVNode("v-if", true)
           ], 2 /* CLASS */))
-        : (_openBlock(), _createElementBlock("div", _hoisted_302, [
+        : (_openBlock(), _createElementBlock("div", _hoisted_304, [
             _createElementVNode("span", {
               class: "mark",
               innerHTML: _ctx.logo
-            }, null, 8 /* PROPS */, _hoisted_303),
+            }, null, 8 /* PROPS */, _hoisted_305),
             _createElementVNode("p", null, _toDisplayString(_ctx.books.length ? _ctx.t('Choose a book on the left, or make a new one.') : _ctx.t('Make your first book with “New book”.')), 1 /* TEXT */),
             _createElementVNode("button", {
               class: "cb-btn primary",
@@ -12738,67 +12743,67 @@ return function render(_ctx, _cache) {
             class: "cb-status",
             onContextmenu: _cache[268] || (_cache[268] = _withModifiers($event => (_ctx.statusCtx($event)), ["prevent","stop"]))
           }, [
-            _createElementVNode("span", _hoisted_304, _toDisplayString((_ctx.book.name || _ctx.t('Untitled book')) + '.html'), 1 /* TEXT */),
+            _createElementVNode("span", _hoisted_306, _toDisplayString((_ctx.book.name || _ctx.t('Untitled book')) + '.html'), 1 /* TEXT */),
             (_ctx.book.readOnly)
-              ? (_openBlock(), _createElementBlock("span", _hoisted_305, _toDisplayString(_ctx.t('Read only')), 1 /* TEXT */))
+              ? (_openBlock(), _createElementBlock("span", _hoisted_307, _toDisplayString(_ctx.t('Read only')), 1 /* TEXT */))
               : _createCommentVNode("v-if", true),
-            _createElementVNode("span", _hoisted_306, _toDisplayString(_ctx.t('Sheet {n} of {total}', { n: _ctx.active + 1, total: _ctx.sheetNames.length })), 1 /* TEXT */),
+            _createElementVNode("span", _hoisted_308, _toDisplayString(_ctx.t('Sheet {n} of {total}', { n: _ctx.active + 1, total: _ctx.sheetNames.length })), 1 /* TEXT */),
             (_ctx.selCount > 1)
-              ? (_openBlock(), _createElementBlock("span", _hoisted_307, _toDisplayString(_ctx.t('{n} cells selected', { n: _ctx.selCount })), 1 /* TEXT */))
+              ? (_openBlock(), _createElementBlock("span", _hoisted_309, _toDisplayString(_ctx.t('{n} cells selected', { n: _ctx.selCount })), 1 /* TEXT */))
               : _createCommentVNode("v-if", true),
             (_ctx.statusBar.sum && _ctx.stats.count)
-              ? (_openBlock(), _createElementBlock("span", _hoisted_308, [
+              ? (_openBlock(), _createElementBlock("span", _hoisted_310, [
                   _createElementVNode("b", null, _toDisplayString(_ctx.t('Sum')) + ":", 1 /* TEXT */),
                   _createTextVNode(" " + _toDisplayString(_ctx.stats.sum), 1 /* TEXT */)
                 ]))
               : _createCommentVNode("v-if", true),
             (_ctx.statusBar.avg && _ctx.stats.count)
-              ? (_openBlock(), _createElementBlock("span", _hoisted_309, [
+              ? (_openBlock(), _createElementBlock("span", _hoisted_311, [
                   _createElementVNode("b", null, _toDisplayString(_ctx.t('Average')) + ":", 1 /* TEXT */),
                   _createTextVNode(" " + _toDisplayString(_ctx.stats.avg), 1 /* TEXT */)
                 ]))
               : _createCommentVNode("v-if", true),
             (_ctx.statusBar.count && _ctx.stats.count)
-              ? (_openBlock(), _createElementBlock("span", _hoisted_310, [
+              ? (_openBlock(), _createElementBlock("span", _hoisted_312, [
                   _createElementVNode("b", null, _toDisplayString(_ctx.t('Count')) + ":", 1 /* TEXT */),
                   _createTextVNode(" " + _toDisplayString(_ctx.stats.count), 1 /* TEXT */)
                 ]))
               : _createCommentVNode("v-if", true),
             (_ctx.statusBar.min && _ctx.stats.count)
-              ? (_openBlock(), _createElementBlock("span", _hoisted_311, [
+              ? (_openBlock(), _createElementBlock("span", _hoisted_313, [
                   _createElementVNode("b", null, _toDisplayString(_ctx.t('Minimum')) + ":", 1 /* TEXT */),
                   _createTextVNode(" " + _toDisplayString(_ctx.stats.min), 1 /* TEXT */)
                 ]))
               : _createCommentVNode("v-if", true),
             (_ctx.statusBar.max && _ctx.stats.count)
-              ? (_openBlock(), _createElementBlock("span", _hoisted_312, [
+              ? (_openBlock(), _createElementBlock("span", _hoisted_314, [
                   _createElementVNode("b", null, _toDisplayString(_ctx.t('Maximum')) + ":", 1 /* TEXT */),
                   _createTextVNode(" " + _toDisplayString(_ctx.stats.max), 1 /* TEXT */)
                 ]))
               : _createCommentVNode("v-if", true),
             (_ctx.statusBar.counta && _ctx.stats.counta)
-              ? (_openBlock(), _createElementBlock("span", _hoisted_313, [
+              ? (_openBlock(), _createElementBlock("span", _hoisted_315, [
                   _createElementVNode("b", null, _toDisplayString(_ctx.t('Not empty')) + ":", 1 /* TEXT */),
                   _createTextVNode(" " + _toDisplayString(_ctx.stats.counta), 1 /* TEXT */)
                 ]))
               : _createCommentVNode("v-if", true),
-            _createElementVNode("span", _hoisted_314, _toDisplayString(_ctx.paperLabel), 1 /* TEXT */),
-            _createElementVNode("span", _hoisted_315, _toDisplayString(_ctx.zoom) + "%", 1 /* TEXT */)
+            _createElementVNode("span", _hoisted_316, _toDisplayString(_ctx.paperLabel), 1 /* TEXT */),
+            _createElementVNode("span", _hoisted_317, _toDisplayString(_ctx.zoom) + "%", 1 /* TEXT */)
           ], 32 /* NEED_HYDRATION */))
         : _createCommentVNode("v-if", true)
     ]),
     _createCommentVNode(" ===== dialogs ===== "),
     (_ctx.settingsOpen)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_316, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_318, [
           _createElementVNode("div", {
             class: "cb-modal cb-settings",
             onClick: _cache[294] || (_cache[294] = _withModifiers(() => {}, ["stop"]))
           }, [
-            _createElementVNode("div", _hoisted_317, [
-              _hoisted_318,
+            _createElementVNode("div", _hoisted_319, [
+              _hoisted_320,
               _createElementVNode("div", null, [
                 _createElementVNode("strong", null, _toDisplayString(_ctx.t('Settings')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_319, _toDisplayString(_ctx.t('Applies to CalcBase only, for your account.')), 1 /* TEXT */)
+                _createElementVNode("div", _hoisted_321, _toDisplayString(_ctx.t('Applies to CalcBase only, for your account.')), 1 /* TEXT */)
               ]),
               _createElementVNode("button", {
                 type: "button",
@@ -12806,10 +12811,10 @@ return function render(_ctx, _cache) {
                 title: _ctx.t('Close'),
                 "aria-label": _ctx.t('Close'),
                 onClick: _cache[269] || (_cache[269] = $event => (_ctx.cancelSettings()))
-              }, _hoisted_322, 8 /* PROPS */, _hoisted_320)
+              }, _hoisted_324, 8 /* PROPS */, _hoisted_322)
             ]),
-            _createElementVNode("div", _hoisted_323, [
-              _createElementVNode("div", _hoisted_324, [
+            _createElementVNode("div", _hoisted_325, [
+              _createElementVNode("div", _hoisted_326, [
                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.settingTabs, (tb) => {
                   return (_openBlock(), _createElementBlock("button", {
                     key: tb.key,
@@ -12820,17 +12825,17 @@ return function render(_ctx, _cache) {
                     title: tb.label,
                     onClick: $event => (_ctx.setTab = tb.key)
                   }, [
-                    _createElementVNode("span", _hoisted_326, _toDisplayString(tb.icon), 1 /* TEXT */),
+                    _createElementVNode("span", _hoisted_328, _toDisplayString(tb.icon), 1 /* TEXT */),
                     _createTextVNode(_toDisplayString(tb.label), 1 /* TEXT */)
-                  ], 10 /* CLASS, PROPS */, _hoisted_325))
+                  ], 10 /* CLASS, PROPS */, _hoisted_327))
                 }), 128 /* KEYED_FRAGMENT */))
               ]),
-              _withDirectives(_createElementVNode("section", _hoisted_327, [
+              _withDirectives(_createElementVNode("section", _hoisted_329, [
                 _createElementVNode("h3", null, [
-                  _hoisted_328,
+                  _hoisted_330,
                   _createTextVNode(_toDisplayString(_ctx.t('Appearance and language')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("div", _hoisted_329, [
+                _createElementVNode("div", _hoisted_331, [
                   (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.themeOptions, (opt) => {
                     return (_openBlock(), _createElementBlock("button", {
                       key: opt.id,
@@ -12840,59 +12845,59 @@ return function render(_ctx, _cache) {
                     }, [
                       _createElementVNode("span", {
                         class: _normalizeClass(["swatch", opt.id])
-                      }, _hoisted_334, 2 /* CLASS */),
+                      }, _hoisted_336, 2 /* CLASS */),
                       _createElementVNode("strong", null, _toDisplayString(_ctx.t(opt.label)), 1 /* TEXT */),
-                      _createElementVNode("span", _hoisted_335, _toDisplayString(_ctx.t(opt.hint)), 1 /* TEXT */),
+                      _createElementVNode("span", _hoisted_337, _toDisplayString(_ctx.t(opt.hint)), 1 /* TEXT */),
                       (_ctx.settings.theme === opt.id)
-                        ? (_openBlock(), _createElementBlock("span", _hoisted_336, "✓"))
+                        ? (_openBlock(), _createElementBlock("span", _hoisted_338, "✓"))
                         : _createCommentVNode("v-if", true)
-                    ], 10 /* CLASS, PROPS */, _hoisted_330))
+                    ], 10 /* CLASS, PROPS */, _hoisted_332))
                   }), 128 /* KEYED_FRAGMENT */))
                 ]),
-                _createElementVNode("p", _hoisted_337, _toDisplayString(_ctx.t('Saved to your account, so it follows you to every browser you sign in from.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_339, _toDisplayString(_ctx.t('Saved to your account, so it follows you to every browser you sign in from.')), 1 /* TEXT */),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Language')), 1 /* TEXT */),
-                _createElementVNode("label", _hoisted_338, [
+                _createElementVNode("label", _hoisted_340, [
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[270] || (_cache[270] = $event => ((_ctx.settings.language) = $event))
                   }, [
-                    _createElementVNode("option", _hoisted_339, _toDisplayString(_ctx.t('Follow Nextcloud')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_341, _toDisplayString(_ctx.t('Follow Nextcloud')), 1 /* TEXT */),
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.settings.languages, (l) => {
                       return (_openBlock(), _createElementBlock("option", {
                         key: l.code,
                         value: l.code
-                      }, _toDisplayString(l.name), 9 /* TEXT, PROPS */, _hoisted_340))
+                      }, _toDisplayString(l.name), 9 /* TEXT, PROPS */, _hoisted_342))
                     }), 128 /* KEYED_FRAGMENT */))
                   ], 512 /* NEED_PATCH */), [
                     [_vModelSelect, _ctx.settings.language]
                   ])
                 ]),
-                _createElementVNode("p", _hoisted_341, _toDisplayString(_ctx.t('CalcBase can speak a different language from the rest of Nextcloud.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_343, _toDisplayString(_ctx.t('CalcBase can speak a different language from the rest of Nextcloud.')), 1 /* TEXT */),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Unit for column widths and row heights')), 1 /* TEXT */),
-                _createElementVNode("label", _hoisted_342, [
+                _createElementVNode("label", _hoisted_344, [
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[271] || (_cache[271] = $event => ((_ctx.settings.unit) = $event))
                   }, [
-                    _hoisted_343,
-                    _hoisted_344,
                     _hoisted_345,
                     _hoisted_346,
-                    _createElementVNode("option", _hoisted_347, _toDisplayString(_ctx.t('inches')), 1 /* TEXT */)
+                    _hoisted_347,
+                    _hoisted_348,
+                    _createElementVNode("option", _hoisted_349, _toDisplayString(_ctx.t('inches')), 1 /* TEXT */)
                   ], 512 /* NEED_PATCH */), [
                     [_vModelSelect, _ctx.settings.unit]
                   ])
                 ]),
-                _createElementVNode("p", _hoisted_348, _toDisplayString(_ctx.t('Column width… and Row height… ask in this unit, as LibreOffice Calc asks in its measurement unit. The book itself keeps the sizes as it always has.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_350, _toDisplayString(_ctx.t('Column width… and Row height… ask in this unit, as LibreOffice Calc asks in its measurement unit. The book itself keeps the sizes as it always has.')), 1 /* TEXT */),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('How big a book may be')), 1 /* TEXT */),
-                _createElementVNode("label", _hoisted_349, [
+                _createElementVNode("label", _hoisted_351, [
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[272] || (_cache[272] = $event => ((_ctx.settings.cellLimit) = $event)),
                     "aria-label": _ctx.t('How big a book may be')
                   }, [
-                    _createElementVNode("option", _hoisted_351, _toDisplayString(_ctx.t('{n} cells (as set at first)', { n: (100000).toLocaleString() })), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_352, _toDisplayString(_ctx.t('{n} cells', { n: (300000).toLocaleString() })), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_353, _toDisplayString(_ctx.t('{n} cells', { n: (600000).toLocaleString() })), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_354, _toDisplayString(_ctx.t('No limit (at your own risk)')), 1 /* TEXT */)
-                  ], 8 /* PROPS */, _hoisted_350), [
+                    _createElementVNode("option", _hoisted_353, _toDisplayString(_ctx.t('{n} cells (as set at first)', { n: (100000).toLocaleString() })), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_354, _toDisplayString(_ctx.t('{n} cells', { n: (300000).toLocaleString() })), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_355, _toDisplayString(_ctx.t('{n} cells', { n: (600000).toLocaleString() })), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_356, _toDisplayString(_ctx.t('No limit (at your own risk)')), 1 /* TEXT */)
+                  ], 8 /* PROPS */, _hoisted_352), [
                     [
                       _vModelSelect,
                       _ctx.settings.cellLimit,
@@ -12901,9 +12906,9 @@ return function render(_ctx, _cache) {
                     ]
                   ])
                 ]),
-                _createElementVNode("p", _hoisted_355, _toDisplayString(_ctx.t('CalcBase is for the tables people keep by hand. Up to the limit a sheet also stops at row 30,000 and a book at 24 MB. A bigger book opens and saves more slowly, and a browser may stop responding; large amounts of data belong in a database.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_357, _toDisplayString(_ctx.t('CalcBase is for the tables people keep by hand. Up to the limit a sheet also stops at row 30,000 and a book at 24 MB. A bigger book opens and saves more slowly, and a browser may stop responding; large amounts of data belong in a database.')), 1 /* TEXT */),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Sheet tabs')), 1 /* TEXT */),
-                _createElementVNode("label", _hoisted_356, [
+                _createElementVNode("label", _hoisted_358, [
                   _withDirectives(_createElementVNode("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": _cache[273] || (_cache[273] = $event => ((_ctx.settings.sheetTabs) = $event))
@@ -12912,10 +12917,10 @@ return function render(_ctx, _cache) {
                   ]),
                   _createTextVNode(" " + _toDisplayString(_ctx.t('Show the sheet tabs under the sheet')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("p", _hoisted_357, _toDisplayString(_ctx.t('The sheet bar at the right shows every sheet with a picture of it, and adds, renames, moves and deletes them, so the tabs are off unless you want them. On a narrow screen, which has no sheet bar, they are always shown.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_359, _toDisplayString(_ctx.t('The sheet bar at the right shows every sheet with a picture of it, and adds, renames, moves and deletes them, so the tabs are off unless you want them. On a narrow screen, which has no sheet bar, they are always shown.')), 1 /* TEXT */),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Width of the sheet bar')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_358, [
-                  _createElementVNode("span", _hoisted_359, [
+                _createElementVNode("div", _hoisted_360, [
+                  _createElementVNode("span", _hoisted_361, [
                     _withDirectives(_createElementVNode("input", {
                       type: "number",
                       step: "1",
@@ -12924,7 +12929,7 @@ return function render(_ctx, _cache) {
                       "onUpdate:modelValue": _cache[274] || (_cache[274] = $event => ((_ctx.settings.sheetsW) = $event)),
                       "aria-label": _ctx.t('Width of the sheet bar'),
                       onChange: _cache[275] || (_cache[275] = $event => (_ctx.sheetsWidthValue()))
-                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_360), [
+                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_362), [
                       [
                         _vModelText,
                         _ctx.settings.sheetsW,
@@ -12936,17 +12941,17 @@ return function render(_ctx, _cache) {
                       "onUpdate:modelValue": _cache[276] || (_cache[276] = $event => ((_ctx.settings.sheetsU) = $event)),
                       "aria-label": _ctx.t('Width of the sheet bar'),
                       onChange: _cache[277] || (_cache[277] = $event => (_ctx.sheetsWidthValue()))
-                    }, _hoisted_364, 40 /* PROPS, NEED_HYDRATION */, _hoisted_361), [
+                    }, _hoisted_366, 40 /* PROPS, NEED_HYDRATION */, _hoisted_363), [
                       [_vModelSelect, _ctx.settings.sheetsU]
                     ])
                   ])
                 ]),
-                _createElementVNode("p", _hoisted_365, _toDisplayString(_ctx.t('In pixels (60 to 1200), or as a percentage of the width of the window (3 to 60).')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_367, _toDisplayString(_ctx.t('In pixels (60 to 1200), or as a percentage of the width of the window (3 to 60).')), 1 /* TEXT */),
                 (_ctx.ai.show)
                   ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
                       _createElementVNode("h4", null, "🤖 " + _toDisplayString(_ctx.t('Width of the AI assistant')), 1 /* TEXT */),
-                      _createElementVNode("div", _hoisted_366, [
-                        _createElementVNode("span", _hoisted_367, [
+                      _createElementVNode("div", _hoisted_368, [
+                        _createElementVNode("span", _hoisted_369, [
                           _withDirectives(_createElementVNode("input", {
                             type: "number",
                             step: "1",
@@ -12955,7 +12960,7 @@ return function render(_ctx, _cache) {
                             "onUpdate:modelValue": _cache[278] || (_cache[278] = $event => ((_ctx.settings.aiW) = $event)),
                             "aria-label": _ctx.t('Width of the AI assistant'),
                             onChange: _cache[279] || (_cache[279] = (...args) => (_ctx.aiWidthChanged && _ctx.aiWidthChanged(...args)))
-                          }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_368), [
+                          }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_370), [
                             [
                               _vModelText,
                               _ctx.settings.aiW,
@@ -12967,36 +12972,36 @@ return function render(_ctx, _cache) {
                             "onUpdate:modelValue": _cache[280] || (_cache[280] = $event => ((_ctx.settings.aiU) = $event)),
                             "aria-label": _ctx.t('Width of the AI assistant'),
                             onChange: _cache[281] || (_cache[281] = (...args) => (_ctx.aiWidthChanged && _ctx.aiWidthChanged(...args)))
-                          }, _hoisted_372, 40 /* PROPS, NEED_HYDRATION */, _hoisted_369), [
+                          }, _hoisted_374, 40 /* PROPS, NEED_HYDRATION */, _hoisted_371), [
                             [_vModelSelect, _ctx.settings.aiU]
                           ])
                         ])
                       ]),
-                      _createElementVNode("p", _hoisted_373, _toDisplayString(_ctx.t('In pixels (240 to 1200), or as a percentage of the width of the window (15 to 60).')), 1 /* TEXT */)
+                      _createElementVNode("p", _hoisted_375, _toDisplayString(_ctx.t('In pixels (240 to 1200), or as a percentage of the width of the window (15 to 60).')), 1 /* TEXT */)
                     ], 64 /* STABLE_FRAGMENT */))
                   : _createCommentVNode("v-if", true)
               ], 512 /* NEED_PATCH */), [
                 [_vShow, _ctx.setTab === 'view']
               ]),
-              _withDirectives(_createElementVNode("section", _hoisted_374, [
+              _withDirectives(_createElementVNode("section", _hoisted_376, [
                 _createElementVNode("h3", null, [
-                  _hoisted_375,
+                  _hoisted_377,
                   _createTextVNode(_toDisplayString(_ctx.t('Editing')), 1 /* TEXT */)
                 ]),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('The Enter key')), 1 /* TEXT */),
-                _createElementVNode("label", _hoisted_376, [
+                _createElementVNode("label", _hoisted_378, [
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[282] || (_cache[282] = $event => ((_ctx.settings.enterMoves) = $event))
                   }, [
-                    _createElementVNode("option", _hoisted_377, _toDisplayString(_ctx.t('Moves down, to the next row')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_378, _toDisplayString(_ctx.t('Moves right, to the next column')), 1 /* TEXT */)
+                    _createElementVNode("option", _hoisted_379, _toDisplayString(_ctx.t('Moves down, to the next row')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_380, _toDisplayString(_ctx.t('Moves right, to the next column')), 1 /* TEXT */)
                   ], 512 /* NEED_PATCH */), [
                     [_vModelSelect, _ctx.settings.enterMoves]
                   ])
                 ]),
-                _createElementVNode("p", _hoisted_379, _toDisplayString(_ctx.t('Shift+Enter goes the other way. Tab always moves right.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_381, _toDisplayString(_ctx.t('Shift+Enter goes the other way. Tab always moves right.')), 1 /* TEXT */),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('New sheets')), 1 /* TEXT */),
-                _createElementVNode("label", _hoisted_380, [
+                _createElementVNode("label", _hoisted_382, [
                   _withDirectives(_createElementVNode("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": _cache[283] || (_cache[283] = $event => ((_ctx.settings.showGrid) = $event))
@@ -13006,7 +13011,7 @@ return function render(_ctx, _cache) {
                   _createTextVNode(" " + _toDisplayString(_ctx.t('Show gridlines on a new sheet')), 1 /* TEXT */)
                 ]),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('While typing')), 1 /* TEXT */),
-                _createElementVNode("label", _hoisted_381, [
+                _createElementVNode("label", _hoisted_383, [
                   _withDirectives(_createElementVNode("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": _cache[284] || (_cache[284] = $event => ((_ctx.settings.spellcheck) = $event))
@@ -13015,7 +13020,7 @@ return function render(_ctx, _cache) {
                   ]),
                   _createTextVNode(" " + _toDisplayString(_ctx.t('Check spelling while typing')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("label", _hoisted_382, [
+                _createElementVNode("label", _hoisted_384, [
                   _withDirectives(_createElementVNode("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": _cache[285] || (_cache[285] = $event => ((_ctx.settings.autolink) = $event))
@@ -13024,12 +13029,12 @@ return function render(_ctx, _cache) {
                   ]),
                   _createTextVNode(" " + _toDisplayString(_ctx.t('Turn an address into a link as it is typed')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("p", _hoisted_383, _toDisplayString(_ctx.t('Spelling is checked by the browser itself, in the language it is set to. Shift+right-click reaches its suggestions.')), 1 /* TEXT */),
-                _createElementVNode("p", _hoisted_384, _toDisplayString(_ctx.t('An address typed into a cell (https://…, www.…, or an e-mail address) becomes a link, as LibreOffice Calc’s URL recognition makes one. Ctrl+click the cell to open it.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_385, _toDisplayString(_ctx.t('Spelling is checked by the browser itself, in the language it is set to. Shift+right-click reaches its suggestions.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_386, _toDisplayString(_ctx.t('An address typed into a cell (https://…, www.…, or an e-mail address) becomes a link, as LibreOffice Calc’s URL recognition makes one. Ctrl+click the cell to open it.')), 1 /* TEXT */),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Default font')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_385, [
-                  _createElementVNode("div", _hoisted_386, [
-                    _createElementVNode("span", _hoisted_387, _toDisplayString(_ctx.t('Font')), 1 /* TEXT */),
+                _createElementVNode("div", _hoisted_387, [
+                  _createElementVNode("div", _hoisted_388, [
+                    _createElementVNode("span", _hoisted_389, _toDisplayString(_ctx.t('Font')), 1 /* TEXT */),
                     _createElementVNode("button", {
                       type: "button",
                       class: "font-row setfont",
@@ -13040,16 +13045,16 @@ return function render(_ctx, _cache) {
                         style: _normalizeStyle({ fontFamily: _ctx.fontPreviewStack(_ctx.settings.font || _ctx.defaultCellFontName) })
                       }, _toDisplayString(_ctx.settings.font || _ctx.defaultCellFontName), 5 /* TEXT, STYLE */),
                       (!_ctx.settings.font)
-                        ? (_openBlock(), _createElementBlock("span", _hoisted_388, _toDisplayString(_ctx.t('default')), 1 /* TEXT */))
+                        ? (_openBlock(), _createElementBlock("span", _hoisted_390, _toDisplayString(_ctx.t('default')), 1 /* TEXT */))
                         : _createCommentVNode("v-if", true),
                       _createElementVNode("span", {
                         class: "caret",
                         innerHTML: _ctx.icons.down
-                      }, null, 8 /* PROPS */, _hoisted_389)
+                      }, null, 8 /* PROPS */, _hoisted_391)
                     ])
                   ]),
-                  _createElementVNode("label", _hoisted_390, [
-                    _createElementVNode("span", _hoisted_391, _toDisplayString(_ctx.t('Size (pt)')), 1 /* TEXT */),
+                  _createElementVNode("label", _hoisted_392, [
+                    _createElementVNode("span", _hoisted_393, _toDisplayString(_ctx.t('Size (pt)')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("input", {
                       type: "number",
                       min: "6",
@@ -13066,16 +13071,16 @@ return function render(_ctx, _cache) {
                     ])
                   ])
                 ]),
-                _createElementVNode("p", _hoisted_392, _toDisplayString(_ctx.t('Books that have not chosen typefaces of their own (Paper setup, Text and typefaces) set their cells in this. Saved, the book names it and carries it with it.')), 1 /* TEXT */)
+                _createElementVNode("p", _hoisted_394, _toDisplayString(_ctx.t('Books that have not chosen typefaces of their own (Paper setup, Text and typefaces) set their cells in this. Saved, the book names it and carries it with it.')), 1 /* TEXT */)
               ], 512 /* NEED_PATCH */), [
                 [_vShow, _ctx.setTab === 'edit']
               ]),
-              _withDirectives(_createElementVNode("section", _hoisted_393, [
+              _withDirectives(_createElementVNode("section", _hoisted_395, [
                 _createElementVNode("h3", null, [
-                  _hoisted_394,
+                  _hoisted_396,
                   _createTextVNode(_toDisplayString(_ctx.t('Saving')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("label", _hoisted_395, [
+                _createElementVNode("label", _hoisted_397, [
                   _withDirectives(_createElementVNode("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": _cache[288] || (_cache[288] = $event => ((_ctx.settings.autosave) = $event))
@@ -13085,20 +13090,20 @@ return function render(_ctx, _cache) {
                   _createTextVNode(" " + _toDisplayString(_ctx.t('Save automatically while typing')), 1 /* TEXT */)
                 ]),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Save books in')), 1 /* TEXT */),
-                _createElementVNode("label", _hoisted_396, [
+                _createElementVNode("label", _hoisted_398, [
                   _withDirectives(_createElementVNode("input", {
                     type: "text",
                     "onUpdate:modelValue": _cache[289] || (_cache[289] = $event => ((_ctx.settings.folder) = $event)),
                     "aria-label": _ctx.t('Save books in')
-                  }, null, 8 /* PROPS */, _hoisted_397), [
+                  }, null, 8 /* PROPS */, _hoisted_399), [
                     [_vModelText, _ctx.settings.folder]
                   ])
                 ]),
-                _createElementVNode("p", _hoisted_398, _toDisplayString(_ctx.t('A folder in your own Files. Books already saved elsewhere stay where they are.')), 1 /* TEXT */),
+                _createElementVNode("p", _hoisted_400, _toDisplayString(_ctx.t('A folder in your own Files. Books already saved elsewhere stay where they are.')), 1 /* TEXT */),
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Versions')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_399, [
-                  _createElementVNode("label", _hoisted_400, [
-                    _createElementVNode("span", _hoisted_401, _toDisplayString(_ctx.t('Versions kept')), 1 /* TEXT */),
+                _createElementVNode("div", _hoisted_401, [
+                  _createElementVNode("label", _hoisted_402, [
+                    _createElementVNode("span", _hoisted_403, _toDisplayString(_ctx.t('Versions kept')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("input", {
                       type: "number",
                       min: "0",
@@ -13114,24 +13119,24 @@ return function render(_ctx, _cache) {
                       ]
                     ])
                   ]),
-                  _createElementVNode("label", _hoisted_402, [
-                    _createElementVNode("span", _hoisted_403, _toDisplayString(_ctx.t('A version is kept')), 1 /* TEXT */),
+                  _createElementVNode("label", _hoisted_404, [
+                    _createElementVNode("span", _hoisted_405, _toDisplayString(_ctx.t('A version is kept')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("select", {
                       "onUpdate:modelValue": _cache[291] || (_cache[291] = $event => ((_ctx.settings.versionWhen) = $event))
                     }, [
-                      _createElementVNode("option", _hoisted_404, _toDisplayString(_ctx.t('When you save')), 1 /* TEXT */),
-                      _createElementVNode("option", _hoisted_405, _toDisplayString(_ctx.t('Every time it is saved, autosave and all')), 1 /* TEXT */)
+                      _createElementVNode("option", _hoisted_406, _toDisplayString(_ctx.t('When you save')), 1 /* TEXT */),
+                      _createElementVNode("option", _hoisted_407, _toDisplayString(_ctx.t('Every time it is saved, autosave and all')), 1 /* TEXT */)
                     ], 512 /* NEED_PATCH */), [
                       [_vModelSelect, _ctx.settings.versionWhen]
                     ])
                   ])
                 ]),
-                _createElementVNode("p", _hoisted_406, _toDisplayString(_ctx.t('The version before each save is kept beside the book, named after it: 売上.html keeps 売上.#01, and the older ones shift down to #99. They are plain HTML and open in any browser. Nought keeps none.')), 1 /* TEXT */)
+                _createElementVNode("p", _hoisted_408, _toDisplayString(_ctx.t('The version before each save is kept beside the book, named after it: 売上.html keeps 売上.#01, and the older ones shift down to #99. They are plain HTML and open in any browser. Nought keeps none.')), 1 /* TEXT */)
               ], 512 /* NEED_PATCH */), [
                 [_vShow, _ctx.setTab === 'save']
               ])
             ]),
-            _createElementVNode("div", _hoisted_407, [
+            _createElementVNode("div", _hoisted_409, [
               _createElementVNode("button", {
                 class: "cb-btn ghost",
                 onClick: _cache[292] || (_cache[292] = $event => (_ctx.cancelSettings()))
@@ -13146,7 +13151,7 @@ return function render(_ctx, _cache) {
       : _createCommentVNode("v-if", true),
     _createCommentVNode(" typeface picker (EditBase's): any family of Google Fonts, by name, kind and script "),
     (_ctx.fontsOpen)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_408, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_410, [
           _createElementVNode("div", {
             class: "cb-modal tall cb-fonts",
             onClick: _cache[302] || (_cache[302] = _withModifiers(() => {}, ["stop"]))
@@ -13154,57 +13159,57 @@ return function render(_ctx, _cache) {
             _createElementVNode("h3", null, [
               _createElementVNode("span", {
                 innerHTML: _ctx.icons.text
-              }, null, 8 /* PROPS */, _hoisted_409),
+              }, null, 8 /* PROPS */, _hoisted_411),
               _createTextVNode(" " + _toDisplayString(_ctx.t('Typeface')) + " — " + _toDisplayString(_ctx.fontRoleLabel), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_410, [
-              _createElementVNode("div", _hoisted_411, [
+            _createElementVNode("div", _hoisted_412, [
+              _createElementVNode("div", _hoisted_413, [
                 _createElementVNode("span", {
                   innerHTML: _ctx.icons.search
-                }, null, 8 /* PROPS */, _hoisted_412),
+                }, null, 8 /* PROPS */, _hoisted_414),
                 _withDirectives(_createElementVNode("input", {
                   type: "text",
                   "onUpdate:modelValue": _cache[295] || (_cache[295] = $event => ((_ctx.fontQuery) = $event)),
                   onInput: _cache[296] || (_cache[296] = $event => (_ctx.fontPage = 1)),
                   placeholder: _ctx.t('Search Google Fonts…')
-                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_413), [
+                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_415), [
                   [_vModelText, _ctx.fontQuery]
                 ])
               ]),
-              _createElementVNode("div", _hoisted_414, [
+              _createElementVNode("div", _hoisted_416, [
                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.fontCats, (c) => {
                   return (_openBlock(), _createElementBlock("button", {
                     key: c.key,
                     class: _normalizeClass(["chip", { on: _ctx.fontCat === c.key }]),
                     onClick: $event => {_ctx.fontCat = c.key; _ctx.fontPage = 1}
-                  }, _toDisplayString(c.label), 11 /* TEXT, CLASS, PROPS */, _hoisted_415))
+                  }, _toDisplayString(c.label), 11 /* TEXT, CLASS, PROPS */, _hoisted_417))
                 }), 128 /* KEYED_FRAGMENT */))
               ]),
-              _createElementVNode("div", _hoisted_416, [
+              _createElementVNode("div", _hoisted_418, [
                 _withDirectives(_createElementVNode("select", {
                   "onUpdate:modelValue": _cache[297] || (_cache[297] = $event => ((_ctx.fontScript) = $event)),
                   onChange: _cache[298] || (_cache[298] = $event => (_ctx.fontPage = 1))
                 }, [
-                  _createElementVNode("option", _hoisted_417, _toDisplayString(_ctx.t('Script of this book')) + " — " + _toDisplayString(_ctx.scriptLabel(_ctx.docScript)), 1 /* TEXT */),
-                  _createElementVNode("option", _hoisted_418, _toDisplayString(_ctx.t('Every script')), 1 /* TEXT */),
+                  _createElementVNode("option", _hoisted_419, _toDisplayString(_ctx.t('Script of this book')) + " — " + _toDisplayString(_ctx.scriptLabel(_ctx.docScript)), 1 /* TEXT */),
+                  _createElementVNode("option", _hoisted_420, _toDisplayString(_ctx.t('Every script')), 1 /* TEXT */),
                   (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.fontScripts, (sc) => {
                     return (_openBlock(), _createElementBlock("option", {
                       key: sc,
                       value: sc
-                    }, _toDisplayString(_ctx.scriptLabel(sc)), 9 /* TEXT, PROPS */, _hoisted_419))
+                    }, _toDisplayString(_ctx.scriptLabel(sc)), 9 /* TEXT, PROPS */, _hoisted_421))
                   }), 128 /* KEYED_FRAGMENT */))
                 ], 544 /* NEED_HYDRATION, NEED_PATCH */), [
                   [_vModelSelect, _ctx.fontScript]
                 ]),
-                _createElementVNode("span", _hoisted_420, _toDisplayString(_ctx.t('{n} families', { n: _ctx.fontResults.length })), 1 /* TEXT */)
+                _createElementVNode("span", _hoisted_422, _toDisplayString(_ctx.t('{n} families', { n: _ctx.fontResults.length })), 1 /* TEXT */)
               ]),
-              _createElementVNode("div", _hoisted_421, [
+              _createElementVNode("div", _hoisted_423, [
                 _createElementVNode("button", {
                   class: _normalizeClass(["font-item", { on: !_ctx.fontChosen }]),
                   onClick: _cache[299] || (_cache[299] = $event => (_ctx.chooseFont('')))
                 }, [
-                  _createElementVNode("span", _hoisted_422, _toDisplayString(_ctx.fontRole === 'body' || _ctx.fontRole === 'heading' || _ctx.fontRole === 'setting' ? _ctx.t('Default for this language') : _ctx.t('The default font')), 1 /* TEXT */),
-                  _createElementVNode("span", _hoisted_423, _toDisplayString(_ctx.defaultFontName), 1 /* TEXT */)
+                  _createElementVNode("span", _hoisted_424, _toDisplayString(_ctx.fontRole === 'body' || _ctx.fontRole === 'heading' || _ctx.fontRole === 'setting' ? _ctx.t('Default for this language') : _ctx.t('The default font')), 1 /* TEXT */),
+                  _createElementVNode("span", _hoisted_425, _toDisplayString(_ctx.defaultFontName), 1 /* TEXT */)
                 ], 2 /* CLASS */),
                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.fontPageItems, (f) => {
                   return (_openBlock(), _createElementBlock("button", {
@@ -13216,14 +13221,14 @@ return function render(_ctx, _cache) {
                       class: "nm",
                       style: _normalizeStyle({ fontFamily: _ctx.fontPreviewStack(f.f) })
                     }, _toDisplayString(f.f), 5 /* TEXT, STYLE */),
-                    _createElementVNode("span", _hoisted_425, _toDisplayString(_ctx.catLabel(f.c)) + " · " + _toDisplayString(_ctx.t('{n} weights', { n: f.w.length })), 1 /* TEXT */)
-                  ], 10 /* CLASS, PROPS */, _hoisted_424))
+                    _createElementVNode("span", _hoisted_427, _toDisplayString(_ctx.catLabel(f.c)) + " · " + _toDisplayString(_ctx.t('{n} weights', { n: f.w.length })), 1 /* TEXT */)
+                  ], 10 /* CLASS, PROPS */, _hoisted_426))
                 }), 128 /* KEYED_FRAGMENT */)),
                 (!_ctx.fontResults.length && _ctx.fontsLoading)
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_426, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_428, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
                   : _createCommentVNode("v-if", true),
                 (!_ctx.fontResults.length && !_ctx.fontsLoading)
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_427, _toDisplayString(_ctx.t('No family matches that.')), 1 /* TEXT */))
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_429, _toDisplayString(_ctx.t('No family matches that.')), 1 /* TEXT */))
                   : _createCommentVNode("v-if", true)
               ]),
               (_ctx.fontPageItems.length < _ctx.fontResults.length)
@@ -13233,7 +13238,7 @@ return function render(_ctx, _cache) {
                     onClick: _cache[300] || (_cache[300] = $event => (_ctx.fontPage++))
                   }, _toDisplayString(_ctx.t('Show more')), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true),
-              _createElementVNode("div", _hoisted_428, [
+              _createElementVNode("div", _hoisted_430, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Preview')), 1 /* TEXT */),
                 _createElementVNode("div", {
                   class: "font-sample",
@@ -13241,7 +13246,7 @@ return function render(_ctx, _cache) {
                 }, _toDisplayString(_ctx.sampleText), 5 /* TEXT, STYLE */)
               ])
             ]),
-            _createElementVNode("div", _hoisted_429, [
+            _createElementVNode("div", _hoisted_431, [
               _createElementVNode("button", {
                 class: "cb-btn primary",
                 onClick: _cache[301] || (_cache[301] = (...args) => (_ctx.closeFonts && _ctx.closeFonts(...args)))
@@ -13252,62 +13257,62 @@ return function render(_ctx, _cache) {
       : _createCommentVNode("v-if", true),
     _createCommentVNode(" The book's own settings (EditBase's document settings): what the file says about itself in its\n       head when it is put on the web, and the language it is written and calculated in. What is set\n       here is written into the file when it is next saved. Not shut by a click outside it: it is a form. "),
     (_ctx.bookSet.open && _ctx.book.id)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_430, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_432, [
           _createElementVNode("div", {
             class: "cb-modal cb-docset",
             style: {"width":"min(620px,100%)"},
             onClick: _cache[318] || (_cache[318] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('Book settings')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_431, [
-              _createElementVNode("p", _hoisted_432, _toDisplayString(_ctx.book.name), 1 /* TEXT */),
-              _createElementVNode("section", _hoisted_433, [
+            _createElementVNode("div", _hoisted_433, [
+              _createElementVNode("p", _hoisted_434, _toDisplayString(_ctx.book.name), 1 /* TEXT */),
+              _createElementVNode("section", _hoisted_435, [
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('The page')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_434, [
+                _createElementVNode("div", _hoisted_436, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Page title')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("input", {
                     type: "text",
                     "onUpdate:modelValue": _cache[303] || (_cache[303] = $event => ((_ctx.bookSet.title) = $event)),
                     placeholder: _ctx.t('Untitled book'),
                     disabled: _ctx.book.readOnly
-                  }, null, 8 /* PROPS */, _hoisted_435), [
+                  }, null, 8 /* PROPS */, _hoisted_437), [
                     [_vModelText, _ctx.bookSet.title]
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_436, [
+                _createElementVNode("div", _hoisted_438, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Description')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("textarea", {
                     rows: "3",
                     "onUpdate:modelValue": _cache[304] || (_cache[304] = $event => ((_ctx.bookSet.head.description) = $event)),
                     disabled: _ctx.book.readOnly
-                  }, null, 8 /* PROPS */, _hoisted_437), [
+                  }, null, 8 /* PROPS */, _hoisted_439), [
                     [_vModelText, _ctx.bookSet.head.description]
                   ]),
-                  _createElementVNode("p", _hoisted_438, _toDisplayString(_ctx.t('What search engines show under the title. {n} characters.', { n: _ctx.bookSet.head.description.length })), 1 /* TEXT */)
+                  _createElementVNode("p", _hoisted_440, _toDisplayString(_ctx.t('What search engines show under the title. {n} characters.', { n: _ctx.bookSet.head.description.length })), 1 /* TEXT */)
                 ]),
-                _createElementVNode("div", _hoisted_439, [
-                  _createElementVNode("div", _hoisted_440, [
+                _createElementVNode("div", _hoisted_441, [
+                  _createElementVNode("div", _hoisted_442, [
                     _createElementVNode("label", null, _toDisplayString(_ctx.t('Keywords')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("input", {
                       type: "text",
                       "onUpdate:modelValue": _cache[305] || (_cache[305] = $event => ((_ctx.bookSet.head.keywords) = $event)),
                       placeholder: _ctx.t('Separated by commas'),
                       disabled: _ctx.book.readOnly
-                    }, null, 8 /* PROPS */, _hoisted_441), [
+                    }, null, 8 /* PROPS */, _hoisted_443), [
                       [_vModelText, _ctx.bookSet.head.keywords]
                     ])
                   ]),
-                  _createElementVNode("div", _hoisted_442, [
+                  _createElementVNode("div", _hoisted_444, [
                     _createElementVNode("label", null, _toDisplayString(_ctx.t('Author')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("input", {
                       type: "text",
                       "onUpdate:modelValue": _cache[306] || (_cache[306] = $event => ((_ctx.bookSet.head.author) = $event)),
                       disabled: _ctx.book.readOnly
-                    }, null, 8 /* PROPS */, _hoisted_443), [
+                    }, null, 8 /* PROPS */, _hoisted_445), [
                       [_vModelText, _ctx.bookSet.head.author]
                     ])
                   ]),
-                  _createElementVNode("div", _hoisted_444, [
+                  _createElementVNode("div", _hoisted_446, [
                     _createElementVNode("label", null, _toDisplayString(_ctx.t('Language')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("select", {
                       "onUpdate:modelValue": _cache[307] || (_cache[307] = $event => ((_ctx.bookSet.lang) = $event)),
@@ -13317,123 +13322,123 @@ return function render(_ctx, _cache) {
                         return (_openBlock(), _createElementBlock("option", {
                           key: l.code,
                           value: l.code
-                        }, _toDisplayString(l.name), 9 /* TEXT, PROPS */, _hoisted_446))
+                        }, _toDisplayString(l.name), 9 /* TEXT, PROPS */, _hoisted_448))
                       }), 128 /* KEYED_FRAGMENT */))
-                    ], 8 /* PROPS */, _hoisted_445), [
+                    ], 8 /* PROPS */, _hoisted_447), [
                       [_vModelSelect, _ctx.bookSet.lang]
                     ])
                   ])
                 ]),
-                _createElementVNode("p", _hoisted_447, _toDisplayString(_ctx.t('The language is also the one the book calculates in: dates, times and numbers written as text are read as LibreOffice Calc reads them in that language (DATEVALUE, TIMEVALUE, VALUE), and the book’s default typeface is chosen for it.')), 1 /* TEXT */)
+                _createElementVNode("p", _hoisted_449, _toDisplayString(_ctx.t('The language is also the one the book calculates in: dates, times and numbers written as text are read as LibreOffice Calc reads them in that language (DATEVALUE, TIMEVALUE, VALUE), and the book’s default typeface is chosen for it.')), 1 /* TEXT */)
               ]),
               _createElementVNode("section", null, [
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('Search engines')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_448, [
+                _createElementVNode("div", _hoisted_450, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Listing')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[308] || (_cache[308] = $event => ((_ctx.bookSet.head.robots) = $event)),
                     disabled: _ctx.book.readOnly
                   }, [
-                    _createElementVNode("option", _hoisted_450, _toDisplayString(_ctx.t('Listed, and its links followed')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_451, _toDisplayString(_ctx.t('Listed, but its links not followed')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_452, _toDisplayString(_ctx.t('Not listed')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_453, _toDisplayString(_ctx.t('Not listed, and its links not followed')), 1 /* TEXT */)
-                  ], 8 /* PROPS */, _hoisted_449), [
+                    _createElementVNode("option", _hoisted_452, _toDisplayString(_ctx.t('Listed, and its links followed')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_453, _toDisplayString(_ctx.t('Listed, but its links not followed')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_454, _toDisplayString(_ctx.t('Not listed')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_455, _toDisplayString(_ctx.t('Not listed, and its links not followed')), 1 /* TEXT */)
+                  ], 8 /* PROPS */, _hoisted_451), [
                     [_vModelSelect, _ctx.bookSet.head.robots]
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_454, [
+                _createElementVNode("div", _hoisted_456, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Address of the page (canonical URL)')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("input", {
                     type: "text",
                     "onUpdate:modelValue": _cache[309] || (_cache[309] = $event => ((_ctx.bookSet.head.canonical) = $event)),
                     placeholder: "https://",
                     disabled: _ctx.book.readOnly
-                  }, null, 8 /* PROPS */, _hoisted_455), [
+                  }, null, 8 /* PROPS */, _hoisted_457), [
                     [_vModelText, _ctx.bookSet.head.canonical]
                   ]),
-                  _createElementVNode("p", _hoisted_456, _toDisplayString(_ctx.t('Where the page is published. Only an address beginning with http:// or https:// is written.')), 1 /* TEXT */)
+                  _createElementVNode("p", _hoisted_458, _toDisplayString(_ctx.t('Where the page is published. Only an address beginning with http:// or https:// is written.')), 1 /* TEXT */)
                 ])
               ]),
               _createElementVNode("section", null, [
                 _createElementVNode("h4", null, _toDisplayString(_ctx.t('When shared on social media')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_457, [
-                  _createElementVNode("div", _hoisted_458, [
+                _createElementVNode("div", _hoisted_459, [
+                  _createElementVNode("div", _hoisted_460, [
                     _createElementVNode("label", null, _toDisplayString(_ctx.t('Title shown')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("input", {
                       type: "text",
                       "onUpdate:modelValue": _cache[310] || (_cache[310] = $event => ((_ctx.bookSet.head.ogTitle) = $event)),
                       placeholder: _ctx.bookSet.title,
                       disabled: _ctx.book.readOnly
-                    }, null, 8 /* PROPS */, _hoisted_459), [
+                    }, null, 8 /* PROPS */, _hoisted_461), [
                       [_vModelText, _ctx.bookSet.head.ogTitle]
                     ])
                   ]),
-                  _createElementVNode("div", _hoisted_460, [
+                  _createElementVNode("div", _hoisted_462, [
                     _createElementVNode("label", null, _toDisplayString(_ctx.t('Site name')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("input", {
                       type: "text",
                       "onUpdate:modelValue": _cache[311] || (_cache[311] = $event => ((_ctx.bookSet.head.ogSiteName) = $event)),
                       disabled: _ctx.book.readOnly
-                    }, null, 8 /* PROPS */, _hoisted_461), [
+                    }, null, 8 /* PROPS */, _hoisted_463), [
                       [_vModelText, _ctx.bookSet.head.ogSiteName]
                     ])
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_462, [
+                _createElementVNode("div", _hoisted_464, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Description shown')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("textarea", {
                     rows: "2",
                     "onUpdate:modelValue": _cache[312] || (_cache[312] = $event => ((_ctx.bookSet.head.ogDescription) = $event)),
                     placeholder: _ctx.bookSet.head.description,
                     disabled: _ctx.book.readOnly
-                  }, null, 8 /* PROPS */, _hoisted_463), [
+                  }, null, 8 /* PROPS */, _hoisted_465), [
                     [_vModelText, _ctx.bookSet.head.ogDescription]
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_464, [
+                _createElementVNode("div", _hoisted_466, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Picture (address)')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("input", {
                     type: "text",
                     "onUpdate:modelValue": _cache[313] || (_cache[313] = $event => ((_ctx.bookSet.head.ogImage) = $event)),
                     placeholder: "https://",
                     disabled: _ctx.book.readOnly
-                  }, null, 8 /* PROPS */, _hoisted_465), [
+                  }, null, 8 /* PROPS */, _hoisted_467), [
                     [_vModelText, _ctx.bookSet.head.ogImage]
                   ]),
-                  _createElementVNode("p", _hoisted_466, _toDisplayString(_ctx.t('The picture shown with the link. It has to be on the web: a picture inside the book cannot be used.')), 1 /* TEXT */)
+                  _createElementVNode("p", _hoisted_468, _toDisplayString(_ctx.t('The picture shown with the link. It has to be on the web: a picture inside the book cannot be used.')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("div", _hoisted_467, [
-                  _createElementVNode("div", _hoisted_468, [
+                _createElementVNode("div", _hoisted_469, [
+                  _createElementVNode("div", _hoisted_470, [
                     _createElementVNode("label", null, _toDisplayString(_ctx.t('Kind of page')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("select", {
                       "onUpdate:modelValue": _cache[314] || (_cache[314] = $event => ((_ctx.bookSet.head.ogType) = $event)),
                       disabled: _ctx.book.readOnly
                     }, [
-                      _createElementVNode("option", _hoisted_470, _toDisplayString(_ctx.t('Not given')), 1 /* TEXT */),
-                      _createElementVNode("option", _hoisted_471, _toDisplayString(_ctx.t('An article')), 1 /* TEXT */),
-                      _createElementVNode("option", _hoisted_472, _toDisplayString(_ctx.t('A website')), 1 /* TEXT */)
-                    ], 8 /* PROPS */, _hoisted_469), [
+                      _createElementVNode("option", _hoisted_472, _toDisplayString(_ctx.t('Not given')), 1 /* TEXT */),
+                      _createElementVNode("option", _hoisted_473, _toDisplayString(_ctx.t('An article')), 1 /* TEXT */),
+                      _createElementVNode("option", _hoisted_474, _toDisplayString(_ctx.t('A website')), 1 /* TEXT */)
+                    ], 8 /* PROPS */, _hoisted_471), [
                       [_vModelSelect, _ctx.bookSet.head.ogType]
                     ])
                   ]),
-                  _createElementVNode("div", _hoisted_473, [
+                  _createElementVNode("div", _hoisted_475, [
                     _createElementVNode("label", null, _toDisplayString(_ctx.t('Card')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("select", {
                       "onUpdate:modelValue": _cache[315] || (_cache[315] = $event => ((_ctx.bookSet.head.twitterCard) = $event)),
                       disabled: _ctx.book.readOnly
                     }, [
-                      _createElementVNode("option", _hoisted_475, _toDisplayString(_ctx.t('Not given')), 1 /* TEXT */),
-                      _createElementVNode("option", _hoisted_476, _toDisplayString(_ctx.t('Small picture')), 1 /* TEXT */),
-                      _createElementVNode("option", _hoisted_477, _toDisplayString(_ctx.t('Large picture')), 1 /* TEXT */)
-                    ], 8 /* PROPS */, _hoisted_474), [
+                      _createElementVNode("option", _hoisted_477, _toDisplayString(_ctx.t('Not given')), 1 /* TEXT */),
+                      _createElementVNode("option", _hoisted_478, _toDisplayString(_ctx.t('Small picture')), 1 /* TEXT */),
+                      _createElementVNode("option", _hoisted_479, _toDisplayString(_ctx.t('Large picture')), 1 /* TEXT */)
+                    ], 8 /* PROPS */, _hoisted_476), [
                       [_vModelSelect, _ctx.bookSet.head.twitterCard]
                     ])
                   ])
                 ])
               ])
             ]),
-            _createElementVNode("div", _hoisted_478, [
+            _createElementVNode("div", _hoisted_480, [
               _createElementVNode("button", {
                 class: "cb-btn ghost",
                 onClick: _cache[316] || (_cache[316] = $event => (_ctx.bookSet.open = false))
@@ -13442,29 +13447,29 @@ return function render(_ctx, _cache) {
                 class: "cb-btn primary",
                 onClick: _cache[317] || (_cache[317] = (...args) => (_ctx.applyBookSettings && _ctx.applyBookSettings(...args))),
                 disabled: _ctx.book.readOnly
-              }, _toDisplayString(_ctx.t('Apply')), 9 /* TEXT, PROPS */, _hoisted_479)
+              }, _toDisplayString(_ctx.t('Apply')), 9 /* TEXT, PROPS */, _hoisted_481)
             ])
           ])
         ]))
       : _createCommentVNode("v-if", true),
     _createCommentVNode(" cropping a picture (EditBase's): a shape for the frame and a place to look at "),
     (_ctx.cropOpen)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_480, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_482, [
           _createElementVNode("div", {
             class: "cb-modal cb-crop",
             style: {"width":"min(520px,100%)"},
             onClick: _cache[324] || (_cache[324] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('Crop')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_481, [
-              _createElementVNode("div", _hoisted_482, [
+            _createElementVNode("div", _hoisted_483, [
+              _createElementVNode("div", _hoisted_484, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Shape')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("select", {
                   "onUpdate:modelValue": _cache[319] || (_cache[319] = $event => ((_ctx.crop.ratio) = $event))
                 }, [
-                  _createElementVNode("option", _hoisted_483, _toDisplayString(_ctx.t('The whole picture')), 1 /* TEXT */),
-                  _createElementVNode("option", _hoisted_484, _toDisplayString(_ctx.t('Square (1:1)')), 1 /* TEXT */),
-                  _hoisted_485
+                  _createElementVNode("option", _hoisted_485, _toDisplayString(_ctx.t('The whole picture')), 1 /* TEXT */),
+                  _createElementVNode("option", _hoisted_486, _toDisplayString(_ctx.t('Square (1:1)')), 1 /* TEXT */),
+                  _hoisted_487
                 ], 512 /* NEED_PATCH */), [
                   [_vModelSelect, _ctx.crop.ratio]
                 ])
@@ -13479,13 +13484,13 @@ return function render(_ctx, _cache) {
                     _createElementVNode("img", {
                       src: _ctx.cropSrc,
                       style: _normalizeStyle({ objectPosition: _ctx.crop.x + '% ' + _ctx.crop.y + '%' })
-                    }, null, 12 /* STYLE, PROPS */, _hoisted_490),
-                    _createElementVNode("span", _hoisted_491, _toDisplayString(_ctx.t('Drag the picture to choose what shows.')), 1 /* TEXT */)
+                    }, null, 12 /* STYLE, PROPS */, _hoisted_492),
+                    _createElementVNode("span", _hoisted_493, _toDisplayString(_ctx.t('Drag the picture to choose what shows.')), 1 /* TEXT */)
                   ], 36 /* STYLE, NEED_HYDRATION */))
                 : _createCommentVNode("v-if", true),
-              _createElementVNode("p", _hoisted_492, _toDisplayString(_ctx.t('Nothing is cut away: the whole picture stays in the file and the frame simply shows part of it, so the crop can be changed or undone at any time.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_494, _toDisplayString(_ctx.t('Nothing is cut away: the whole picture stays in the file and the frame simply shows part of it, so the crop can be changed or undone at any time.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_493, [
+            _createElementVNode("div", _hoisted_495, [
               _createElementVNode("button", {
                 class: "cb-btn ghost",
                 onClick: _cache[321] || (_cache[321] = $event => (_ctx.crop.ratio = ''))
@@ -13503,15 +13508,15 @@ return function render(_ctx, _cache) {
         ]))
       : _createCommentVNode("v-if", true),
     (_ctx.altOpen)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_494, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_496, [
           _createElementVNode("div", {
             class: "cb-modal",
             style: {"width":"min(520px,100%)"},
             onClick: _cache[329] || (_cache[329] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('Alternative text…')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_495, [
-              _createElementVNode("div", _hoisted_496, [
+            _createElementVNode("div", _hoisted_497, [
+              _createElementVNode("div", _hoisted_498, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Alternative text')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("input", {
                   type: "text",
@@ -13523,9 +13528,9 @@ return function render(_ctx, _cache) {
                   [_vModelText, _ctx.altText]
                 ])
               ]),
-              _createElementVNode("p", _hoisted_497, _toDisplayString(_ctx.t('This is what a screen reader says, and what shows if the picture cannot be loaded. It is written into the file as the alt attribute.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_499, _toDisplayString(_ctx.t('This is what a screen reader says, and what shows if the picture cannot be loaded. It is written into the file as the alt attribute.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_498, [
+            _createElementVNode("div", _hoisted_500, [
               _createElementVNode("button", {
                 class: "cb-btn ghost",
                 onClick: _cache[327] || (_cache[327] = $event => (_ctx.altOpen = false))
@@ -13540,7 +13545,7 @@ return function render(_ctx, _cache) {
       : _createCommentVNode("v-if", true),
     _createCommentVNode(" the cell properties "),
     (_ctx.cellPropsOpen)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_499, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_501, [
           _createElementVNode("div", {
             class: "cb-modal cb-cellprops",
             style: {"width":"min(640px,100%)"},
@@ -13548,39 +13553,39 @@ return function render(_ctx, _cache) {
           }, [
             _createElementVNode("h3", null, [
               _createTextVNode(_toDisplayString(_ctx.t('Cell properties')) + " ", 1 /* TEXT */),
-              _createElementVNode("span", _hoisted_500, _toDisplayString(_ctx.selText), 1 /* TEXT */)
+              _createElementVNode("span", _hoisted_502, _toDisplayString(_ctx.selText), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_501, [
+            _createElementVNode("div", _hoisted_503, [
               (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.cellTabs, (tb) => {
                 return (_openBlock(), _createElementBlock("button", {
                   key: tb.key,
                   class: _normalizeClass(["cb-fp-tab", { on: _ctx.cellTab === tb.key }]),
                   role: "tab",
                   onClick: $event => (_ctx.cellTab = tb.key)
-                }, _toDisplayString(tb.label), 11 /* TEXT, CLASS, PROPS */, _hoisted_502))
+                }, _toDisplayString(tb.label), 11 /* TEXT, CLASS, PROPS */, _hoisted_504))
               }), 128 /* KEYED_FRAGMENT */))
             ]),
-            _createElementVNode("div", _hoisted_503, [
+            _createElementVNode("div", _hoisted_505, [
               (_ctx.cellTab === 'number')
-                ? (_openBlock(), _createElementBlock("div", _hoisted_504, [
-                    _createElementVNode("div", _hoisted_505, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_506, [
+                    _createElementVNode("div", _hoisted_507, [
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.numCats, (c) => {
                         return (_openBlock(), _createElementBlock("button", {
                           key: c.key,
                           class: _normalizeClass(["cb-nf-cat", { on: _ctx.numUi.cat === c.key }]),
                           onClick: $event => {_ctx.numUi.cat = c.key; _ctx.numBuild()}
-                        }, _toDisplayString(c.label), 11 /* TEXT, CLASS, PROPS */, _hoisted_506))
+                        }, _toDisplayString(c.label), 11 /* TEXT, CLASS, PROPS */, _hoisted_508))
                       }), 128 /* KEYED_FRAGMENT */))
                     ]),
-                    _createElementVNode("div", _hoisted_507, [
-                      _createElementVNode("div", _hoisted_508, [
-                        _createElementVNode("span", _hoisted_509, _toDisplayString(_ctx.t('Sample')), 1 /* TEXT */),
-                        _createElementVNode("span", _hoisted_510, _toDisplayString(_ctx.numPreview), 1 /* TEXT */)
+                    _createElementVNode("div", _hoisted_509, [
+                      _createElementVNode("div", _hoisted_510, [
+                        _createElementVNode("span", _hoisted_511, _toDisplayString(_ctx.t('Sample')), 1 /* TEXT */),
+                        _createElementVNode("span", _hoisted_512, _toDisplayString(_ctx.numPreview), 1 /* TEXT */)
                       ]),
-                      _createElementVNode("p", _hoisted_511, _toDisplayString(_ctx.numCatAbout), 1 /* TEXT */),
+                      _createElementVNode("p", _hoisted_513, _toDisplayString(_ctx.numCatAbout), 1 /* TEXT */),
                       (['number', 'percent', 'currency', 'sci'].indexOf(_ctx.numUi.cat) >= 0)
-                        ? (_openBlock(), _createElementBlock("div", _hoisted_512, [
-                            _createElementVNode("div", _hoisted_513, [
+                        ? (_openBlock(), _createElementBlock("div", _hoisted_514, [
+                            _createElementVNode("div", _hoisted_515, [
                               _createElementVNode("label", null, _toDisplayString(_ctx.t('Decimal places')), 1 /* TEXT */),
                               _withDirectives(_createElementVNode("input", {
                                 type: "number",
@@ -13599,9 +13604,9 @@ return function render(_ctx, _cache) {
                               ])
                             ]),
                             (_ctx.numUi.cat === 'number' || _ctx.numUi.cat === 'currency')
-                              ? (_openBlock(), _createElementBlock("div", _hoisted_514, [
-                                  _hoisted_515,
-                                  _createElementVNode("label", _hoisted_516, [
+                              ? (_openBlock(), _createElementBlock("div", _hoisted_516, [
+                                  _hoisted_517,
+                                  _createElementVNode("label", _hoisted_518, [
                                     _withDirectives(_createElementVNode("input", {
                                       type: "checkbox",
                                       "onUpdate:modelValue": _cache[332] || (_cache[332] = $event => ((_ctx.numUi.sep) = $event)),
@@ -13614,20 +13619,20 @@ return function render(_ctx, _cache) {
                                 ]))
                               : _createCommentVNode("v-if", true),
                             (_ctx.numUi.cat === 'currency')
-                              ? (_openBlock(), _createElementBlock("div", _hoisted_517, [
+                              ? (_openBlock(), _createElementBlock("div", _hoisted_519, [
                                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Currency symbol')), 1 /* TEXT */),
                                   _withDirectives(_createElementVNode("select", {
                                     "onUpdate:modelValue": _cache[334] || (_cache[334] = $event => ((_ctx.numUi.cur) = $event)),
                                     onChange: _cache[335] || (_cache[335] = (...args) => (_ctx.numBuild && _ctx.numBuild(...args)))
-                                  }, _hoisted_522, 544 /* NEED_HYDRATION, NEED_PATCH */), [
+                                  }, _hoisted_524, 544 /* NEED_HYDRATION, NEED_PATCH */), [
                                     [_vModelSelect, _ctx.numUi.cur]
                                   ])
                                 ]))
                               : _createCommentVNode("v-if", true),
                             (_ctx.numUi.cat === 'number' || _ctx.numUi.cat === 'currency')
-                              ? (_openBlock(), _createElementBlock("div", _hoisted_523, [
-                                  _hoisted_524,
-                                  _createElementVNode("label", _hoisted_525, [
+                              ? (_openBlock(), _createElementBlock("div", _hoisted_525, [
+                                  _hoisted_526,
+                                  _createElementVNode("label", _hoisted_527, [
                                     _withDirectives(_createElementVNode("input", {
                                       type: "checkbox",
                                       "onUpdate:modelValue": _cache[336] || (_cache[336] = $event => ((_ctx.numUi.red) = $event)),
@@ -13642,30 +13647,30 @@ return function render(_ctx, _cache) {
                           ]))
                         : _createCommentVNode("v-if", true),
                       (_ctx.numUi.cat === 'date')
-                        ? (_openBlock(), _createElementBlock("div", _hoisted_526, [
+                        ? (_openBlock(), _createElementBlock("div", _hoisted_528, [
                             _createElementVNode("label", null, _toDisplayString(_ctx.t('Date style')), 1 /* TEXT */),
                             _withDirectives(_createElementVNode("select", {
                               "onUpdate:modelValue": _cache[338] || (_cache[338] = $event => ((_ctx.numUi.date) = $event)),
                               onChange: _cache[339] || (_cache[339] = (...args) => (_ctx.numBuild && _ctx.numBuild(...args)))
-                            }, _hoisted_533, 544 /* NEED_HYDRATION, NEED_PATCH */), [
+                            }, _hoisted_535, 544 /* NEED_HYDRATION, NEED_PATCH */), [
                               [_vModelSelect, _ctx.numUi.date]
                             ])
                           ]))
                         : _createCommentVNode("v-if", true),
                       (_ctx.numUi.cat === 'time')
-                        ? (_openBlock(), _createElementBlock("div", _hoisted_534, [
+                        ? (_openBlock(), _createElementBlock("div", _hoisted_536, [
                             _createElementVNode("label", null, _toDisplayString(_ctx.t('Time style')), 1 /* TEXT */),
                             _withDirectives(_createElementVNode("select", {
                               "onUpdate:modelValue": _cache[340] || (_cache[340] = $event => ((_ctx.numUi.time) = $event)),
                               onChange: _cache[341] || (_cache[341] = (...args) => (_ctx.numBuild && _ctx.numBuild(...args)))
-                            }, _hoisted_537, 544 /* NEED_HYDRATION, NEED_PATCH */), [
+                            }, _hoisted_539, 544 /* NEED_HYDRATION, NEED_PATCH */), [
                               [_vModelSelect, _ctx.numUi.time]
                             ])
                           ]))
                         : _createCommentVNode("v-if", true),
                       (_ctx.numUi.cat === 'custom')
                         ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
-                            _createElementVNode("div", _hoisted_538, [
+                            _createElementVNode("div", _hoisted_540, [
                               _createElementVNode("label", null, _toDisplayString(_ctx.t('Format code')), 1 /* TEXT */),
                               _withDirectives(_createElementVNode("input", {
                                 type: "text",
@@ -13675,7 +13680,7 @@ return function render(_ctx, _cache) {
                                 [_vModelText, _ctx.cellProps.fmt]
                               ])
                             ]),
-                            _createElementVNode("div", _hoisted_539, [
+                            _createElementVNode("div", _hoisted_541, [
                               (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.numExamples, (x) => {
                                 return (_openBlock(), _createElementBlock("button", {
                                   key: x.code,
@@ -13683,8 +13688,8 @@ return function render(_ctx, _cache) {
                                   onClick: $event => (_ctx.cellProps.fmt = x.code)
                                 }, [
                                   _createElementVNode("code", null, _toDisplayString(x.code), 1 /* TEXT */),
-                                  _createElementVNode("span", _hoisted_541, _toDisplayString(_ctx.numSampleOf(x.code)), 1 /* TEXT */)
-                                ], 10 /* CLASS, PROPS */, _hoisted_540))
+                                  _createElementVNode("span", _hoisted_543, _toDisplayString(_ctx.numSampleOf(x.code)), 1 /* TEXT */)
+                                ], 10 /* CLASS, PROPS */, _hoisted_542))
                               }), 128 /* KEYED_FRAGMENT */))
                             ])
                           ], 64 /* STABLE_FRAGMENT */))
@@ -13693,36 +13698,36 @@ return function render(_ctx, _cache) {
                   ]))
                 : _createCommentVNode("v-if", true),
               (_ctx.cellTab === 'align')
-                ? (_openBlock(), _createElementBlock("div", _hoisted_542, [
-                    _createElementVNode("div", _hoisted_543, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_544, [
+                    _createElementVNode("div", _hoisted_545, [
                       _createElementVNode("label", null, _toDisplayString(_ctx.t('Across the cell')), 1 /* TEXT */),
                       _withDirectives(_createElementVNode("select", {
                         "onUpdate:modelValue": _cache[343] || (_cache[343] = $event => ((_ctx.cellProps.ha) = $event))
                       }, [
-                        _createElementVNode("option", _hoisted_544, _toDisplayString(_ctx.t('Default (numbers right, text left)')), 1 /* TEXT */),
-                        _createElementVNode("option", _hoisted_545, _toDisplayString(_ctx.t('Left')), 1 /* TEXT */),
-                        _createElementVNode("option", _hoisted_546, _toDisplayString(_ctx.t('Centre')), 1 /* TEXT */),
-                        _createElementVNode("option", _hoisted_547, _toDisplayString(_ctx.t('Right')), 1 /* TEXT */),
-                        _createElementVNode("option", _hoisted_548, _toDisplayString(_ctx.t('Justified')), 1 /* TEXT */)
+                        _createElementVNode("option", _hoisted_546, _toDisplayString(_ctx.t('Default (numbers right, text left)')), 1 /* TEXT */),
+                        _createElementVNode("option", _hoisted_547, _toDisplayString(_ctx.t('Left')), 1 /* TEXT */),
+                        _createElementVNode("option", _hoisted_548, _toDisplayString(_ctx.t('Centre')), 1 /* TEXT */),
+                        _createElementVNode("option", _hoisted_549, _toDisplayString(_ctx.t('Right')), 1 /* TEXT */),
+                        _createElementVNode("option", _hoisted_550, _toDisplayString(_ctx.t('Justified')), 1 /* TEXT */)
                       ], 512 /* NEED_PATCH */), [
                         [_vModelSelect, _ctx.cellProps.ha]
                       ])
                     ]),
-                    _createElementVNode("div", _hoisted_549, [
+                    _createElementVNode("div", _hoisted_551, [
                       _createElementVNode("label", null, _toDisplayString(_ctx.t('Up and down in the cell')), 1 /* TEXT */),
                       _withDirectives(_createElementVNode("select", {
                         "onUpdate:modelValue": _cache[344] || (_cache[344] = $event => ((_ctx.cellProps.va) = $event))
                       }, [
-                        _createElementVNode("option", _hoisted_550, _toDisplayString(_ctx.t('At the bottom')), 1 /* TEXT */),
-                        _createElementVNode("option", _hoisted_551, _toDisplayString(_ctx.t('At the top')), 1 /* TEXT */),
-                        _createElementVNode("option", _hoisted_552, _toDisplayString(_ctx.t('In the middle')), 1 /* TEXT */)
+                        _createElementVNode("option", _hoisted_552, _toDisplayString(_ctx.t('At the bottom')), 1 /* TEXT */),
+                        _createElementVNode("option", _hoisted_553, _toDisplayString(_ctx.t('At the top')), 1 /* TEXT */),
+                        _createElementVNode("option", _hoisted_554, _toDisplayString(_ctx.t('In the middle')), 1 /* TEXT */)
                       ], 512 /* NEED_PATCH */), [
                         [_vModelSelect, _ctx.cellProps.va]
                       ])
                     ]),
-                    _createElementVNode("div", _hoisted_553, [
-                      _hoisted_554,
-                      _createElementVNode("label", _hoisted_555, [
+                    _createElementVNode("div", _hoisted_555, [
+                      _hoisted_556,
+                      _createElementVNode("label", _hoisted_557, [
                         _withDirectives(_createElementVNode("input", {
                           type: "checkbox",
                           "onUpdate:modelValue": _cache[345] || (_cache[345] = $event => ((_ctx.cellProps.wrap) = $event))
@@ -13735,17 +13740,17 @@ return function render(_ctx, _cache) {
                   ]))
                 : _createCommentVNode("v-if", true),
               (_ctx.cellTab === 'font')
-                ? (_openBlock(), _createElementBlock("div", _hoisted_556, [
-                    _createElementVNode("div", _hoisted_557, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_558, [
+                    _createElementVNode("div", _hoisted_559, [
                       _createElementVNode("label", null, _toDisplayString(_ctx.t('Font')), 1 /* TEXT */),
                       _withDirectives(_createElementVNode("input", {
                         type: "text",
                         "onUpdate:modelValue": _cache[346] || (_cache[346] = $event => ((_ctx.cellProps.font) = $event)),
                         placeholder: _ctx.t('Default font')
-                      }, null, 8 /* PROPS */, _hoisted_558), [
+                      }, null, 8 /* PROPS */, _hoisted_560), [
                         [_vModelText, _ctx.cellProps.font]
                       ]),
-                      _createElementVNode("div", _hoisted_559, [
+                      _createElementVNode("div", _hoisted_561, [
                         _createElementVNode("button", {
                           class: _normalizeClass(["it", { on: !_ctx.cellProps.font }]),
                           onClick: _cache[347] || (_cache[347] = $event => (_ctx.cellProps.font = ''))
@@ -13756,7 +13761,7 @@ return function render(_ctx, _cache) {
                             class: _normalizeClass(["it", { on: _ctx.cellProps.font === f }]),
                             style: _normalizeStyle({ fontFamily: _ctx.fontPreviewStack(f) }),
                             onClick: $event => (_ctx.cellProps.font = f)
-                          }, _toDisplayString(f), 15 /* TEXT, CLASS, STYLE, PROPS */, _hoisted_560))
+                          }, _toDisplayString(f), 15 /* TEXT, CLASS, STYLE, PROPS */, _hoisted_562))
                         }), 128 /* KEYED_FRAGMENT */)),
                         _createElementVNode("button", {
                           class: "it more",
@@ -13764,14 +13769,14 @@ return function render(_ctx, _cache) {
                         }, _toDisplayString(_ctx.t('Another typeface…')), 1 /* TEXT */)
                       ])
                     ]),
-                    _createElementVNode("div", _hoisted_561, [
+                    _createElementVNode("div", _hoisted_563, [
                       _createElementVNode("label", null, _toDisplayString(_ctx.t('Font style')), 1 /* TEXT */),
                       _createElementVNode("input", {
                         type: "text",
                         readonly: "",
                         value: _ctx.cellStyleName
-                      }, null, 8 /* PROPS */, _hoisted_562),
-                      _createElementVNode("div", _hoisted_563, [
+                      }, null, 8 /* PROPS */, _hoisted_564),
+                      _createElementVNode("div", _hoisted_565, [
                         _createElementVNode("button", {
                           class: _normalizeClass(["it", { on: !_ctx.cellProps.b && !_ctx.cellProps.i }]),
                           onClick: _cache[349] || (_cache[349] = $event => {_ctx.cellProps.b = false; _ctx.cellProps.i = false})
@@ -13793,7 +13798,7 @@ return function render(_ctx, _cache) {
                         }, _toDisplayString(_ctx.t('Bold italic')), 3 /* TEXT, CLASS */)
                       ])
                     ]),
-                    _createElementVNode("div", _hoisted_564, [
+                    _createElementVNode("div", _hoisted_566, [
                       _createElementVNode("label", null, _toDisplayString(_ctx.t('Size (pt)')), 1 /* TEXT */),
                       _withDirectives(_createElementVNode("input", {
                         type: "number",
@@ -13802,31 +13807,31 @@ return function render(_ctx, _cache) {
                         step: "0.5",
                         "onUpdate:modelValue": _cache[353] || (_cache[353] = $event => ((_ctx.cellProps.size) = $event)),
                         placeholder: String(_ctx.settings.fontSize)
-                      }, null, 8 /* PROPS */, _hoisted_565), [
+                      }, null, 8 /* PROPS */, _hoisted_567), [
                         [_vModelText, _ctx.cellProps.size]
                       ]),
-                      _createElementVNode("div", _hoisted_566, [
+                      _createElementVNode("div", _hoisted_568, [
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.fontSizes, (n) => {
                           return (_openBlock(), _createElementBlock("button", {
                             key: n,
                             class: _normalizeClass(["it", { on: Number(_ctx.cellProps.size) === n }]),
                             onClick: $event => (_ctx.cellProps.size = n)
-                          }, _toDisplayString(n), 11 /* TEXT, CLASS, PROPS */, _hoisted_567))
+                          }, _toDisplayString(n), 11 /* TEXT, CLASS, PROPS */, _hoisted_569))
                         }), 128 /* KEYED_FRAGMENT */))
                       ])
                     ]),
-                    _createElementVNode("div", _hoisted_568, [
+                    _createElementVNode("div", _hoisted_570, [
                       _createElementVNode("label", null, _toDisplayString(_ctx.t('Text colour')), 1 /* TEXT */),
                       _createElementVNode("input", {
                         type: "color",
                         value: _ctx.cellProps.color || '#000000',
                         onInput: _cache[354] || (_cache[354] = $event => (_ctx.cellProps.color = $event.target.value))
-                      }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_569),
+                      }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_571),
                       _createElementVNode("button", {
                         class: "cb-btn ghost",
                         onClick: _cache[355] || (_cache[355] = $event => (_ctx.cellProps.color = ''))
                       }, _toDisplayString(_ctx.t('Automatic')), 1 /* TEXT */),
-                      _createElementVNode("label", _hoisted_570, [
+                      _createElementVNode("label", _hoisted_572, [
                         _withDirectives(_createElementVNode("input", {
                           type: "checkbox",
                           "onUpdate:modelValue": _cache[356] || (_cache[356] = $event => ((_ctx.cellProps.u) = $event))
@@ -13835,7 +13840,7 @@ return function render(_ctx, _cache) {
                         ]),
                         _createTextVNode(" " + _toDisplayString(_ctx.t('Underline')), 1 /* TEXT */)
                       ]),
-                      _createElementVNode("label", _hoisted_571, [
+                      _createElementVNode("label", _hoisted_573, [
                         _withDirectives(_createElementVNode("input", {
                           type: "checkbox",
                           "onUpdate:modelValue": _cache[357] || (_cache[357] = $event => ((_ctx.cellProps.strike) = $event))
@@ -13845,7 +13850,7 @@ return function render(_ctx, _cache) {
                         _createTextVNode(" " + _toDisplayString(_ctx.t('Strikethrough')), 1 /* TEXT */)
                       ])
                     ]),
-                    _createElementVNode("div", _hoisted_572, [
+                    _createElementVNode("div", _hoisted_574, [
                       _createElementVNode("span", {
                         style: _normalizeStyle({ fontFamily: _ctx.fontPreviewStack(_ctx.cellProps.font || _ctx.fontsInUse.body), fontSize: _ctx.cellProps.size ? _ctx.cellProps.size + 'pt' : null, fontWeight: _ctx.cellProps.b ? 700 : null, fontStyle: _ctx.cellProps.i ? 'italic' : null, textDecoration: [_ctx.cellProps.u ? 'underline' : '', _ctx.cellProps.strike ? 'line-through' : ''].join(' ').trim() || null, color: _ctx.cellProps.color || null })
                       }, _toDisplayString(_ctx.t('Aa あア亜 123')), 5 /* TEXT, STYLE */)
@@ -13853,8 +13858,8 @@ return function render(_ctx, _cache) {
                   ]))
                 : _createCommentVNode("v-if", true),
               (_ctx.cellTab === 'border')
-                ? (_openBlock(), _createElementBlock("div", _hoisted_573, [
-                    _createElementVNode("div", _hoisted_574, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_575, [
+                    _createElementVNode("div", _hoisted_576, [
                       _createElementVNode("label", null, _toDisplayString(_ctx.t('Line style')), 1 /* TEXT */),
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.borderStyles, (st) => {
                         return (_openBlock(), _createElementBlock("button", {
@@ -13866,11 +13871,11 @@ return function render(_ctx, _cache) {
                             class: "ln",
                             style: _normalizeStyle({ borderTop: st.key === 'none' ? '0' : (st.w + 'px ' + st.key + ' currentColor') })
                           }, null, 4 /* STYLE */),
-                          _createElementVNode("span", _hoisted_576, _toDisplayString(st.label), 1 /* TEXT */)
-                        ], 10 /* CLASS, PROPS */, _hoisted_575))
+                          _createElementVNode("span", _hoisted_578, _toDisplayString(st.label), 1 /* TEXT */)
+                        ], 10 /* CLASS, PROPS */, _hoisted_577))
                       }), 128 /* KEYED_FRAGMENT */)),
                       _createCommentVNode(" the thickness as LibreOffice Calc names it (Format Cells, Borders), or a number of pixels "),
-                      _createElementVNode("div", _hoisted_577, [
+                      _createElementVNode("div", _hoisted_579, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Thickness')), 1 /* TEXT */),
                         _createElementVNode("select", {
                           value: _ctx.bordWidthKey,
@@ -13880,13 +13885,13 @@ return function render(_ctx, _cache) {
                             return (_openBlock(), _createElementBlock("option", {
                               key: w.px,
                               value: String(w.px)
-                            }, _toDisplayString(w.label), 9 /* TEXT, PROPS */, _hoisted_579))
+                            }, _toDisplayString(w.label), 9 /* TEXT, PROPS */, _hoisted_581))
                           }), 128 /* KEYED_FRAGMENT */)),
-                          _createElementVNode("option", _hoisted_580, _toDisplayString(_ctx.t('Custom')), 1 /* TEXT */)
-                        ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_578)
+                          _createElementVNode("option", _hoisted_582, _toDisplayString(_ctx.t('Custom')), 1 /* TEXT */)
+                        ], 40 /* PROPS, NEED_HYDRATION */, _hoisted_580)
                       ]),
                       (_ctx.bordWidthKey === 'custom')
-                        ? (_openBlock(), _createElementBlock("div", _hoisted_581, [
+                        ? (_openBlock(), _createElementBlock("div", _hoisted_583, [
                             _createElementVNode("label", null, _toDisplayString(_ctx.t('Thickness (px)')), 1 /* TEXT */),
                             _withDirectives(_createElementVNode("input", {
                               type: "number",
@@ -13904,7 +13909,7 @@ return function render(_ctx, _cache) {
                             ])
                           ]))
                         : _createCommentVNode("v-if", true),
-                      _createElementVNode("div", _hoisted_582, [
+                      _createElementVNode("div", _hoisted_584, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Line colour')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("input", {
                           type: "color",
@@ -13914,10 +13919,10 @@ return function render(_ctx, _cache) {
                         ])
                       ])
                     ]),
-                    _createElementVNode("div", _hoisted_583, [
+                    _createElementVNode("div", _hoisted_585, [
                       _createCommentVNode(" LibreOffice Calc's presets (Line arrangement): one cell has four, a range has the outer border with or without the lines inside "),
-                      _createElementVNode("label", _hoisted_584, _toDisplayString(_ctx.t('Presets')), 1 /* TEXT */),
-                      _createElementVNode("div", _hoisted_585, [
+                      _createElementVNode("label", _hoisted_586, _toDisplayString(_ctx.t('Presets')), 1 /* TEXT */),
+                      _createElementVNode("div", _hoisted_587, [
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.bordPresetList, (p) => {
                           return (_openBlock(), _createElementBlock("button", {
                             key: p.key,
@@ -13925,10 +13930,10 @@ return function render(_ctx, _cache) {
                             onClick: $event => (_ctx.bordPreset(p.key)),
                             title: p.label,
                             "aria-label": p.label
-                          }, _hoisted_588, 10 /* CLASS, PROPS */, _hoisted_586))
+                          }, _hoisted_590, 10 /* CLASS, PROPS */, _hoisted_588))
                         }), 128 /* KEYED_FRAGMENT */))
                       ]),
-                      _createElementVNode("label", _hoisted_589, _toDisplayString(_ctx.t('User-defined')), 1 /* TEXT */),
+                      _createElementVNode("label", _hoisted_591, _toDisplayString(_ctx.t('User-defined')), 1 /* TEXT */),
                       _createElementVNode("div", {
                         class: "cb-bd-pic",
                         style: _normalizeStyle({ display: 'grid', gridTemplateColumns: 'repeat(' + (_ctx.selSpan.cols > 1 ? 2 : 1) + ', 1fr)', gridTemplateRows: 'repeat(' + (_ctx.selSpan.rows > 1 ? 2 : 1) + ', 1fr)' })
@@ -13951,22 +13956,22 @@ return function render(_ctx, _cache) {
                               class: "ln",
                               style: _normalizeStyle(_ctx.edgeLineStyle(e))
                             }, null, 4 /* STYLE */)
-                          ], 10 /* CLASS, PROPS */, _hoisted_590)), [
+                          ], 10 /* CLASS, PROPS */, _hoisted_592)), [
                             [_vShow, (e !== 'insideH' || _ctx.selSpan.rows > 1) && (e !== 'insideV' || _ctx.selSpan.cols > 1)]
                           ])
                         }), 128 /* KEYED_FRAGMENT */))
                       ], 4 /* STYLE */),
-                      _createElementVNode("p", _hoisted_591, _toDisplayString(_ctx.t('Choose a line, then press a preset or an edge of the picture. Edges left grey are not changed.')), 1 /* TEXT */)
+                      _createElementVNode("p", _hoisted_593, _toDisplayString(_ctx.t('Choose a line, then press a preset or an edge of the picture. Edges left grey are not changed.')), 1 /* TEXT */)
                     ])
                   ]))
                 : _createCommentVNode("v-if", true),
               (_ctx.cellTab === 'fill')
-                ? (_openBlock(), _createElementBlock("div", _hoisted_592, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_594, [
                     _createElementVNode("button", {
                       class: _normalizeClass(["cb-btn", { primary: !_ctx.cellProps.bg }]),
                       onClick: _cache[361] || (_cache[361] = $event => (_ctx.cellProps.bg = ''))
                     }, _toDisplayString(_ctx.t('No fill')), 3 /* TEXT, CLASS */),
-                    _createElementVNode("div", _hoisted_593, [
+                    _createElementVNode("div", _hoisted_595, [
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.palette, (c) => {
                         return (_openBlock(), _createElementBlock("button", {
                           key: c,
@@ -13974,7 +13979,7 @@ return function render(_ctx, _cache) {
                           style: _normalizeStyle({ background: c }),
                           onClick: $event => (_ctx.cellProps.bg = c),
                           title: c
-                        }, null, 14 /* CLASS, STYLE, PROPS */, _hoisted_594))
+                        }, null, 14 /* CLASS, STYLE, PROPS */, _hoisted_596))
                       }), 128 /* KEYED_FRAGMENT */))
                     ]),
                     _createElementVNode("label", null, [
@@ -13983,13 +13988,13 @@ return function render(_ctx, _cache) {
                         type: "color",
                         value: _ctx.cellProps.bg || '#ffffff',
                         onInput: _cache[362] || (_cache[362] = $event => (_ctx.cellProps.bg = $event.target.value))
-                      }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_595)
+                      }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_597)
                     ])
                   ]))
                 : _createCommentVNode("v-if", true),
-              _createElementVNode("p", _hoisted_596, _toDisplayString(_ctx.t('This is put on every cell of the selection.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_598, _toDisplayString(_ctx.t('This is put on every cell of the selection.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_597, [
+            _createElementVNode("div", _hoisted_599, [
               _createElementVNode("button", {
                 class: "cb-btn",
                 onClick: _cache[363] || (_cache[363] = $event => (_ctx.cellPropsOpen = false))
@@ -14014,25 +14019,25 @@ return function render(_ctx, _cache) {
             onClick: _cache[372] || (_cache[372] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, "fx " + _toDisplayString(_ctx.t('Insert function')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_598, [
-              _createElementVNode("div", _hoisted_599, [
-                _createElementVNode("div", _hoisted_600, [
+            _createElementVNode("div", _hoisted_600, [
+              _createElementVNode("div", _hoisted_601, [
+                _createElementVNode("div", _hoisted_602, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Category')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[366] || (_cache[366] = $event => ((_ctx.fxGroup) = $event))
                   }, [
-                    _createElementVNode("option", _hoisted_601, _toDisplayString(_ctx.t('All categories')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_603, _toDisplayString(_ctx.t('All categories')), 1 /* TEXT */),
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.fxGroups, (g) => {
                       return (_openBlock(), _createElementBlock("option", {
                         key: g,
                         value: g
-                      }, _toDisplayString(_ctx.t(g)), 9 /* TEXT, PROPS */, _hoisted_602))
+                      }, _toDisplayString(_ctx.t(g)), 9 /* TEXT, PROPS */, _hoisted_604))
                     }), 128 /* KEYED_FRAGMENT */))
                   ], 512 /* NEED_PATCH */), [
                     [_vModelSelect, _ctx.fxGroup]
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_603, [
+                _createElementVNode("div", _hoisted_605, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Search')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("input", {
                     type: "text",
@@ -14040,12 +14045,12 @@ return function render(_ctx, _cache) {
                     "onUpdate:modelValue": _cache[367] || (_cache[367] = $event => ((_ctx.fxQuery) = $event)),
                     placeholder: _ctx.t('Search by name or purpose'),
                     onKeydown: _cache[368] || (_cache[368] = _withKeys(_withModifiers($event => (_ctx.fxInsert()), ["prevent"]), ["enter"]))
-                  }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_604), [
+                  }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_606), [
                     [_vModelText, _ctx.fxQuery]
                   ])
                 ])
               ]),
-              _createElementVNode("div", _hoisted_605, [
+              _createElementVNode("div", _hoisted_607, [
                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.fxList, (f) => {
                   return (_openBlock(), _createElementBlock("button", {
                     key: f.name,
@@ -14054,25 +14059,25 @@ return function render(_ctx, _cache) {
                     onDblclick: _cache[369] || (_cache[369] = $event => (_ctx.fxInsert()))
                   }, [
                     _createElementVNode("b", null, _toDisplayString(f.name), 1 /* TEXT */),
-                    _createElementVNode("span", _hoisted_607, _toDisplayString(_ctx.t(f.description)), 1 /* TEXT */),
-                    _createElementVNode("span", _hoisted_608, _toDisplayString(_ctx.t(f.group)), 1 /* TEXT */)
-                  ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_606))
+                    _createElementVNode("span", _hoisted_609, _toDisplayString(_ctx.t(f.description)), 1 /* TEXT */),
+                    _createElementVNode("span", _hoisted_610, _toDisplayString(_ctx.t(f.group)), 1 /* TEXT */)
+                  ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_608))
                 }), 128 /* KEYED_FRAGMENT */)),
                 (!_ctx.fxList.length)
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_609, _toDisplayString(_ctx.t('No function matches.')), 1 /* TEXT */))
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_611, _toDisplayString(_ctx.t('No function matches.')), 1 /* TEXT */))
                   : _createCommentVNode("v-if", true)
               ]),
               (_ctx.fxCurrent)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_610, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_612, [
                     _createElementVNode("code", null, _toDisplayString(_ctx.fxCurrent.name) + "(" + _toDisplayString(_ctx.fxCurrent.args) + ")", 1 /* TEXT */),
                     _createTextVNode(),
-                    _createElementVNode("span", _hoisted_611, _toDisplayString(_ctx.t(_ctx.fxCurrent.group)), 1 /* TEXT */),
-                    _hoisted_612,
+                    _createElementVNode("span", _hoisted_613, _toDisplayString(_ctx.t(_ctx.fxCurrent.group)), 1 /* TEXT */),
+                    _hoisted_614,
                     _createTextVNode(_toDisplayString(_ctx.t(_ctx.fxCurrent.description)), 1 /* TEXT */)
                   ]))
                 : _createCommentVNode("v-if", true)
             ]),
-            _createElementVNode("div", _hoisted_613, [
+            _createElementVNode("div", _hoisted_615, [
               _createElementVNode("button", {
                 class: "cb-btn",
                 onClick: _cache[370] || (_cache[370] = $event => (_ctx.fxOpen = false))
@@ -14081,22 +14086,22 @@ return function render(_ctx, _cache) {
                 class: "cb-btn primary",
                 disabled: !_ctx.fxCurrent,
                 onClick: _cache[371] || (_cache[371] = $event => (_ctx.fxInsert()))
-              }, _toDisplayString(_ctx.t('Insert')), 9 /* TEXT, PROPS */, _hoisted_614)
+              }, _toDisplayString(_ctx.t('Insert')), 9 /* TEXT, PROPS */, _hoisted_616)
             ])
           ])
         ]))
       : _createCommentVNode("v-if", true),
     _createCommentVNode(" the named cell styles of this book (Calc's 「セルスタイル」) "),
     (_ctx.stylesOpen)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_615, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_617, [
           _createElementVNode("div", {
             class: "cb-modal cb-styles",
             style: {"width":"min(640px,100%)"},
             onClick: _cache[394] || (_cache[394] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('Cell styles of this book')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_616, [
-              _createElementVNode("div", _hoisted_617, [
+            _createElementVNode("div", _hoisted_618, [
+              _createElementVNode("div", _hoisted_619, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Which style')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("select", {
                   "onUpdate:modelValue": _cache[374] || (_cache[374] = $event => ((_ctx.styleKey) = $event)),
@@ -14106,39 +14111,39 @@ return function render(_ctx, _cache) {
                     return (_openBlock(), _createElementBlock("option", {
                       key: st.key,
                       value: st.key
-                    }, _toDisplayString(st.label), 9 /* TEXT, PROPS */, _hoisted_618))
+                    }, _toDisplayString(st.label), 9 /* TEXT, PROPS */, _hoisted_620))
                   }), 128 /* KEYED_FRAGMENT */))
                 ], 544 /* NEED_HYDRATION, NEED_PATCH */), [
                   [_vModelSelect, _ctx.styleKey]
                 ])
               ]),
-              _createElementVNode("div", _hoisted_619, [
-                _createElementVNode("span", _hoisted_620, _toDisplayString(_ctx.t('How it will look')), 1 /* TEXT */),
-                _createElementVNode("div", _hoisted_621, [
+              _createElementVNode("div", _hoisted_621, [
+                _createElementVNode("span", _hoisted_622, _toDisplayString(_ctx.t('How it will look')), 1 /* TEXT */),
+                _createElementVNode("div", _hoisted_623, [
                   _createElementVNode("span", {
                     class: "cell",
                     style: _normalizeStyle(_ctx.styleSampleCss)
                   }, _toDisplayString(_ctx.t('Sample')) + " 1,234.5", 5 /* TEXT, STYLE */)
                 ])
               ]),
-              _createElementVNode("div", _hoisted_622, [
-                _createElementVNode("div", _hoisted_623, [
+              _createElementVNode("div", _hoisted_624, [
+                _createElementVNode("div", _hoisted_625, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Font')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[376] || (_cache[376] = $event => ((_ctx.styleForm.font) = $event))
                   }, [
-                    _createElementVNode("option", _hoisted_624, _toDisplayString(_ctx.t('Default font')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_626, _toDisplayString(_ctx.t('Default font')), 1 /* TEXT */),
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.styleFontList, (f) => {
                       return (_openBlock(), _createElementBlock("option", {
                         key: f,
                         value: f
-                      }, _toDisplayString(f), 9 /* TEXT, PROPS */, _hoisted_625))
+                      }, _toDisplayString(f), 9 /* TEXT, PROPS */, _hoisted_627))
                     }), 128 /* KEYED_FRAGMENT */))
                   ], 512 /* NEED_PATCH */), [
                     [_vModelSelect, _ctx.styleForm.font]
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_626, [
+                _createElementVNode("div", _hoisted_628, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Size (pt)')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("input", {
                     type: "number",
@@ -14147,86 +14152,86 @@ return function render(_ctx, _cache) {
                     step: "0.5",
                     "onUpdate:modelValue": _cache[377] || (_cache[377] = $event => ((_ctx.styleForm.size) = $event)),
                     placeholder: String(_ctx.settings.fontSize)
-                  }, null, 8 /* PROPS */, _hoisted_627), [
+                  }, null, 8 /* PROPS */, _hoisted_629), [
                     [_vModelText, _ctx.styleForm.size]
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_628, [
+                _createElementVNode("div", _hoisted_630, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Number format')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[378] || (_cache[378] = $event => ((_ctx.styleForm.fmt) = $event))
                   }, [
-                    _createElementVNode("option", _hoisted_629, _toDisplayString(_ctx.t('As the cell has it')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_631, _toDisplayString(_ctx.t('As the cell has it')), 1 /* TEXT */),
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.numFormats, (nf) => {
                       return (_openBlock(), _createElementBlock("option", {
                         key: nf.code,
                         value: nf.code
-                      }, _toDisplayString(nf.label), 9 /* TEXT, PROPS */, _hoisted_630))
+                      }, _toDisplayString(nf.label), 9 /* TEXT, PROPS */, _hoisted_632))
                     }), 128 /* KEYED_FRAGMENT */))
                   ], 512 /* NEED_PATCH */), [
                     [_vModelSelect, _ctx.styleForm.fmt]
                   ])
                 ])
               ]),
-              _createElementVNode("div", _hoisted_631, [
+              _createElementVNode("div", _hoisted_633, [
                 _createElementVNode("button", {
                   class: _normalizeClass(["cb-tb", { on: _ctx.styleForm.b }]),
                   onClick: _cache[379] || (_cache[379] = $event => (_ctx.styleForm.b = !_ctx.styleForm.b)),
                   title: _ctx.t('Bold')
-                }, _hoisted_634, 10 /* CLASS, PROPS */, _hoisted_632),
+                }, _hoisted_636, 10 /* CLASS, PROPS */, _hoisted_634),
                 _createElementVNode("button", {
                   class: _normalizeClass(["cb-tb", { on: _ctx.styleForm.i }]),
                   onClick: _cache[380] || (_cache[380] = $event => (_ctx.styleForm.i = !_ctx.styleForm.i)),
                   title: _ctx.t('Italic')
-                }, _hoisted_637, 10 /* CLASS, PROPS */, _hoisted_635),
+                }, _hoisted_639, 10 /* CLASS, PROPS */, _hoisted_637),
                 _createElementVNode("button", {
                   class: _normalizeClass(["cb-tb", { on: _ctx.styleForm.u }]),
                   onClick: _cache[381] || (_cache[381] = $event => (_ctx.styleForm.u = !_ctx.styleForm.u)),
                   title: _ctx.t('Underline')
-                }, _hoisted_640, 10 /* CLASS, PROPS */, _hoisted_638),
-                _hoisted_641,
+                }, _hoisted_642, 10 /* CLASS, PROPS */, _hoisted_640),
+                _hoisted_643,
                 _createElementVNode("button", {
                   class: _normalizeClass(["cb-tb", { on: _ctx.styleForm.ha === 'left' }]),
                   onClick: _cache[382] || (_cache[382] = $event => (_ctx.styleForm.ha = _ctx.styleForm.ha === 'left' ? '' : 'left')),
                   title: _ctx.t('Align left'),
                   innerHTML: _ctx.icons.alignL
-                }, null, 10 /* CLASS, PROPS */, _hoisted_642),
+                }, null, 10 /* CLASS, PROPS */, _hoisted_644),
                 _createElementVNode("button", {
                   class: _normalizeClass(["cb-tb", { on: _ctx.styleForm.ha === 'center' }]),
                   onClick: _cache[383] || (_cache[383] = $event => (_ctx.styleForm.ha = _ctx.styleForm.ha === 'center' ? '' : 'center')),
                   title: _ctx.t('Centre'),
                   innerHTML: _ctx.icons.alignC
-                }, null, 10 /* CLASS, PROPS */, _hoisted_643),
+                }, null, 10 /* CLASS, PROPS */, _hoisted_645),
                 _createElementVNode("button", {
                   class: _normalizeClass(["cb-tb", { on: _ctx.styleForm.ha === 'right' }]),
                   onClick: _cache[384] || (_cache[384] = $event => (_ctx.styleForm.ha = _ctx.styleForm.ha === 'right' ? '' : 'right')),
                   title: _ctx.t('Align right'),
                   innerHTML: _ctx.icons.alignR
-                }, null, 10 /* CLASS, PROPS */, _hoisted_644)
+                }, null, 10 /* CLASS, PROPS */, _hoisted_646)
               ]),
-              _createElementVNode("div", _hoisted_645, [
-                _createElementVNode("div", _hoisted_646, [
+              _createElementVNode("div", _hoisted_647, [
+                _createElementVNode("div", _hoisted_648, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Text colour')), 1 /* TEXT */),
-                  _createElementVNode("div", _hoisted_647, [
+                  _createElementVNode("div", _hoisted_649, [
                     _createElementVNode("input", {
                       type: "color",
                       value: _ctx.styleForm.color || '#000000',
                       onInput: _cache[385] || (_cache[385] = $event => (_ctx.styleForm.color = $event.target.value))
-                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_648),
+                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_650),
                     _createElementVNode("button", {
                       class: "cb-btn ghost",
                       onClick: _cache[386] || (_cache[386] = $event => (_ctx.styleForm.color = ''))
                     }, _toDisplayString(_ctx.t('Automatic')), 1 /* TEXT */)
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_649, [
+                _createElementVNode("div", _hoisted_651, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Fill colour')), 1 /* TEXT */),
-                  _createElementVNode("div", _hoisted_650, [
+                  _createElementVNode("div", _hoisted_652, [
                     _createElementVNode("input", {
                       type: "color",
                       value: _ctx.styleForm.bg || '#ffffff',
                       onInput: _cache[387] || (_cache[387] = $event => (_ctx.styleForm.bg = $event.target.value))
-                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_651),
+                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_653),
                     _createElementVNode("button", {
                       class: "cb-btn ghost",
                       onClick: _cache[388] || (_cache[388] = $event => (_ctx.styleForm.bg = ''))
@@ -14234,23 +14239,23 @@ return function render(_ctx, _cache) {
                   ])
                 ])
               ]),
-              _createElementVNode("div", _hoisted_652, [
-                _createElementVNode("div", _hoisted_653, [
+              _createElementVNode("div", _hoisted_654, [
+                _createElementVNode("div", _hoisted_655, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Borders')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[389] || (_cache[389] = $event => ((_ctx.styleForm.border) = $event))
                   }, [
-                    _createElementVNode("option", _hoisted_654, _toDisplayString(_ctx.t('None')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_655, _toDisplayString(_ctx.t('All borders')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_656, _toDisplayString(_ctx.t('Bottom')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_657, _toDisplayString(_ctx.t('Top')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_658, _toDisplayString(_ctx.t('Top and bottom')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_659, _toDisplayString(_ctx.t('Top, and double underneath')), 1 /* TEXT */)
+                    _createElementVNode("option", _hoisted_656, _toDisplayString(_ctx.t('None')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_657, _toDisplayString(_ctx.t('All borders')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_658, _toDisplayString(_ctx.t('Bottom')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_659, _toDisplayString(_ctx.t('Top')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_660, _toDisplayString(_ctx.t('Top and bottom')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_661, _toDisplayString(_ctx.t('Top, and double underneath')), 1 /* TEXT */)
                   ], 512 /* NEED_PATCH */), [
                     [_vModelSelect, _ctx.styleForm.border]
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_660, [
+                _createElementVNode("div", _hoisted_662, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Line colour')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("input", {
                     type: "color",
@@ -14260,14 +14265,14 @@ return function render(_ctx, _cache) {
                   ])
                 ])
               ]),
-              _createElementVNode("p", _hoisted_661, _toDisplayString(_ctx.t('A cell style is a set of formats with a name, kept in the book. Changing it here changes every cell that carries it. Formats put on a cell by hand afterwards go on top of it.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_663, _toDisplayString(_ctx.t('A cell style is a set of formats with a name, kept in the book. Changing it here changes every cell that carries it. Formats put on a cell by hand afterwards go on top of it.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_662, [
+            _createElementVNode("div", _hoisted_664, [
               _createElementVNode("button", {
                 class: "cb-btn ghost",
                 onClick: _cache[391] || (_cache[391] = (...args) => (_ctx.resetStyle && _ctx.resetStyle(...args)))
               }, _toDisplayString(_ctx.t('Reset this style')), 1 /* TEXT */),
-              _hoisted_663,
+              _hoisted_665,
               _createElementVNode("button", {
                 class: "cb-btn",
                 onClick: _cache[392] || (_cache[392] = $event => (_ctx.stylesOpen = false))
@@ -14282,28 +14287,28 @@ return function render(_ctx, _cache) {
       : _createCommentVNode("v-if", true),
     _createCommentVNode(" paper setup: the paper, the header and footer, the scaling -- kept in the book "),
     (_ctx.paperOpen)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_664, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_666, [
           _createElementVNode("div", {
             class: "cb-modal cb-tabbed",
             style: {"width":"min(620px,100%)"},
             onClick: _cache[439] || (_cache[439] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, "🖹 " + _toDisplayString(_ctx.t('Paper setup')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_665, [
+            _createElementVNode("div", _hoisted_667, [
               (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.paperTabs, (tb) => {
                 return (_openBlock(), _createElementBlock("button", {
                   key: tb.key,
                   class: _normalizeClass(["cb-fp-tab", { on: _ctx.paperTab === tb.key }]),
                   role: "tab",
                   onClick: $event => (_ctx.paperTab = tb.key)
-                }, _toDisplayString(tb.label), 11 /* TEXT, CLASS, PROPS */, _hoisted_666))
+                }, _toDisplayString(tb.label), 11 /* TEXT, CLASS, PROPS */, _hoisted_668))
               }), 128 /* KEYED_FRAGMENT */))
             ]),
-            _createElementVNode("div", _hoisted_667, [
+            _createElementVNode("div", _hoisted_669, [
               (_ctx.paperTab === 'paper')
                 ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
-                    _createElementVNode("div", _hoisted_668, [
-                      _createElementVNode("div", _hoisted_669, [
+                    _createElementVNode("div", _hoisted_670, [
+                      _createElementVNode("div", _hoisted_671, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Paper size')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("select", {
                           "onUpdate:modelValue": _cache[395] || (_cache[395] = $event => ((_ctx.paper.size) = $event)),
@@ -14313,27 +14318,27 @@ return function render(_ctx, _cache) {
                             return (_openBlock(), _createElementBlock("option", {
                               key: p,
                               value: p
-                            }, _toDisplayString(p), 9 /* TEXT, PROPS */, _hoisted_670))
+                            }, _toDisplayString(p), 9 /* TEXT, PROPS */, _hoisted_672))
                           }), 128 /* KEYED_FRAGMENT */))
                         ], 544 /* NEED_HYDRATION, NEED_PATCH */), [
                           [_vModelSelect, _ctx.paper.size]
                         ])
                       ]),
-                      _createElementVNode("div", _hoisted_671, [
+                      _createElementVNode("div", _hoisted_673, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Orientation')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("select", {
                           "onUpdate:modelValue": _cache[397] || (_cache[397] = $event => ((_ctx.paper.orientation) = $event)),
                           onChange: _cache[398] || (_cache[398] = (...args) => (_ctx.touchPaper && _ctx.touchPaper(...args)))
                         }, [
-                          _createElementVNode("option", _hoisted_672, _toDisplayString(_ctx.t('Portrait')), 1 /* TEXT */),
-                          _createElementVNode("option", _hoisted_673, _toDisplayString(_ctx.t('Landscape')), 1 /* TEXT */)
+                          _createElementVNode("option", _hoisted_674, _toDisplayString(_ctx.t('Portrait')), 1 /* TEXT */),
+                          _createElementVNode("option", _hoisted_675, _toDisplayString(_ctx.t('Landscape')), 1 /* TEXT */)
                         ], 544 /* NEED_HYDRATION, NEED_PATCH */), [
                           [_vModelSelect, _ctx.paper.orientation]
                         ])
                       ])
                     ]),
-                    _createElementVNode("div", _hoisted_674, [
-                      _createElementVNode("div", _hoisted_675, [
+                    _createElementVNode("div", _hoisted_676, [
+                      _createElementVNode("div", _hoisted_677, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Top margin (mm)')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("input", {
                           type: "number",
@@ -14351,7 +14356,7 @@ return function render(_ctx, _cache) {
                           ]
                         ])
                       ]),
-                      _createElementVNode("div", _hoisted_676, [
+                      _createElementVNode("div", _hoisted_678, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Bottom margin (mm)')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("input", {
                           type: "number",
@@ -14369,7 +14374,7 @@ return function render(_ctx, _cache) {
                           ]
                         ])
                       ]),
-                      _createElementVNode("div", _hoisted_677, [
+                      _createElementVNode("div", _hoisted_679, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Left margin (mm)')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("input", {
                           type: "number",
@@ -14387,7 +14392,7 @@ return function render(_ctx, _cache) {
                           ]
                         ])
                       ]),
-                      _createElementVNode("div", _hoisted_678, [
+                      _createElementVNode("div", _hoisted_680, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Right margin (mm)')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("input", {
                           type: "number",
@@ -14410,9 +14415,9 @@ return function render(_ctx, _cache) {
                 : _createCommentVNode("v-if", true),
               (_ctx.paperTab === 'run')
                 ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
-                    _createElementVNode("h4", _hoisted_679, _toDisplayString(_ctx.t('Header')), 1 /* TEXT */),
-                    _createElementVNode("div", _hoisted_680, [
-                      _createElementVNode("div", _hoisted_681, [
+                    _createElementVNode("h4", _hoisted_681, _toDisplayString(_ctx.t('Header')), 1 /* TEXT */),
+                    _createElementVNode("div", _hoisted_682, [
+                      _createElementVNode("div", _hoisted_683, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Left')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("input", {
                           type: "text",
@@ -14424,7 +14429,7 @@ return function render(_ctx, _cache) {
                           [_vModelText, _ctx.paper.header.l]
                         ])
                       ]),
-                      _createElementVNode("div", _hoisted_682, [
+                      _createElementVNode("div", _hoisted_684, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Centre')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("input", {
                           type: "text",
@@ -14436,7 +14441,7 @@ return function render(_ctx, _cache) {
                           [_vModelText, _ctx.paper.header.c]
                         ])
                       ]),
-                      _createElementVNode("div", _hoisted_683, [
+                      _createElementVNode("div", _hoisted_685, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Right')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("input", {
                           type: "text",
@@ -14449,9 +14454,9 @@ return function render(_ctx, _cache) {
                         ])
                       ])
                     ]),
-                    _createElementVNode("h4", _hoisted_684, _toDisplayString(_ctx.t('Footer')), 1 /* TEXT */),
-                    _createElementVNode("div", _hoisted_685, [
-                      _createElementVNode("div", _hoisted_686, [
+                    _createElementVNode("h4", _hoisted_686, _toDisplayString(_ctx.t('Footer')), 1 /* TEXT */),
+                    _createElementVNode("div", _hoisted_687, [
+                      _createElementVNode("div", _hoisted_688, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Left')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("input", {
                           type: "text",
@@ -14463,7 +14468,7 @@ return function render(_ctx, _cache) {
                           [_vModelText, _ctx.paper.footer.l]
                         ])
                       ]),
-                      _createElementVNode("div", _hoisted_687, [
+                      _createElementVNode("div", _hoisted_689, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Centre')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("input", {
                           type: "text",
@@ -14475,7 +14480,7 @@ return function render(_ctx, _cache) {
                           [_vModelText, _ctx.paper.footer.c]
                         ])
                       ]),
-                      _createElementVNode("div", _hoisted_688, [
+                      _createElementVNode("div", _hoisted_690, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Right')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("input", {
                           type: "text",
@@ -14488,38 +14493,38 @@ return function render(_ctx, _cache) {
                         ])
                       ])
                     ]),
-                    _createElementVNode("h4", _hoisted_689, _toDisplayString(_ctx.t('The parts that change')), 1 /* TEXT */),
-                    _createElementVNode("div", _hoisted_690, [
+                    _createElementVNode("h4", _hoisted_691, _toDisplayString(_ctx.t('The parts that change')), 1 /* TEXT */),
+                    _createElementVNode("div", _hoisted_692, [
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.runTokens, (k) => {
                         return (_openBlock(), _createElementBlock("button", {
                           class: "cb-btn ghost",
                           key: k.tag,
                           onClick: $event => (_ctx.putRunToken(k.tag)),
                           title: k.what
-                        }, _toDisplayString(k.tag), 9 /* TEXT, PROPS */, _hoisted_691))
+                        }, _toDisplayString(k.tag), 9 /* TEXT, PROPS */, _hoisted_693))
                       }), 128 /* KEYED_FRAGMENT */))
                     ]),
-                    _createElementVNode("p", _hoisted_692, _toDisplayString(_ctx.t('Anything in braces is filled in as the sheet is printed: {page} is the number of the page and {pages} how many there are (both counted by the printer), {sheet} the name of the sheet, {title} the name of the book, {name} its file name, and {date} and {time} the day and hour it was printed.')), 1 /* TEXT */)
+                    _createElementVNode("p", _hoisted_694, _toDisplayString(_ctx.t('Anything in braces is filled in as the sheet is printed: {page} is the number of the page and {pages} how many there are (both counted by the printer), {sheet} the name of the sheet, {title} the name of the book, {name} its file name, and {date} and {time} the day and hour it was printed.')), 1 /* TEXT */)
                   ], 64 /* STABLE_FRAGMENT */))
                 : _createCommentVNode("v-if", true),
               (_ctx.paperTab === 'scale')
                 ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
-                    _createElementVNode("div", _hoisted_693, [
+                    _createElementVNode("div", _hoisted_695, [
                       _createElementVNode("label", null, _toDisplayString(_ctx.t('Scaling')), 1 /* TEXT */),
                       _withDirectives(_createElementVNode("select", {
                         "onUpdate:modelValue": _cache[425] || (_cache[425] = $event => ((_ctx.paper.scale) = $event)),
                         onChange: _cache[426] || (_cache[426] = (...args) => (_ctx.touchPaper && _ctx.touchPaper(...args)))
                       }, [
-                        _createElementVNode("option", _hoisted_694, _toDisplayString(_ctx.t('As it is (100%)')), 1 /* TEXT */),
-                        _createElementVNode("option", _hoisted_695, _toDisplayString(_ctx.t('Fit the columns to the width of the page')), 1 /* TEXT */),
-                        _createElementVNode("option", _hoisted_696, _toDisplayString(_ctx.t('Fit to a number of pages')), 1 /* TEXT */)
+                        _createElementVNode("option", _hoisted_696, _toDisplayString(_ctx.t('As it is (100%)')), 1 /* TEXT */),
+                        _createElementVNode("option", _hoisted_697, _toDisplayString(_ctx.t('Fit the columns to the width of the page')), 1 /* TEXT */),
+                        _createElementVNode("option", _hoisted_698, _toDisplayString(_ctx.t('Fit to a number of pages')), 1 /* TEXT */)
                       ], 544 /* NEED_HYDRATION, NEED_PATCH */), [
                         [_vModelSelect, _ctx.paper.scale]
                       ])
                     ]),
                     (_ctx.paper.scale === 'pages')
-                      ? (_openBlock(), _createElementBlock("div", _hoisted_697, [
-                          _createElementVNode("div", _hoisted_698, [
+                      ? (_openBlock(), _createElementBlock("div", _hoisted_699, [
+                          _createElementVNode("div", _hoisted_700, [
                             _createElementVNode("label", null, _toDisplayString(_ctx.t('Pages wide')), 1 /* TEXT */),
                             _withDirectives(_createElementVNode("input", {
                               type: "number",
@@ -14537,7 +14542,7 @@ return function render(_ctx, _cache) {
                               ]
                             ])
                           ]),
-                          _createElementVNode("div", _hoisted_699, [
+                          _createElementVNode("div", _hoisted_701, [
                             _createElementVNode("label", null, _toDisplayString(_ctx.t('Pages tall')), 1 /* TEXT */),
                             _withDirectives(_createElementVNode("input", {
                               type: "number",
@@ -14557,7 +14562,7 @@ return function render(_ctx, _cache) {
                           ])
                         ]))
                       : _createCommentVNode("v-if", true),
-                    _createElementVNode("label", _hoisted_700, [
+                    _createElementVNode("label", _hoisted_702, [
                       _withDirectives(_createElementVNode("input", {
                         type: "checkbox",
                         "onUpdate:modelValue": _cache[431] || (_cache[431] = $event => ((_ctx.paper.grid) = $event)),
@@ -14567,7 +14572,7 @@ return function render(_ctx, _cache) {
                       ]),
                       _createTextVNode(" " + _toDisplayString(_ctx.t('Print the gridlines')), 1 /* TEXT */)
                     ]),
-                    _createElementVNode("label", _hoisted_701, [
+                    _createElementVNode("label", _hoisted_703, [
                       _withDirectives(_createElementVNode("input", {
                         type: "checkbox",
                         "onUpdate:modelValue": _cache[433] || (_cache[433] = $event => ((_ctx.paper.headings) = $event)),
@@ -14577,8 +14582,8 @@ return function render(_ctx, _cache) {
                       ]),
                       _createTextVNode(" " + _toDisplayString(_ctx.t('Print the row numbers and column letters')), 1 /* TEXT */)
                     ]),
-                    _createElementVNode("div", _hoisted_702, [
-                      _createElementVNode("div", _hoisted_703, [
+                    _createElementVNode("div", _hoisted_704, [
+                      _createElementVNode("div", _hoisted_705, [
                         _createElementVNode("label", null, _toDisplayString(_ctx.t('Rows to repeat at the top of every page')), 1 /* TEXT */),
                         _withDirectives(_createElementVNode("input", {
                           type: "number",
@@ -14597,16 +14602,16 @@ return function render(_ctx, _cache) {
                         ])
                       ])
                     ]),
-                    _createElementVNode("p", _hoisted_704, _toDisplayString(_ctx.t('{n} pages', { n: _ctx.printPageCount })) + " · " + _toDisplayString(_ctx.paperLabel), 1 /* TEXT */)
+                    _createElementVNode("p", _hoisted_706, _toDisplayString(_ctx.t('{n} pages', { n: _ctx.printPageCount })) + " · " + _toDisplayString(_ctx.paperLabel), 1 /* TEXT */)
                   ], 64 /* STABLE_FRAGMENT */))
                 : _createCommentVNode("v-if", true),
               _createCommentVNode(" The book's own typefaces (EditBase's \"Text and typefaces\"): the face of the cells and of the headings. "),
               (_ctx.paperTab === 'text')
                 ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
-                    _createElementVNode("p", _hoisted_705, _toDisplayString(_ctx.t('These are the book’s own defaults — what cells are set in when nothing else has been said about them. To change some cells, use the typeface box in the toolbar; it acts on the selected cells.')), 1 /* TEXT */),
-                    _createElementVNode("div", _hoisted_706, [
+                    _createElementVNode("p", _hoisted_707, _toDisplayString(_ctx.t('These are the book’s own defaults — what cells are set in when nothing else has been said about them. To change some cells, use the typeface box in the toolbar; it acts on the selected cells.')), 1 /* TEXT */),
+                    _createElementVNode("div", _hoisted_708, [
                       _createElementVNode("label", null, _toDisplayString(_ctx.t('Default typefaces')), 1 /* TEXT */),
-                      _createElementVNode("div", _hoisted_707, [
+                      _createElementVNode("div", _hoisted_709, [
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.fontRoles, (r) => {
                           return (_openBlock(), _createElementBlock("button", {
                             key: r.key,
@@ -14614,35 +14619,35 @@ return function render(_ctx, _cache) {
                             onClick: $event => (_ctx.openFonts(r.key)),
                             disabled: _ctx.book.readOnly
                           }, [
-                            _createElementVNode("span", _hoisted_709, _toDisplayString(r.label), 1 /* TEXT */),
+                            _createElementVNode("span", _hoisted_711, _toDisplayString(r.label), 1 /* TEXT */),
                             _createElementVNode("span", {
                               class: "fam",
                               style: _normalizeStyle({ fontFamily: _ctx.fontPreviewStack(_ctx.fontsInUse[r.key]) })
                             }, _toDisplayString(_ctx.fontsInUse[r.key]), 5 /* TEXT, STYLE */),
                             (!_ctx.bookFonts[r.key])
-                              ? (_openBlock(), _createElementBlock("span", _hoisted_710, _toDisplayString(_ctx.t('default')), 1 /* TEXT */))
+                              ? (_openBlock(), _createElementBlock("span", _hoisted_712, _toDisplayString(_ctx.t('default')), 1 /* TEXT */))
                               : _createCommentVNode("v-if", true),
                             _createElementVNode("span", {
                               class: "caret",
                               innerHTML: _ctx.icons.down
-                            }, null, 8 /* PROPS */, _hoisted_711)
-                          ], 8 /* PROPS */, _hoisted_708))
+                            }, null, 8 /* PROPS */, _hoisted_713)
+                          ], 8 /* PROPS */, _hoisted_710))
                         }), 128 /* KEYED_FRAGMENT */))
                       ]),
-                      _createElementVNode("p", _hoisted_712, _toDisplayString(_ctx.t('Any family on Google Fonts can be used. The book carries its typefaces with it, so the file looks the same on a machine where they are not installed.')), 1 /* TEXT */)
+                      _createElementVNode("p", _hoisted_714, _toDisplayString(_ctx.t('Any family on Google Fonts can be used. The book carries its typefaces with it, so the file looks the same on a machine where they are not installed.')), 1 /* TEXT */)
                     ])
                   ], 64 /* STABLE_FRAGMENT */))
                 : _createCommentVNode("v-if", true),
               (_ctx.paperTab !== 'text')
-                ? (_openBlock(), _createElementBlock("p", _hoisted_713, _toDisplayString(_ctx.t('The paper setup is written into the book, so the file prints the same way wherever it is opened. “Page breaks” under View draws where the pages fall.')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_715, _toDisplayString(_ctx.t('The paper setup is written into the book, so the file prints the same way wherever it is opened. “Page breaks” under View draws where the pages fall.')), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true)
             ]),
-            _createElementVNode("div", _hoisted_714, [
+            _createElementVNode("div", _hoisted_716, [
               _createElementVNode("button", {
                 class: "cb-btn ghost",
                 onClick: _cache[437] || (_cache[437] = (...args) => (_ctx.saveDefaultPaper && _ctx.saveDefaultPaper(...args)))
               }, _toDisplayString(_ctx.t('Use for new books')), 1 /* TEXT */),
-              _hoisted_715,
+              _hoisted_717,
               _createElementVNode("button", {
                 class: "cb-btn primary",
                 onClick: _cache[438] || (_cache[438] = $event => (_ctx.paperOpen = false))
@@ -14663,21 +14668,21 @@ return function render(_ctx, _cache) {
             onClick: _cache[454] || (_cache[454] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('Print / PDF')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_716, [
-              _createElementVNode("div", _hoisted_717, [
-                _createElementVNode("div", _hoisted_718, [
+            _createElementVNode("div", _hoisted_718, [
+              _createElementVNode("div", _hoisted_719, [
+                _createElementVNode("div", _hoisted_720, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('What to print')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[440] || (_cache[440] = $event => ((_ctx.print.range) = $event))
                   }, [
-                    _createElementVNode("option", _hoisted_719, _toDisplayString(_ctx.t('The sheet (used range)')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_720, _toDisplayString(_ctx.t('The selection')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_721, _toDisplayString(_ctx.t('Every sheet')), 1 /* TEXT */)
+                    _createElementVNode("option", _hoisted_721, _toDisplayString(_ctx.t('The sheet (used range)')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_722, _toDisplayString(_ctx.t('The selection')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_723, _toDisplayString(_ctx.t('Every sheet')), 1 /* TEXT */)
                   ], 512 /* NEED_PATCH */), [
                     [_vModelSelect, _ctx.print.range]
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_722, [
+                _createElementVNode("div", _hoisted_724, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Paper')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[441] || (_cache[441] = $event => ((_ctx.paper.size) = $event)),
@@ -14687,26 +14692,26 @@ return function render(_ctx, _cache) {
                       return (_openBlock(), _createElementBlock("option", {
                         key: p,
                         value: p
-                      }, _toDisplayString(p), 9 /* TEXT, PROPS */, _hoisted_723))
+                      }, _toDisplayString(p), 9 /* TEXT, PROPS */, _hoisted_725))
                     }), 128 /* KEYED_FRAGMENT */))
                   ], 544 /* NEED_HYDRATION, NEED_PATCH */), [
                     [_vModelSelect, _ctx.paper.size]
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_724, [
+                _createElementVNode("div", _hoisted_726, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Orientation')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("select", {
                     "onUpdate:modelValue": _cache[443] || (_cache[443] = $event => ((_ctx.paper.orientation) = $event)),
                     onChange: _cache[444] || (_cache[444] = (...args) => (_ctx.touchPaper && _ctx.touchPaper(...args)))
                   }, [
-                    _createElementVNode("option", _hoisted_725, _toDisplayString(_ctx.t('Portrait')), 1 /* TEXT */),
-                    _createElementVNode("option", _hoisted_726, _toDisplayString(_ctx.t('Landscape')), 1 /* TEXT */)
+                    _createElementVNode("option", _hoisted_727, _toDisplayString(_ctx.t('Portrait')), 1 /* TEXT */),
+                    _createElementVNode("option", _hoisted_728, _toDisplayString(_ctx.t('Landscape')), 1 /* TEXT */)
                   ], 544 /* NEED_HYDRATION, NEED_PATCH */), [
                     [_vModelSelect, _ctx.paper.orientation]
                   ])
                 ])
               ]),
-              _createElementVNode("label", _hoisted_727, [
+              _createElementVNode("label", _hoisted_729, [
                 _withDirectives(_createElementVNode("input", {
                   type: "checkbox",
                   "onUpdate:modelValue": _cache[445] || (_cache[445] = $event => ((_ctx.paper.grid) = $event)),
@@ -14716,23 +14721,23 @@ return function render(_ctx, _cache) {
                 ]),
                 _createTextVNode(" " + _toDisplayString(_ctx.t('Print the gridlines')), 1 /* TEXT */)
               ]),
-              _createElementVNode("label", _hoisted_728, [
+              _createElementVNode("label", _hoisted_730, [
                 _createElementVNode("input", {
                   type: "checkbox",
                   checked: _ctx.paper.repeat > 0,
                   onChange: _cache[447] || (_cache[447] = $event => {_ctx.paper.repeat = $event.target.checked ? Math.max(1, _ctx.paper.repeat) : 0; _ctx.touchPaper()})
-                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_729),
+                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_731),
                 _createTextVNode(" " + _toDisplayString(_ctx.t('Repeat the first row on every page')), 1 /* TEXT */)
               ]),
-              _createElementVNode("label", _hoisted_730, [
+              _createElementVNode("label", _hoisted_732, [
                 _createElementVNode("input", {
                   type: "checkbox",
                   checked: _ctx.paper.scale === 'fit',
                   onChange: _cache[448] || (_cache[448] = $event => {_ctx.paper.scale = $event.target.checked ? 'fit' : 'none'; _ctx.touchPaper()})
-                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_731),
+                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_733),
                 _createTextVNode(" " + _toDisplayString(_ctx.t('Fit the columns to the width of the page')), 1 /* TEXT */)
               ]),
-              _createElementVNode("label", _hoisted_732, [
+              _createElementVNode("label", _hoisted_734, [
                 _withDirectives(_createElementVNode("input", {
                   type: "checkbox",
                   "onUpdate:modelValue": _cache[449] || (_cache[449] = $event => ((_ctx.paper.headings) = $event)),
@@ -14742,15 +14747,15 @@ return function render(_ctx, _cache) {
                 ]),
                 _createTextVNode(" " + _toDisplayString(_ctx.t('Print the row numbers and column letters')), 1 /* TEXT */)
               ]),
-              _createElementVNode("p", _hoisted_733, _toDisplayString(_ctx.t('{n} pages', { n: _ctx.printPageCount })) + " · " + _toDisplayString(_ctx.paperLabel), 1 /* TEXT */),
-              _createElementVNode("p", _hoisted_734, _toDisplayString(_ctx.t('The browser’s print dialogue opens next; choose “Save as PDF” there for a PDF.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_735, _toDisplayString(_ctx.t('{n} pages', { n: _ctx.printPageCount })) + " · " + _toDisplayString(_ctx.paperLabel), 1 /* TEXT */),
+              _createElementVNode("p", _hoisted_736, _toDisplayString(_ctx.t('The browser’s print dialogue opens next; choose “Save as PDF” there for a PDF.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_735, [
+            _createElementVNode("div", _hoisted_737, [
               _createElementVNode("button", {
                 class: "cb-btn ghost",
                 onClick: _cache[451] || (_cache[451] = $event => {_ctx.printOpen = false; _ctx.openPaper()})
               }, _toDisplayString(_ctx.t('Paper setup')) + "…", 1 /* TEXT */),
-              _hoisted_736,
+              _hoisted_738,
               _createElementVNode("button", {
                 class: "cb-btn",
                 onClick: _cache[452] || (_cache[452] = $event => (_ctx.printOpen = false))
@@ -14776,26 +14781,26 @@ return function render(_ctx, _cache) {
             onClick: _cache[457] || (_cache[457] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('Versions of “{name}”', { name: _ctx.vers.title })), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_737, [
+            _createElementVNode("div", _hoisted_739, [
               (!_ctx.vers.list.length)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_738, _toDisplayString(_ctx.t('None yet. One is kept each time the book is saved, if versions are switched on in the settings.')), 1 /* TEXT */))
-                : (_openBlock(), _createElementBlock("ol", _hoisted_739, [
+                ? (_openBlock(), _createElementBlock("p", _hoisted_740, _toDisplayString(_ctx.t('None yet. One is kept each time the book is saved, if versions are switched on in the settings.')), 1 /* TEXT */))
+                : (_openBlock(), _createElementBlock("ol", _hoisted_741, [
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.vers.list, (v) => {
                       return (_openBlock(), _createElementBlock("li", {
                         key: v.number
                       }, [
-                        _createElementVNode("span", _hoisted_740, "#" + _toDisplayString(String(v.number).padStart(2, '0')), 1 /* TEXT */),
-                        _createElementVNode("span", _hoisted_741, _toDisplayString(_ctx.when(v.mtime)), 1 /* TEXT */),
-                        _createElementVNode("span", _hoisted_742, _toDisplayString(_ctx.size(v.size)), 1 /* TEXT */),
+                        _createElementVNode("span", _hoisted_742, "#" + _toDisplayString(String(v.number).padStart(2, '0')), 1 /* TEXT */),
+                        _createElementVNode("span", _hoisted_743, _toDisplayString(_ctx.when(v.mtime)), 1 /* TEXT */),
+                        _createElementVNode("span", _hoisted_744, _toDisplayString(_ctx.size(v.size)), 1 /* TEXT */),
                         _createElementVNode("button", {
                           class: "cb-btn ghost",
                           onClick: $event => (_ctx.previewVersion(v.number))
-                        }, _toDisplayString(_ctx.t('Look')), 9 /* TEXT, PROPS */, _hoisted_743),
+                        }, _toDisplayString(_ctx.t('Look')), 9 /* TEXT, PROPS */, _hoisted_745),
                         _createElementVNode("button", {
                           class: "cb-btn ghost",
                           onClick: $event => (_ctx.restoreVersion(v.number)),
                           disabled: _ctx.book.readOnly
-                        }, _toDisplayString(_ctx.t('Put this one back')), 9 /* TEXT, PROPS */, _hoisted_744)
+                        }, _toDisplayString(_ctx.t('Put this one back')), 9 /* TEXT, PROPS */, _hoisted_746)
                       ]))
                     }), 128 /* KEYED_FRAGMENT */))
                   ])),
@@ -14804,11 +14809,11 @@ return function render(_ctx, _cache) {
                     key: 2,
                     class: "cb-verview",
                     innerHTML: _ctx.vers.preview
-                  }, null, 8 /* PROPS */, _hoisted_745))
+                  }, null, 8 /* PROPS */, _hoisted_747))
                 : _createCommentVNode("v-if", true),
-              _createElementVNode("p", _hoisted_746, _toDisplayString(_ctx.t('Putting a version back keeps what is there now as #01 first, so it can be undone the same way. The version files sit beside the book in your Files and can be opened there like any other page.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_748, _toDisplayString(_ctx.t('Putting a version back keeps what is there now as #01 first, so it can be undone the same way. The version files sit beside the book in your Files and can be opened there like any other page.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_747, [
+            _createElementVNode("div", _hoisted_749, [
               _createElementVNode("button", {
                 class: "cb-btn primary",
                 onClick: _cache[456] || (_cache[456] = $event => (_ctx.vers.open = false))
@@ -14819,15 +14824,15 @@ return function render(_ctx, _cache) {
       : _createCommentVNode("v-if", true),
     _createCommentVNode(" Who else on this server may read or write in this book. "),
     (_ctx.share.open)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_748, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_750, [
           _createElementVNode("div", {
             class: "cb-modal",
             style: {"width":"min(520px,100%)"},
             onClick: _cache[462] || (_cache[462] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.share.category ? _ctx.t('Share the category “{name}”', { name: _ctx.share.title }) : _ctx.t('Share “{name}”', { name: _ctx.share.title })), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_749, [
-              _createElementVNode("div", _hoisted_750, [
+            _createElementVNode("div", _hoisted_751, [
+              _createElementVNode("div", _hoisted_752, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Give it to someone on this server')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("input", {
                   type: "text",
@@ -14835,67 +14840,67 @@ return function render(_ctx, _cache) {
                   onInput: _cache[460] || (_cache[460] = (...args) => (_ctx.findShareUsers && _ctx.findShareUsers(...args))),
                   placeholder: _ctx.t('Name or account'),
                   autocomplete: "off"
-                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_751), [
+                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_753), [
                   [_vModelText, _ctx.share.term]
                 ])
               ]),
               (_ctx.share.found.length)
-                ? (_openBlock(), _createElementBlock("ol", _hoisted_752, [
+                ? (_openBlock(), _createElementBlock("ol", _hoisted_754, [
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.share.found, (u) => {
                       return (_openBlock(), _createElementBlock("li", {
                         key: u.id
                       }, [
-                        _createElementVNode("span", _hoisted_753, [
-                          _createElementVNode("span", _hoisted_754, _toDisplayString(u.name), 1 /* TEXT */),
-                          _createElementVNode("span", _hoisted_755, _toDisplayString(u.id), 1 /* TEXT */)
+                        _createElementVNode("span", _hoisted_755, [
+                          _createElementVNode("span", _hoisted_756, _toDisplayString(u.name), 1 /* TEXT */),
+                          _createElementVNode("span", _hoisted_757, _toDisplayString(u.id), 1 /* TEXT */)
                         ]),
                         _createElementVNode("button", {
                           class: "cb-btn ghost",
                           onClick: $event => (_ctx.addShare(u.id, false))
-                        }, _toDisplayString(_ctx.t('May read')), 9 /* TEXT, PROPS */, _hoisted_756),
+                        }, _toDisplayString(_ctx.t('May read')), 9 /* TEXT, PROPS */, _hoisted_758),
                         _createElementVNode("button", {
                           class: "cb-btn ghost",
                           onClick: $event => (_ctx.addShare(u.id, true))
-                        }, _toDisplayString(_ctx.t('May write')), 9 /* TEXT, PROPS */, _hoisted_757)
+                        }, _toDisplayString(_ctx.t('May write')), 9 /* TEXT, PROPS */, _hoisted_759)
                       ]))
                     }), 128 /* KEYED_FRAGMENT */))
                   ]))
                 : _createCommentVNode("v-if", true),
-              _createElementVNode("h4", _hoisted_758, _toDisplayString(_ctx.t('Shared with')), 1 /* TEXT */),
+              _createElementVNode("h4", _hoisted_760, _toDisplayString(_ctx.t('Shared with')), 1 /* TEXT */),
               (_ctx.share.busy)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_759, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_761, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
                 : (!_ctx.share.list.length)
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_760, _toDisplayString(_ctx.t('Nobody yet. It is yours alone.')), 1 /* TEXT */))
-                  : (_openBlock(), _createElementBlock("ol", _hoisted_761, [
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_762, _toDisplayString(_ctx.t('Nobody yet. It is yours alone.')), 1 /* TEXT */))
+                  : (_openBlock(), _createElementBlock("ol", _hoisted_763, [
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.share.list, (p) => {
                         return (_openBlock(), _createElementBlock("li", {
                           key: p.id
                         }, [
-                          _createElementVNode("span", _hoisted_762, [
-                            _createElementVNode("span", _hoisted_763, _toDisplayString(p.name), 1 /* TEXT */),
-                            _createElementVNode("span", _hoisted_764, _toDisplayString(p.group ? _ctx.t('Group') : p.with), 1 /* TEXT */)
+                          _createElementVNode("span", _hoisted_764, [
+                            _createElementVNode("span", _hoisted_765, _toDisplayString(p.name), 1 /* TEXT */),
+                            _createElementVNode("span", _hoisted_766, _toDisplayString(p.group ? _ctx.t('Group') : p.with), 1 /* TEXT */)
                           ]),
-                          _createElementVNode("label", _hoisted_765, [
+                          _createElementVNode("label", _hoisted_767, [
                             _createElementVNode("input", {
                               type: "checkbox",
                               checked: p.canEdit,
                               onChange: $event => (_ctx.addShare(p.with, $event.target.checked))
-                            }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_766),
+                            }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_768),
                             _createTextVNode(" " + _toDisplayString(_ctx.t('May write')), 1 /* TEXT */)
                           ]),
                           _createElementVNode("button", {
                             class: "cb-btn ghost danger",
                             onClick: $event => (_ctx.dropShare(p.id))
-                          }, _toDisplayString(_ctx.t('Stop sharing')), 9 /* TEXT, PROPS */, _hoisted_767)
+                          }, _toDisplayString(_ctx.t('Stop sharing')), 9 /* TEXT, PROPS */, _hoisted_769)
                         ]))
                       }), 128 /* KEYED_FRAGMENT */))
                     ])),
               (_ctx.share.category)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_768, _toDisplayString(_ctx.t('A category is a folder, so every book filed in it is shared, and so is every book filed in it afterwards. Somebody who may write in it can add books to it as well.')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_770, _toDisplayString(_ctx.t('A category is a folder, so every book filed in it is shared, and so is every book filed in it afterwards. Somebody who may write in it can add books to it as well.')), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true),
-              _createElementVNode("p", _hoisted_769, _toDisplayString(_ctx.t('This is Nextcloud’s own sharing: the same share shows in Files, and it can be taken back from either place. A book shared with you appears under “Shared with me” in the list.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_771, _toDisplayString(_ctx.t('This is Nextcloud’s own sharing: the same share shows in Files, and it can be taken back from either place. A book shared with you appears under “Shared with me” in the list.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_770, [
+            _createElementVNode("div", _hoisted_772, [
               _createElementVNode("button", {
                 class: "cb-btn primary",
                 onClick: _cache[461] || (_cache[461] = $event => (_ctx.share.open = false))
@@ -14917,28 +14922,28 @@ return function render(_ctx, _cache) {
             onClick: _cache[465] || (_cache[465] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('Check the book')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_771, [
+            _createElementVNode("div", _hoisted_773, [
               (!_ctx.checks.length)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_772, _toDisplayString(_ctx.t('Nothing to report: no error values, no formula pointing only at empty cells, no numbers kept as text, and every column fits on the paper.')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_774, _toDisplayString(_ctx.t('Nothing to report: no error values, no formula pointing only at empty cells, no numbers kept as text, and every column fits on the paper.')), 1 /* TEXT */))
                 : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
-                    _createElementVNode("p", _hoisted_773, _toDisplayString(_ctx.t('{n} things found. Press one to go to the cell.', { n: _ctx.checks.length })), 1 /* TEXT */),
-                    _createElementVNode("ol", _hoisted_774, [
+                    _createElementVNode("p", _hoisted_775, _toDisplayString(_ctx.t('{n} things found. Press one to go to the cell.', { n: _ctx.checks.length })), 1 /* TEXT */),
+                    _createElementVNode("ol", _hoisted_776, [
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.checks, (c, i) => {
                         return (_openBlock(), _createElementBlock("li", { key: i }, [
                           _createElementVNode("span", {
                             class: _normalizeClass(["kind", c.kind])
                           }, _toDisplayString(c.label), 3 /* TEXT, CLASS */),
-                          _createElementVNode("span", _hoisted_775, _toDisplayString(c.what), 1 /* TEXT */),
+                          _createElementVNode("span", _hoisted_777, _toDisplayString(c.what), 1 /* TEXT */),
                           _createElementVNode("button", {
                             class: "cb-btn ghost",
                             onClick: $event => (_ctx.showCheck(i))
-                          }, _toDisplayString(c.where), 9 /* TEXT, PROPS */, _hoisted_776)
+                          }, _toDisplayString(c.where), 9 /* TEXT, PROPS */, _hoisted_778)
                         ]))
                       }), 128 /* KEYED_FRAGMENT */))
                     ])
                   ], 64 /* STABLE_FRAGMENT */))
             ]),
-            _createElementVNode("div", _hoisted_777, [
+            _createElementVNode("div", _hoisted_779, [
               _createElementVNode("button", {
                 class: "cb-btn ghost",
                 onClick: _cache[463] || (_cache[463] = $event => (_ctx.runCheck()))
@@ -14964,8 +14969,8 @@ return function render(_ctx, _cache) {
             onClick: _cache[468] || (_cache[468] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.props.title), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_778, [
-              _createElementVNode("dl", _hoisted_779, [
+            _createElementVNode("div", _hoisted_780, [
+              _createElementVNode("dl", _hoisted_781, [
                 _createElementVNode("dt", null, _toDisplayString(_ctx.t('File name')), 1 /* TEXT */),
                 _createElementVNode("dd", null, _toDisplayString(_ctx.props.name), 1 /* TEXT */),
                 _createElementVNode("dt", null, _toDisplayString(_ctx.t('Where it is')), 1 /* TEXT */),
@@ -14984,7 +14989,7 @@ return function render(_ctx, _cache) {
                 _createElementVNode("dd", null, _toDisplayString(_ctx.props.paper), 1 /* TEXT */)
               ])
             ]),
-            _createElementVNode("div", _hoisted_780, [
+            _createElementVNode("div", _hoisted_782, [
               _createElementVNode("button", {
                 class: "cb-btn primary",
                 onClick: _cache[467] || (_cache[467] = $event => (_ctx.props.open = false))
@@ -15006,17 +15011,17 @@ return function render(_ctx, _cache) {
             onClick: _cache[471] || (_cache[471] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, "</> " + _toDisplayString(_ctx.t('View the HTML')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_781, [
-              _createElementVNode("p", _hoisted_782, _toDisplayString(_ctx.t('This is exactly what is stored in Files — one file, styles included, nothing else needed to open it.')), 1 /* TEXT */),
+            _createElementVNode("div", _hoisted_783, [
+              _createElementVNode("p", _hoisted_784, _toDisplayString(_ctx.t('This is exactly what is stored in Files — one file, styles included, nothing else needed to open it.')), 1 /* TEXT */),
               _createElementVNode("textarea", {
                 rows: "18",
                 spellcheck: "false",
                 readonly: "",
                 value: _ctx.htmlText,
                 style: {"width":"100%","font-family":"monospace","font-size":"12px"}
-              }, null, 8 /* PROPS */, _hoisted_783)
+              }, null, 8 /* PROPS */, _hoisted_785)
             ]),
-            _createElementVNode("div", _hoisted_784, [
+            _createElementVNode("div", _hoisted_786, [
               _createElementVNode("button", {
                 class: "cb-btn primary",
                 onClick: _cache[470] || (_cache[470] = $event => (_ctx.htmlOpen = false))
@@ -15038,13 +15043,13 @@ return function render(_ctx, _cache) {
             onClick: _cache[482] || (_cache[482] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.ask.title), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_785, [
-              _createElementVNode("div", _hoisted_786, [
+            _createElementVNode("div", _hoisted_787, [
+              _createElementVNode("div", _hoisted_788, [
                 (_ctx.ask.label)
-                  ? (_openBlock(), _createElementBlock("label", _hoisted_787, _toDisplayString(_ctx.ask.label), 1 /* TEXT */))
+                  ? (_openBlock(), _createElementBlock("label", _hoisted_789, _toDisplayString(_ctx.ask.label), 1 /* TEXT */))
                   : _createCommentVNode("v-if", true),
                 (_ctx.ask.options)
-                  ? (_openBlock(), _createElementBlock("div", _hoisted_788, [
+                  ? (_openBlock(), _createElementBlock("div", _hoisted_790, [
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.ask.options, (o) => {
                         return (_openBlock(), _createElementBlock("label", {
                           key: o.value,
@@ -15054,7 +15059,7 @@ return function render(_ctx, _cache) {
                             type: "radio",
                             value: o.value,
                             "onUpdate:modelValue": _cache[473] || (_cache[473] = $event => ((_ctx.ask.value) = $event))
-                          }, null, 8 /* PROPS */, _hoisted_789), [
+                          }, null, 8 /* PROPS */, _hoisted_791), [
                             [_vModelRadio, _ctx.ask.value]
                           ]),
                           _createTextVNode(" " + _toDisplayString(o.label), 1 /* TEXT */)
@@ -15083,15 +15088,15 @@ return function render(_ctx, _cache) {
                           _cache[477] || (_cache[477] = _withKeys(_withModifiers($event => (_ctx.askAnswer(_ctx.ask.value)), ["prevent"]), ["enter"])),
                           _cache[478] || (_cache[478] = _withKeys(_withModifiers($event => (_ctx.askAnswer(null)), ["prevent"]), ["esc"]))
                         ]
-                      }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_790)), [
+                      }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_792)), [
                         [_vModelDynamic, _ctx.ask.value]
                       ])
               ]),
               (_ctx.ask.tip)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_791, _toDisplayString(_ctx.ask.tip), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_793, _toDisplayString(_ctx.ask.tip), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true)
             ]),
-            _createElementVNode("div", _hoisted_792, [
+            _createElementVNode("div", _hoisted_794, [
               (_ctx.ask.removable)
                 ? (_openBlock(), _createElementBlock("button", {
                     key: 0,
@@ -15100,7 +15105,7 @@ return function render(_ctx, _cache) {
                   }, _toDisplayString(_ctx.ask.removeLabel), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true),
               (_ctx.ask.removable)
-                ? (_openBlock(), _createElementBlock("span", _hoisted_793))
+                ? (_openBlock(), _createElementBlock("span", _hoisted_795))
                 : _createCommentVNode("v-if", true),
               _createElementVNode("button", {
                 class: "cb-btn",
@@ -15126,8 +15131,8 @@ return function render(_ctx, _cache) {
             onClick: _cache[487] || (_cache[487] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.pickerTitle), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_794, [
-              _createElementVNode("div", _hoisted_795, [
+            _createElementVNode("div", _hoisted_796, [
+              _createElementVNode("div", _hoisted_797, [
                 _createElementVNode("button", {
                   class: "cb-tb",
                   onClick: _cache[484] || (_cache[484] = (...args) => (_ctx.pickerUp && _ctx.pickerUp(...args))),
@@ -15136,13 +15141,13 @@ return function render(_ctx, _cache) {
                 }, [
                   _createElementVNode("span", {
                     innerHTML: _ctx.icons.up
-                  }, null, 8 /* PROPS */, _hoisted_797)
-                ], 8 /* PROPS */, _hoisted_796),
-                _createElementVNode("span", _hoisted_798, _toDisplayString(_ctx.picker.path || '/'), 1 /* TEXT */)
+                  }, null, 8 /* PROPS */, _hoisted_799)
+                ], 8 /* PROPS */, _hoisted_798),
+                _createElementVNode("span", _hoisted_800, _toDisplayString(_ctx.picker.path || '/'), 1 /* TEXT */)
               ]),
-              _createElementVNode("div", _hoisted_799, [
+              _createElementVNode("div", _hoisted_801, [
                 (_ctx.picker.busy)
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_800, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_802, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
                   : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.picker.items, (it) => {
                         return (_openBlock(), _createElementBlock("button", {
@@ -15154,27 +15159,27 @@ return function render(_ctx, _cache) {
                           _createElementVNode("span", {
                             class: "ic",
                             innerHTML: it.dir ? _ctx.icons.folder : (it.image ? _ctx.icons.image : _ctx.icons.doc)
-                          }, null, 8 /* PROPS */, _hoisted_802),
-                          _createElementVNode("span", _hoisted_803, _toDisplayString(it.name), 1 /* TEXT */),
+                          }, null, 8 /* PROPS */, _hoisted_804),
+                          _createElementVNode("span", _hoisted_805, _toDisplayString(it.name), 1 /* TEXT */),
                           (!it.dir)
-                            ? (_openBlock(), _createElementBlock("span", _hoisted_804, _toDisplayString(_ctx.size(it.size)), 1 /* TEXT */))
+                            ? (_openBlock(), _createElementBlock("span", _hoisted_806, _toDisplayString(_ctx.size(it.size)), 1 /* TEXT */))
                             : _createCommentVNode("v-if", true)
-                        ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_801))
+                        ], 42 /* CLASS, PROPS, NEED_HYDRATION */, _hoisted_803))
                       }), 128 /* KEYED_FRAGMENT */)),
                       (!_ctx.picker.items.length)
-                        ? (_openBlock(), _createElementBlock("p", _hoisted_805, _toDisplayString(_ctx.t('Nothing here.')), 1 /* TEXT */))
+                        ? (_openBlock(), _createElementBlock("p", _hoisted_807, _toDisplayString(_ctx.t('Nothing here.')), 1 /* TEXT */))
                         : _createCommentVNode("v-if", true)
                     ], 64 /* STABLE_FRAGMENT */))
               ]),
               (_ctx.picker.mode === 'import')
-                ? (_openBlock(), _createElementBlock("p", _hoisted_806, _toDisplayString(_ctx.t('The file is only read. A new book is made from it in your save folder, and the file itself stays as it was.')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_808, _toDisplayString(_ctx.t('The file is only read. A new book is made from it in your save folder, and the file itself stays as it was.')), 1 /* TEXT */))
                 : (_ctx.picker.mode === 'bring')
-                  ? (_openBlock(), _createElementBlock("p", _hoisted_807, _toDisplayString(_ctx.t('The file is only read. Its sheets are put into this book as new sheets, which Ctrl+Z takes out again.')), 1 /* TEXT */))
+                  ? (_openBlock(), _createElementBlock("p", _hoisted_809, _toDisplayString(_ctx.t('The file is only read. Its sheets are put into this book as new sheets, which Ctrl+Z takes out again.')), 1 /* TEXT */))
                   : (_ctx.picker.mode === 'image')
-                    ? (_openBlock(), _createElementBlock("p", _hoisted_808, _toDisplayString(_ctx.t('The picture is embedded in the book itself, so it travels with the file. Large photographs are scaled down on the way in.')), 1 /* TEXT */))
+                    ? (_openBlock(), _createElementBlock("p", _hoisted_810, _toDisplayString(_ctx.t('The picture is embedded in the book itself, so it travels with the file. Large photographs are scaled down on the way in.')), 1 /* TEXT */))
                     : _createCommentVNode("v-if", true)
             ]),
-            _createElementVNode("div", _hoisted_809, [
+            _createElementVNode("div", _hoisted_811, [
               _createElementVNode("button", {
                 class: "cb-btn",
                 onClick: _cache[485] || (_cache[485] = $event => (_ctx.pickerAnswer(null)))
@@ -15183,7 +15188,7 @@ return function render(_ctx, _cache) {
                 class: "cb-btn primary",
                 onClick: _cache[486] || (_cache[486] = $event => (_ctx.pickerAnswer(_ctx.picker.mode === 'folder' ? (_ctx.picker.chosen || _ctx.picker.path) : _ctx.picker.chosen))),
                 disabled: _ctx.picker.mode !== 'folder' && !_ctx.picker.chosen
-              }, _toDisplayString(_ctx.pickerOk), 9 /* TEXT, PROPS */, _hoisted_810)
+              }, _toDisplayString(_ctx.pickerOk), 9 /* TEXT, PROPS */, _hoisted_812)
             ])
           ])
         ]))
@@ -15201,22 +15206,22 @@ return function render(_ctx, _cache) {
             onClick: _cache[492] || (_cache[492] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('Export')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_811, [
-              _createElementVNode("div", _hoisted_812, [
+            _createElementVNode("div", _hoisted_813, [
+              _createElementVNode("div", _hoisted_814, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Format')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("select", {
                   "onUpdate:modelValue": _cache[489] || (_cache[489] = $event => ((_ctx.exportFmt) = $event))
                 }, [
-                  _hoisted_813,
-                  _hoisted_814,
-                  _createElementVNode("option", _hoisted_815, "CSV (" + _toDisplayString(_ctx.t('the active sheet')) + ")", 1 /* TEXT */)
+                  _hoisted_815,
+                  _hoisted_816,
+                  _createElementVNode("option", _hoisted_817, "CSV (" + _toDisplayString(_ctx.t('the active sheet')) + ")", 1 /* TEXT */)
                 ], 512 /* NEED_PATCH */), [
                   [_vModelSelect, _ctx.exportFmt]
                 ])
               ]),
-              _createElementVNode("p", _hoisted_816, _toDisplayString(_ctx.t('The file is written next to the book in your Files, under the book’s name. Formulas, values, number formats, the styles above, widths and merges are kept in ODS and XLSX.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_818, _toDisplayString(_ctx.t('The file is written next to the book in your Files, under the book’s name. Formulas, values, number formats, the styles above, widths and merges are kept in ODS and XLSX.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_817, [
+            _createElementVNode("div", _hoisted_819, [
               _createElementVNode("button", {
                 class: "cb-btn",
                 onClick: _cache[490] || (_cache[490] = $event => (_ctx.exportOpen = false))
@@ -15225,39 +15230,39 @@ return function render(_ctx, _cache) {
                 class: "cb-btn primary",
                 onClick: _cache[491] || (_cache[491] = (...args) => (_ctx.doExport && _ctx.doExport(...args))),
                 disabled: _ctx.exporting
-              }, _toDisplayString(_ctx.exporting ? _ctx.t('Writing…') : _ctx.t('Export')), 9 /* TEXT, PROPS */, _hoisted_818)
+              }, _toDisplayString(_ctx.exporting ? _ctx.t('Writing…') : _ctx.t('Export')), 9 /* TEXT, PROPS */, _hoisted_820)
             ])
           ])
         ]))
       : _createCommentVNode("v-if", true),
     _createCommentVNode(" the other apps on this server, a web page, a file: what comes in, before it comes in "),
     (_ctx.sourceOpen)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_819, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_821, [
           _createElementVNode("div", {
             class: "cb-modal cb-source",
             style: {"width":"min(640px,100%)"},
             onClick: _cache[505] || (_cache[505] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, [
-              _createElementVNode("span", _hoisted_820, _toDisplayString(_ctx.sourceMark(_ctx.source)), 1 /* TEXT */),
+              _createElementVNode("span", _hoisted_822, _toDisplayString(_ctx.sourceMark(_ctx.source)), 1 /* TEXT */),
               _createTextVNode(" " + _toDisplayString(_ctx.sourceLabel(_ctx.source)), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_821, [
+            _createElementVNode("div", _hoisted_823, [
               (_ctx.src.loading)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_822, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_824, _toDisplayString(_ctx.t('Loading…')), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true),
               (_ctx.src.error)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_823, _toDisplayString(_ctx.src.error), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_825, _toDisplayString(_ctx.src.error), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true),
               _createCommentVNode(" contacts: a few words to look for, or everybody "),
               (_ctx.source === 'contacts' && !_ctx.src.fragment)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_824, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_826, [
                     _withDirectives(_createElementVNode("input", {
                       type: "text",
                       "onUpdate:modelValue": _cache[494] || (_cache[494] = $event => ((_ctx.src.query) = $event)),
                       onKeydown: _cache[495] || (_cache[495] = _withKeys(_withModifiers((...args) => (_ctx.loadContacts && _ctx.loadContacts(...args)), ["prevent"]), ["enter"])),
                       placeholder: _ctx.t('Search contacts…')
-                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_825), [
+                    }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_827), [
                       [_vModelText, _ctx.src.query]
                     ]),
                     _createElementVNode("button", {
@@ -15268,8 +15273,8 @@ return function render(_ctx, _cache) {
                 : _createCommentVNode("v-if", true),
               _createCommentVNode(" the calendar asks for a range "),
               (_ctx.source === 'calendar' && !_ctx.src.fragment)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_826, [
-                    _createElementVNode("div", _hoisted_827, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_828, [
+                    _createElementVNode("div", _hoisted_829, [
                       _createElementVNode("label", null, _toDisplayString(_ctx.t('From')), 1 /* TEXT */),
                       _withDirectives(_createElementVNode("input", {
                         type: "date",
@@ -15278,7 +15283,7 @@ return function render(_ctx, _cache) {
                         [_vModelText, _ctx.src.from]
                       ])
                     ]),
-                    _createElementVNode("div", _hoisted_828, [
+                    _createElementVNode("div", _hoisted_830, [
                       _createElementVNode("label", null, _toDisplayString(_ctx.t('To')), 1 /* TEXT */),
                       _withDirectives(_createElementVNode("input", {
                         type: "date",
@@ -15287,17 +15292,17 @@ return function render(_ctx, _cache) {
                         [_vModelText, _ctx.src.to]
                       ])
                     ]),
-                    _createElementVNode("div", _hoisted_829, [
+                    _createElementVNode("div", _hoisted_831, [
                       _createElementVNode("label", null, _toDisplayString(_ctx.t('Calendar')), 1 /* TEXT */),
                       _withDirectives(_createElementVNode("select", {
                         "onUpdate:modelValue": _cache[499] || (_cache[499] = $event => ((_ctx.src.calendar) = $event))
                       }, [
-                        _createElementVNode("option", _hoisted_830, _toDisplayString(_ctx.t('All calendars')), 1 /* TEXT */),
+                        _createElementVNode("option", _hoisted_832, _toDisplayString(_ctx.t('All calendars')), 1 /* TEXT */),
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.src.calendars, (c) => {
                           return (_openBlock(), _createElementBlock("option", {
                             key: c.key,
                             value: c.key
-                          }, _toDisplayString(c.name), 9 /* TEXT, PROPS */, _hoisted_831))
+                          }, _toDisplayString(c.name), 9 /* TEXT, PROPS */, _hoisted_833))
                         }), 128 /* KEYED_FRAGMENT */))
                       ], 512 /* NEED_PATCH */), [
                         [_vModelSelect, _ctx.src.calendar]
@@ -15307,40 +15312,40 @@ return function render(_ctx, _cache) {
                 : _createCommentVNode("v-if", true),
               _createCommentVNode(" a list to choose from: collections, documents, tables "),
               (_ctx.src.items.length && !_ctx.src.fragment)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_832, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_834, [
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.src.items, (x) => {
                       return (_openBlock(), _createElementBlock("button", {
                         key: x.id,
                         class: "fp-item",
                         onClick: $event => (_ctx.openSourceItem(x))
                       }, [
-                        _createElementVNode("span", _hoisted_834, _toDisplayString(x.icon || x.emoji || _ctx.sourceMark(_ctx.source)), 1 /* TEXT */),
-                        _createElementVNode("span", _hoisted_835, _toDisplayString(x.name || x.title), 1 /* TEXT */),
-                        _createElementVNode("span", _hoisted_836, _toDisplayString(_ctx.itemMeta(x)), 1 /* TEXT */)
-                      ], 8 /* PROPS */, _hoisted_833))
+                        _createElementVNode("span", _hoisted_836, _toDisplayString(x.icon || x.emoji || _ctx.sourceMark(_ctx.source)), 1 /* TEXT */),
+                        _createElementVNode("span", _hoisted_837, _toDisplayString(x.name || x.title), 1 /* TEXT */),
+                        _createElementVNode("span", _hoisted_838, _toDisplayString(_ctx.itemMeta(x)), 1 /* TEXT */)
+                      ], 8 /* PROPS */, _hoisted_835))
                     }), 128 /* KEYED_FRAGMENT */))
                   ]))
                 : _createCommentVNode("v-if", true),
               (_ctx.src.listed && !_ctx.src.items.length && !_ctx.src.fragment && !_ctx.src.loading && !_ctx.src.error)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_837, _toDisplayString(_ctx.t('There is nothing here yet.')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_839, _toDisplayString(_ctx.t('There is nothing here yet.')), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true),
               _createCommentVNode(" what will come in: the sheets, and the first rows of the first "),
               (_ctx.src.fragment)
                 ? (_openBlock(), _createElementBlock(_Fragment, { key: 6 }, [
-                    _createElementVNode("p", _hoisted_838, _toDisplayString(_ctx.fragmentSummary(_ctx.src.fragment)), 1 /* TEXT */),
+                    _createElementVNode("p", _hoisted_840, _toDisplayString(_ctx.fragmentSummary(_ctx.src.fragment)), 1 /* TEXT */),
                     (_ctx.src.fragment.sheets.length > 1)
-                      ? (_openBlock(), _createElementBlock("div", _hoisted_839, [
+                      ? (_openBlock(), _createElementBlock("div", _hoisted_841, [
                           (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.src.fragment.sheets, (s, i) => {
                             return (_openBlock(), _createElementBlock("button", {
                               key: i,
                               class: _normalizeClass(["cb-btn ghost xs", { on: _ctx.src.shown === i }]),
                               onClick: $event => (_ctx.src.shown = i)
-                            }, _toDisplayString(s.name), 11 /* TEXT, CLASS, PROPS */, _hoisted_840))
+                            }, _toDisplayString(s.name), 11 /* TEXT, CLASS, PROPS */, _hoisted_842))
                           }), 128 /* KEYED_FRAGMENT */))
                         ]))
                       : _createCommentVNode("v-if", true),
-                    _createElementVNode("div", _hoisted_841, [
-                      _createElementVNode("table", _hoisted_842, [
+                    _createElementVNode("div", _hoisted_843, [
+                      _createElementVNode("table", _hoisted_844, [
                         (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.fragmentPreview(_ctx.src.fragment, _ctx.src.shown), (row, i) => {
                           return (_openBlock(), _createElementBlock("tr", { key: i }, [
                             (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(row, (cell, j) => {
@@ -15350,11 +15355,11 @@ return function render(_ctx, _cache) {
                         }), 128 /* KEYED_FRAGMENT */))
                       ])
                     ]),
-                    _createElementVNode("p", _hoisted_843, _toDisplayString(_ctx.t('“Add as new sheets” puts each sheet after the last one; “Put it at the cursor” writes the first sheet into this one from the selected cell. Either way one Ctrl+Z takes it out again.')), 1 /* TEXT */)
+                    _createElementVNode("p", _hoisted_845, _toDisplayString(_ctx.t('“Add as new sheets” puts each sheet after the last one; “Put it at the cursor” writes the first sheet into this one from the selected cell. Either way one Ctrl+Z takes it out again.')), 1 /* TEXT */)
                   ], 64 /* STABLE_FRAGMENT */))
                 : _createCommentVNode("v-if", true)
             ]),
-            _createElementVNode("div", _hoisted_844, [
+            _createElementVNode("div", _hoisted_846, [
               (_ctx.src.fragment && (_ctx.src.items.length || _ctx.source === 'calendar' || _ctx.source === 'contacts'))
                 ? (_openBlock(), _createElementBlock("button", {
                     key: 0,
@@ -15362,14 +15367,14 @@ return function render(_ctx, _cache) {
                     onClick: _cache[500] || (_cache[500] = $event => (_ctx.src.fragment = null))
                   }, _toDisplayString(_ctx.t('Back')), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true),
-              _hoisted_845,
+              _hoisted_847,
               (_ctx.source === 'calendar' && !_ctx.src.fragment)
                 ? (_openBlock(), _createElementBlock("button", {
                     key: 1,
                     class: "cb-btn",
                     onClick: _cache[501] || (_cache[501] = (...args) => (_ctx.loadCalendarFragment && _ctx.loadCalendarFragment(...args))),
                     disabled: _ctx.src.loading
-                  }, _toDisplayString(_ctx.t('Show the events')), 9 /* TEXT, PROPS */, _hoisted_846))
+                  }, _toDisplayString(_ctx.t('Show the events')), 9 /* TEXT, PROPS */, _hoisted_848))
                 : _createCommentVNode("v-if", true),
               (_ctx.src.fragment)
                 ? (_openBlock(), _createElementBlock("button", {
@@ -15395,15 +15400,15 @@ return function render(_ctx, _cache) {
       : _createCommentVNode("v-if", true),
     _createCommentVNode(" the tables of a web page "),
     (_ctx.webOpen)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_847, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_849, [
           _createElementVNode("div", {
             class: "cb-modal",
             style: {"width":"min(560px,100%)"},
             onClick: _cache[510] || (_cache[510] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('The tables of a web page')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_848, [
-              _createElementVNode("div", _hoisted_849, [
+            _createElementVNode("div", _hoisted_850, [
+              _createElementVNode("div", _hoisted_851, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Web address')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("input", {
                   type: "text",
@@ -15415,12 +15420,12 @@ return function render(_ctx, _cache) {
                   [_vModelText, _ctx.webUrl]
                 ])
               ]),
-              _createElementVNode("p", _hoisted_850, _toDisplayString(_ctx.t('Every table on the page comes in, one sheet each. The page is fetched by this server, which never reaches into the local network unless the administrator allows it.')), 1 /* TEXT */),
+              _createElementVNode("p", _hoisted_852, _toDisplayString(_ctx.t('Every table on the page comes in, one sheet each. The page is fetched by this server, which never reaches into the local network unless the administrator allows it.')), 1 /* TEXT */),
               (_ctx.webBusy)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_851, _toDisplayString(_ctx.t('Fetching…')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_853, _toDisplayString(_ctx.t('Fetching…')), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true)
             ]),
-            _createElementVNode("div", _hoisted_852, [
+            _createElementVNode("div", _hoisted_854, [
               _createElementVNode("button", {
                 class: "cb-btn ghost",
                 onClick: _cache[508] || (_cache[508] = $event => (_ctx.webOpen = false))
@@ -15429,14 +15434,14 @@ return function render(_ctx, _cache) {
                 class: "cb-btn primary",
                 disabled: _ctx.webBusy || !_ctx.webUrl,
                 onClick: _cache[509] || (_cache[509] = (...args) => (_ctx.fetchWebTables && _ctx.fetchWebTables(...args)))
-              }, _toDisplayString(_ctx.t('Read the page')), 9 /* TEXT, PROPS */, _hoisted_853)
+              }, _toDisplayString(_ctx.t('Read the page')), 9 /* TEXT, PROPS */, _hoisted_855)
             ])
           ])
         ]))
       : _createCommentVNode("v-if", true),
     _createCommentVNode(" sorting by up to three columns "),
     (_ctx.sortOpen)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_854, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_856, [
           _createElementVNode("div", {
             class: "cb-modal",
             style: {"width":"min(520px,100%)"},
@@ -15444,10 +15449,10 @@ return function render(_ctx, _cache) {
           }, [
             _createElementVNode("h3", null, [
               _createTextVNode(_toDisplayString(_ctx.t('Sort')) + " ", 1 /* TEXT */),
-              _createElementVNode("span", _hoisted_855, _toDisplayString(_ctx.sortUi.range), 1 /* TEXT */)
+              _createElementVNode("span", _hoisted_857, _toDisplayString(_ctx.sortUi.range), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_856, [
-              _createElementVNode("label", _hoisted_857, [
+            _createElementVNode("div", _hoisted_858, [
+              _createElementVNode("label", _hoisted_859, [
                 _withDirectives(_createElementVNode("input", {
                   type: "checkbox",
                   "onUpdate:modelValue": _cache[511] || (_cache[511] = $event => ((_ctx.sortUi.header) = $event)),
@@ -15462,30 +15467,30 @@ return function render(_ctx, _cache) {
                   class: "cb-row",
                   key: i
                 }, [
-                  _createElementVNode("div", _hoisted_858, [
+                  _createElementVNode("div", _hoisted_860, [
                     _createElementVNode("label", null, _toDisplayString(i === 0 ? _ctx.t('Sort by') : _ctx.t('Then by')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("select", {
                       "onUpdate:modelValue": $event => ((k.col) = $event)
                     }, [
-                      _createElementVNode("option", _hoisted_860, _toDisplayString(_ctx.t('(none)')), 1 /* TEXT */),
+                      _createElementVNode("option", _hoisted_862, _toDisplayString(_ctx.t('(none)')), 1 /* TEXT */),
                       (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.sortUi.cols, (c) => {
                         return (_openBlock(), _createElementBlock("option", {
                           key: c.c,
                           value: c.c
-                        }, _toDisplayString(c.label), 9 /* TEXT, PROPS */, _hoisted_861))
+                        }, _toDisplayString(c.label), 9 /* TEXT, PROPS */, _hoisted_863))
                       }), 128 /* KEYED_FRAGMENT */))
-                    ], 8 /* PROPS */, _hoisted_859), [
+                    ], 8 /* PROPS */, _hoisted_861), [
                       [_vModelSelect, k.col]
                     ])
                   ]),
-                  _createElementVNode("div", _hoisted_862, [
+                  _createElementVNode("div", _hoisted_864, [
                     _createElementVNode("label", null, _toDisplayString(_ctx.t('Order')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("select", {
                       "onUpdate:modelValue": $event => ((k.dir) = $event)
                     }, [
-                      _createElementVNode("option", _hoisted_864, _toDisplayString(_ctx.t('Ascending')), 1 /* TEXT */),
-                      _createElementVNode("option", _hoisted_865, _toDisplayString(_ctx.t('Descending')), 1 /* TEXT */)
-                    ], 8 /* PROPS */, _hoisted_863), [
+                      _createElementVNode("option", _hoisted_866, _toDisplayString(_ctx.t('Ascending')), 1 /* TEXT */),
+                      _createElementVNode("option", _hoisted_867, _toDisplayString(_ctx.t('Descending')), 1 /* TEXT */)
+                    ], 8 /* PROPS */, _hoisted_865), [
                       [
                         _vModelSelect,
                         k.dir,
@@ -15496,9 +15501,9 @@ return function render(_ctx, _cache) {
                   ])
                 ]))
               }), 128 /* KEYED_FRAGMENT */)),
-              _createElementVNode("p", _hoisted_866, _toDisplayString(_ctx.t('Numbers come before text and empty cells go last, as in LibreOffice Calc. Formulas move with their rows.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_868, _toDisplayString(_ctx.t('Numbers come before text and empty cells go last, as in LibreOffice Calc. Formulas move with their rows.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_867, [
+            _createElementVNode("div", _hoisted_869, [
               _createElementVNode("button", {
                 class: "cb-btn",
                 onClick: _cache[513] || (_cache[513] = $event => (_ctx.sortOpen = false))
@@ -15513,7 +15518,7 @@ return function render(_ctx, _cache) {
       : _createCommentVNode("v-if", true),
     _createCommentVNode(" text to columns "),
     (_ctx.splitOpen)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_868, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_870, [
           _createElementVNode("div", {
             class: "cb-modal",
             style: {"width":"min(520px,100%)"},
@@ -15521,26 +15526,26 @@ return function render(_ctx, _cache) {
           }, [
             _createElementVNode("h3", null, [
               _createTextVNode(_toDisplayString(_ctx.t('Text to columns')) + " ", 1 /* TEXT */),
-              _createElementVNode("span", _hoisted_869, _toDisplayString(_ctx.selText), 1 /* TEXT */)
+              _createElementVNode("span", _hoisted_871, _toDisplayString(_ctx.selText), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_870, [
-              _createElementVNode("div", _hoisted_871, [
+            _createElementVNode("div", _hoisted_872, [
+              _createElementVNode("div", _hoisted_873, [
                 _createElementVNode("label", null, _toDisplayString(_ctx.t('Separator')), 1 /* TEXT */),
                 _withDirectives(_createElementVNode("select", {
                   "onUpdate:modelValue": _cache[516] || (_cache[516] = $event => ((_ctx.splitUi.sep) = $event))
                 }, [
-                  _createElementVNode("option", _hoisted_872, _toDisplayString(_ctx.t('Comma')), 1 /* TEXT */),
-                  _createElementVNode("option", _hoisted_873, _toDisplayString(_ctx.t('Tab')), 1 /* TEXT */),
-                  _createElementVNode("option", _hoisted_874, _toDisplayString(_ctx.t('Semicolon')), 1 /* TEXT */),
-                  _createElementVNode("option", _hoisted_875, _toDisplayString(_ctx.t('Space')), 1 /* TEXT */),
-                  _createElementVNode("option", _hoisted_876, _toDisplayString(_ctx.t('Japanese comma (、)')), 1 /* TEXT */),
-                  _createElementVNode("option", _hoisted_877, _toDisplayString(_ctx.t('Other')), 1 /* TEXT */)
+                  _createElementVNode("option", _hoisted_874, _toDisplayString(_ctx.t('Comma')), 1 /* TEXT */),
+                  _createElementVNode("option", _hoisted_875, _toDisplayString(_ctx.t('Tab')), 1 /* TEXT */),
+                  _createElementVNode("option", _hoisted_876, _toDisplayString(_ctx.t('Semicolon')), 1 /* TEXT */),
+                  _createElementVNode("option", _hoisted_877, _toDisplayString(_ctx.t('Space')), 1 /* TEXT */),
+                  _createElementVNode("option", _hoisted_878, _toDisplayString(_ctx.t('Japanese comma (、)')), 1 /* TEXT */),
+                  _createElementVNode("option", _hoisted_879, _toDisplayString(_ctx.t('Other')), 1 /* TEXT */)
                 ], 512 /* NEED_PATCH */), [
                   [_vModelSelect, _ctx.splitUi.sep]
                 ])
               ]),
               (_ctx.splitUi.sep === 'other')
-                ? (_openBlock(), _createElementBlock("div", _hoisted_878, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_880, [
                     _createElementVNode("label", null, _toDisplayString(_ctx.t('Other separator')), 1 /* TEXT */),
                     _withDirectives(_createElementVNode("input", {
                       type: "text",
@@ -15551,7 +15556,7 @@ return function render(_ctx, _cache) {
                     ])
                   ]))
                 : _createCommentVNode("v-if", true),
-              _createElementVNode("label", _hoisted_879, [
+              _createElementVNode("label", _hoisted_881, [
                 _withDirectives(_createElementVNode("input", {
                   type: "checkbox",
                   "onUpdate:modelValue": _cache[518] || (_cache[518] = $event => ((_ctx.splitUi.trim) = $event))
@@ -15560,9 +15565,9 @@ return function render(_ctx, _cache) {
                 ]),
                 _createTextVNode(" " + _toDisplayString(_ctx.t('Trim spaces round each part')), 1 /* TEXT */)
               ]),
-              _createElementVNode("p", _hoisted_880, _toDisplayString(_ctx.t('The text of each cell in the first selected column is split and written into the cells to its right. Numbers and dates are read as such.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_882, _toDisplayString(_ctx.t('The text of each cell in the first selected column is split and written into the cells to its right. Numbers and dates are read as such.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_881, [
+            _createElementVNode("div", _hoisted_883, [
               _createElementVNode("button", {
                 class: "cb-btn",
                 onClick: _cache[519] || (_cache[519] = $event => (_ctx.splitOpen = false))
@@ -15577,16 +15582,16 @@ return function render(_ctx, _cache) {
       : _createCommentVNode("v-if", true),
     _createCommentVNode(" defined names "),
     (_ctx.namesOpen)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_882, [
+      ? (_openBlock(), _createElementBlock("div", _hoisted_884, [
           _createElementVNode("div", {
             class: "cb-modal",
             style: {"width":"min(540px,100%)"},
             onClick: _cache[528] || (_cache[528] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('Define a name')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_883, [
-              _createElementVNode("div", _hoisted_884, [
-                _createElementVNode("div", _hoisted_885, [
+            _createElementVNode("div", _hoisted_885, [
+              _createElementVNode("div", _hoisted_886, [
+                _createElementVNode("div", _hoisted_887, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Name')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("input", {
                     type: "text",
@@ -15594,11 +15599,11 @@ return function render(_ctx, _cache) {
                     "onUpdate:modelValue": _cache[522] || (_cache[522] = $event => ((_ctx.nameForm.name) = $event)),
                     placeholder: _ctx.t('Total'),
                     onKeydown: _cache[523] || (_cache[523] = _withKeys(_withModifiers((...args) => (_ctx.addName && _ctx.addName(...args)), ["prevent"]), ["enter"]))
-                  }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_886), [
+                  }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_888), [
                     [_vModelText, _ctx.nameForm.name]
                   ])
                 ]),
-                _createElementVNode("div", _hoisted_887, [
+                _createElementVNode("div", _hoisted_889, [
                   _createElementVNode("label", null, _toDisplayString(_ctx.t('Range')), 1 /* TEXT */),
                   _withDirectives(_createElementVNode("input", {
                     type: "text",
@@ -15614,37 +15619,37 @@ return function render(_ctx, _cache) {
                 class: "cb-btn",
                 onClick: _cache[526] || (_cache[526] = (...args) => (_ctx.addName && _ctx.addName(...args))),
                 disabled: _ctx.book.readOnly
-              }, _toDisplayString(_ctx.t('Add')), 9 /* TEXT, PROPS */, _hoisted_888),
-              _createElementVNode("h4", _hoisted_889, _toDisplayString(_ctx.t('Names in this book')), 1 /* TEXT */),
+              }, _toDisplayString(_ctx.t('Add')), 9 /* TEXT, PROPS */, _hoisted_890),
+              _createElementVNode("h4", _hoisted_891, _toDisplayString(_ctx.t('Names in this book')), 1 /* TEXT */),
               (!_ctx.nameList.length)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_890, _toDisplayString(_ctx.t('None yet.')), 1 /* TEXT */))
-                : (_openBlock(), _createElementBlock("ol", _hoisted_891, [
+                ? (_openBlock(), _createElementBlock("p", _hoisted_892, _toDisplayString(_ctx.t('None yet.')), 1 /* TEXT */))
+                : (_openBlock(), _createElementBlock("ol", _hoisted_893, [
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.nameList, (n) => {
                       return (_openBlock(), _createElementBlock("li", {
                         key: n.name
                       }, [
-                        _createElementVNode("span", _hoisted_892, [
-                          _createElementVNode("span", _hoisted_893, _toDisplayString(n.name), 1 /* TEXT */),
-                          _createElementVNode("span", _hoisted_894, _toDisplayString(n.ref), 1 /* TEXT */)
+                        _createElementVNode("span", _hoisted_894, [
+                          _createElementVNode("span", _hoisted_895, _toDisplayString(n.name), 1 /* TEXT */),
+                          _createElementVNode("span", _hoisted_896, _toDisplayString(n.ref), 1 /* TEXT */)
                         ]),
                         _createElementVNode("button", {
                           class: "cb-btn ghost",
                           onClick: $event => {_ctx.namesOpen = false; _ctx.goToName(n.name)}
-                        }, _toDisplayString(_ctx.t('Go there')), 9 /* TEXT, PROPS */, _hoisted_895),
+                        }, _toDisplayString(_ctx.t('Go there')), 9 /* TEXT, PROPS */, _hoisted_897),
                         _createElementVNode("button", {
                           class: "cb-btn ghost danger",
                           onClick: $event => (_ctx.removeName(n.name)),
                           disabled: _ctx.book.readOnly
-                        }, _toDisplayString(_ctx.t('Delete')), 9 /* TEXT, PROPS */, _hoisted_896)
+                        }, _toDisplayString(_ctx.t('Delete')), 9 /* TEXT, PROPS */, _hoisted_898)
                       ]))
                     }), 128 /* KEYED_FRAGMENT */))
                   ])),
-              _createElementVNode("p", _hoisted_897, _toDisplayString(_ctx.t('A name stands for a cell or a range. Type it in the name box to go there and select it. The names are kept in the book.')), 1 /* TEXT */),
+              _createElementVNode("p", _hoisted_899, _toDisplayString(_ctx.t('A name stands for a cell or a range. Type it in the name box to go there and select it. The names are kept in the book.')), 1 /* TEXT */),
               (!_ctx.namesInFormulas)
-                ? (_openBlock(), _createElementBlock("p", _hoisted_898, _toDisplayString(_ctx.t('Formulas cannot use the names yet: a name typed in a formula shows #NAME?.')), 1 /* TEXT */))
+                ? (_openBlock(), _createElementBlock("p", _hoisted_900, _toDisplayString(_ctx.t('Formulas cannot use the names yet: a name typed in a formula shows #NAME?.')), 1 /* TEXT */))
                 : _createCommentVNode("v-if", true)
             ]),
-            _createElementVNode("div", _hoisted_899, [
+            _createElementVNode("div", _hoisted_901, [
               _createElementVNode("button", {
                 class: "cb-btn primary",
                 onClick: _cache[527] || (_cache[527] = $event => (_ctx.namesOpen = false))
@@ -15666,29 +15671,29 @@ return function render(_ctx, _cache) {
             onClick: _cache[531] || (_cache[531] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('Special character…')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_900, [
-              _createElementVNode("div", _hoisted_901, [
+            _createElementVNode("div", _hoisted_902, [
+              _createElementVNode("div", _hoisted_903, [
                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.charSets, (c) => {
                   return (_openBlock(), _createElementBlock("button", {
                     key: c.key,
                     class: _normalizeClass(["cb-btn ghost xs", { on: _ctx.charSet === c.key }]),
                     onClick: $event => (_ctx.charSet = c.key)
-                  }, _toDisplayString(_ctx.t(c.key)), 11 /* TEXT, CLASS, PROPS */, _hoisted_902))
+                  }, _toDisplayString(_ctx.t(c.key)), 11 /* TEXT, CLASS, PROPS */, _hoisted_904))
                 }), 128 /* KEYED_FRAGMENT */))
               ]),
-              _createElementVNode("div", _hoisted_903, [
+              _createElementVNode("div", _hoisted_905, [
                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.charsOf(_ctx.charSet), (ch, i) => {
                   return (_openBlock(), _createElementBlock("button", {
                     key: i,
                     class: "cb-charcell",
                     onMousedown: _cache[529] || (_cache[529] = _withModifiers(() => {}, ["prevent"])),
                     onClick: $event => (_ctx.pickChar(ch))
-                  }, _toDisplayString(ch), 41 /* TEXT, PROPS, NEED_HYDRATION */, _hoisted_904))
+                  }, _toDisplayString(ch), 41 /* TEXT, PROPS, NEED_HYDRATION */, _hoisted_906))
                 }), 128 /* KEYED_FRAGMENT */))
               ]),
-              _createElementVNode("p", _hoisted_905, _toDisplayString(_ctx.t('The character goes into the cell being edited. The dialog stays open so several can be picked.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_907, _toDisplayString(_ctx.t('The character goes into the cell being edited. The dialog stays open so several can be picked.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_906, [
+            _createElementVNode("div", _hoisted_908, [
               _createElementVNode("button", {
                 class: "cb-btn primary",
                 onClick: _cache[530] || (_cache[530] = $event => {_ctx.charsOpen = false; _ctx.finishPicked()})
@@ -15710,29 +15715,29 @@ return function render(_ctx, _cache) {
             onClick: _cache[536] || (_cache[536] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('Emoji…')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_907, [
+            _createElementVNode("div", _hoisted_909, [
               _withDirectives(_createElementVNode("input", {
                 class: "cb-emoji-search",
                 type: "text",
                 "onUpdate:modelValue": _cache[533] || (_cache[533] = $event => ((_ctx.emojiQuery) = $event)),
                 placeholder: _ctx.t('Search emoji')
-              }, null, 8 /* PROPS */, _hoisted_908), [
+              }, null, 8 /* PROPS */, _hoisted_910), [
                 [_vModelText, _ctx.emojiQuery]
               ]),
               (!_ctx.emojiQuery)
-                ? (_openBlock(), _createElementBlock("div", _hoisted_909, [
+                ? (_openBlock(), _createElementBlock("div", _hoisted_911, [
                     (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.emojiGroups, (g) => {
                       return (_openBlock(), _createElementBlock("button", {
                         key: g.key,
                         class: _normalizeClass(["cb-emoji-tab", { on: _ctx.emojiTab === g.key }]),
                         onClick: $event => (_ctx.emojiTab = g.key),
                         title: _ctx.t(g.key)
-                      }, _toDisplayString(g.tab), 11 /* TEXT, CLASS, PROPS */, _hoisted_910))
+                      }, _toDisplayString(g.tab), 11 /* TEXT, CLASS, PROPS */, _hoisted_912))
                     }), 128 /* KEYED_FRAGMENT */))
                   ]))
                 : _createCommentVNode("v-if", true),
-              _createElementVNode("div", _hoisted_911, _toDisplayString(_ctx.emojiQuery ? _ctx.t('{n} found', { n: _ctx.emojiShown.length }) : _ctx.t(_ctx.emojiTab)), 1 /* TEXT */),
-              _createElementVNode("div", _hoisted_912, [
+              _createElementVNode("div", _hoisted_913, _toDisplayString(_ctx.emojiQuery ? _ctx.t('{n} found', { n: _ctx.emojiShown.length }) : _ctx.t(_ctx.emojiTab)), 1 /* TEXT */),
+              _createElementVNode("div", _hoisted_914, [
                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.emojiShown, (em) => {
                   return (_openBlock(), _createElementBlock("button", {
                     key: em,
@@ -15740,12 +15745,12 @@ return function render(_ctx, _cache) {
                     onMousedown: _cache[534] || (_cache[534] = _withModifiers(() => {}, ["prevent"])),
                     onClick: $event => (_ctx.pickEmoji(em)),
                     title: _ctx.emojiName(em)
-                  }, _toDisplayString(em), 41 /* TEXT, PROPS, NEED_HYDRATION */, _hoisted_913))
+                  }, _toDisplayString(em), 41 /* TEXT, PROPS, NEED_HYDRATION */, _hoisted_915))
                 }), 128 /* KEYED_FRAGMENT */))
               ]),
-              _createElementVNode("p", _hoisted_914, _toDisplayString(_ctx.t('The emoji goes into the cell being edited. The dialog stays open so several can be picked.')), 1 /* TEXT */)
+              _createElementVNode("p", _hoisted_916, _toDisplayString(_ctx.t('The emoji goes into the cell being edited. The dialog stays open so several can be picked.')), 1 /* TEXT */)
             ]),
-            _createElementVNode("div", _hoisted_915, [
+            _createElementVNode("div", _hoisted_917, [
               _createElementVNode("button", {
                 class: "cb-btn primary",
                 onClick: _cache[535] || (_cache[535] = $event => {_ctx.emojiOpen = false; _ctx.finishPicked()})
@@ -15767,8 +15772,8 @@ return function render(_ctx, _cache) {
             onClick: _cache[539] || (_cache[539] = _withModifiers(() => {}, ["stop"]))
           }, [
             _createElementVNode("h3", null, "⌨ " + _toDisplayString(_ctx.t('Keyboard shortcuts')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_916, [
-              _createElementVNode("dl", _hoisted_917, [
+            _createElementVNode("div", _hoisted_918, [
+              _createElementVNode("dl", _hoisted_919, [
                 (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.keyHelp, (k, i) => {
                   return (_openBlock(), _createElementBlock(_Fragment, { key: i }, [
                     _createElementVNode("dt", null, _toDisplayString(k[0]), 1 /* TEXT */),
@@ -15777,7 +15782,7 @@ return function render(_ctx, _cache) {
                 }), 128 /* KEYED_FRAGMENT */))
               ])
             ]),
-            _createElementVNode("div", _hoisted_918, [
+            _createElementVNode("div", _hoisted_920, [
               _createElementVNode("button", {
                 class: "cb-btn primary",
                 onClick: _cache[538] || (_cache[538] = $event => (_ctx.keysOpen = false))
@@ -15800,16 +15805,16 @@ return function render(_ctx, _cache) {
           class: "cb-filterpop",
           style: _normalizeStyle({ left: _ctx.filterPop.x + 'px', top: _ctx.filterPop.y + 'px' })
         }, [
-          _createElementVNode("label", _hoisted_919, [
+          _createElementVNode("label", _hoisted_921, [
             _createElementVNode("input", {
               type: "checkbox",
               checked: _ctx.filterAllChecked,
               onChange: _cache[542] || (_cache[542] = $event => (_ctx.filterCheckAll($event.target.checked)))
-            }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_920),
+            }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_922),
             _createTextVNode(),
             _createElementVNode("b", null, _toDisplayString(_ctx.t('Select all')), 1 /* TEXT */)
           ]),
-          _createElementVNode("div", _hoisted_921, [
+          _createElementVNode("div", _hoisted_923, [
             (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.filterPop.values, (v) => {
               return (_openBlock(), _createElementBlock("label", {
                 key: v,
@@ -15819,12 +15824,12 @@ return function render(_ctx, _cache) {
                   type: "checkbox",
                   checked: _ctx.filterPop.checked.has(v),
                   onChange: $event => (_ctx.filterCheck(v, $event.target.checked))
-                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_922),
+                }, null, 40 /* PROPS, NEED_HYDRATION */, _hoisted_924),
                 _createTextVNode(" " + _toDisplayString(v === '' ? _ctx.t('(empty)') : v), 1 /* TEXT */)
               ]))
             }), 128 /* KEYED_FRAGMENT */))
           ]),
-          _createElementVNode("div", _hoisted_923, [
+          _createElementVNode("div", _hoisted_925, [
             _createElementVNode("button", {
               class: "cb-btn ghost",
               onClick: _cache[543] || (_cache[543] = $event => (_ctx.filterPop.open = false))
@@ -15853,9 +15858,9 @@ return function render(_ctx, _cache) {
             ]
           }, [
             _createElementVNode("h3", null, _toDisplayString(_ctx.t('Delete Contents')), 1 /* TEXT */),
-            _createElementVNode("div", _hoisted_924, [
-              _createElementVNode("div", _hoisted_925, _toDisplayString(_ctx.t('Selection')), 1 /* TEXT */),
-              _createElementVNode("label", _hoisted_926, [
+            _createElementVNode("div", _hoisted_926, [
+              _createElementVNode("div", _hoisted_927, _toDisplayString(_ctx.t('Selection')), 1 /* TEXT */),
+              _createElementVNode("label", _hoisted_928, [
                 _withDirectives(_createElementVNode("input", {
                   type: "checkbox",
                   "onUpdate:modelValue": _cache[545] || (_cache[545] = $event => ((_ctx.delc.all) = $event))
@@ -15867,79 +15872,79 @@ return function render(_ctx, _cache) {
               _createElementVNode("div", {
                 class: _normalizeClass(["cb-delc-kinds", { dim: _ctx.delc.all }])
               }, [
-                _createElementVNode("label", _hoisted_927, [
+                _createElementVNode("label", _hoisted_929, [
                   _withDirectives(_createElementVNode("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": _cache[546] || (_cache[546] = $event => ((_ctx.delc.text) = $event)),
                     disabled: _ctx.delc.all
-                  }, null, 8 /* PROPS */, _hoisted_928), [
+                  }, null, 8 /* PROPS */, _hoisted_930), [
                     [_vModelCheckbox, _ctx.delc.text]
                   ]),
                   _createTextVNode(" " + _toDisplayString(_ctx.t('Text')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("label", _hoisted_929, [
+                _createElementVNode("label", _hoisted_931, [
                   _withDirectives(_createElementVNode("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": _cache[547] || (_cache[547] = $event => ((_ctx.delc.numbers) = $event)),
                     disabled: _ctx.delc.all
-                  }, null, 8 /* PROPS */, _hoisted_930), [
+                  }, null, 8 /* PROPS */, _hoisted_932), [
                     [_vModelCheckbox, _ctx.delc.numbers]
                   ]),
                   _createTextVNode(" " + _toDisplayString(_ctx.t('Values')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("label", _hoisted_931, [
+                _createElementVNode("label", _hoisted_933, [
                   _withDirectives(_createElementVNode("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": _cache[548] || (_cache[548] = $event => ((_ctx.delc.dates) = $event)),
                     disabled: _ctx.delc.all
-                  }, null, 8 /* PROPS */, _hoisted_932), [
+                  }, null, 8 /* PROPS */, _hoisted_934), [
                     [_vModelCheckbox, _ctx.delc.dates]
                   ]),
                   _createTextVNode(" " + _toDisplayString(_ctx.t('Date and time')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("label", _hoisted_933, [
+                _createElementVNode("label", _hoisted_935, [
                   _withDirectives(_createElementVNode("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": _cache[549] || (_cache[549] = $event => ((_ctx.delc.formulas) = $event)),
                     disabled: _ctx.delc.all
-                  }, null, 8 /* PROPS */, _hoisted_934), [
+                  }, null, 8 /* PROPS */, _hoisted_936), [
                     [_vModelCheckbox, _ctx.delc.formulas]
                   ]),
                   _createTextVNode(" " + _toDisplayString(_ctx.t('Formulas')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("label", _hoisted_935, [
+                _createElementVNode("label", _hoisted_937, [
                   _withDirectives(_createElementVNode("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": _cache[550] || (_cache[550] = $event => ((_ctx.delc.notes) = $event)),
                     disabled: _ctx.delc.all
-                  }, null, 8 /* PROPS */, _hoisted_936), [
+                  }, null, 8 /* PROPS */, _hoisted_938), [
                     [_vModelCheckbox, _ctx.delc.notes]
                   ]),
                   _createTextVNode(" " + _toDisplayString(_ctx.t('Comments')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("label", _hoisted_937, [
+                _createElementVNode("label", _hoisted_939, [
                   _withDirectives(_createElementVNode("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": _cache[551] || (_cache[551] = $event => ((_ctx.delc.formats) = $event)),
                     disabled: _ctx.delc.all
-                  }, null, 8 /* PROPS */, _hoisted_938), [
+                  }, null, 8 /* PROPS */, _hoisted_940), [
                     [_vModelCheckbox, _ctx.delc.formats]
                   ]),
                   _createTextVNode(" " + _toDisplayString(_ctx.t('Formats')), 1 /* TEXT */)
                 ]),
-                _createElementVNode("label", _hoisted_939, [
+                _createElementVNode("label", _hoisted_941, [
                   _withDirectives(_createElementVNode("input", {
                     type: "checkbox",
                     "onUpdate:modelValue": _cache[552] || (_cache[552] = $event => ((_ctx.delc.objects) = $event)),
                     disabled: _ctx.delc.all
-                  }, null, 8 /* PROPS */, _hoisted_940), [
+                  }, null, 8 /* PROPS */, _hoisted_942), [
                     [_vModelCheckbox, _ctx.delc.objects]
                   ]),
                   _createTextVNode(" " + _toDisplayString(_ctx.t('Pictures')), 1 /* TEXT */)
                 ])
               ], 2 /* CLASS */)
             ]),
-            _createElementVNode("div", _hoisted_941, [
+            _createElementVNode("div", _hoisted_943, [
               _createElementVNode("button", {
                 class: "cb-btn",
                 onClick: _cache[553] || (_cache[553] = (...args) => (_ctx.closeDeleteContents && _ctx.closeDeleteContents(...args)))
@@ -15975,7 +15980,7 @@ return function render(_ctx, _cache) {
           _createCommentVNode(" The right button on a category in the list down the left. "),
           (_ctx.ctx.kind === 'cat')
             ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
-                _createElementVNode("div", _hoisted_942, _toDisplayString(_ctx.ctx.cat.label), 1 /* TEXT */),
+                _createElementVNode("div", _hoisted_944, _toDisplayString(_ctx.ctx.cat.label), 1 /* TEXT */),
                 (_ctx.ctx.cat.key && !_ctx.ctx.cat.theirs)
                   ? (_openBlock(), _createElementBlock("button", {
                       key: 0,
@@ -15984,9 +15989,9 @@ return function render(_ctx, _cache) {
                     }, _toDisplayString(_ctx.t('Share…')), 1 /* TEXT */))
                   : _createCommentVNode("v-if", true),
                 (_ctx.ctx.cat.key && !_ctx.ctx.cat.theirs)
-                  ? (_openBlock(), _createElementBlock("div", _hoisted_943))
+                  ? (_openBlock(), _createElementBlock("div", _hoisted_945))
                   : _createCommentVNode("v-if", true),
-                _createElementVNode("div", _hoisted_944, [
+                _createElementVNode("div", _hoisted_946, [
                   (_openBlock(true), _createElementBlock(_Fragment, null, _renderList(_ctx.catColourChoices, (c) => {
                     return (_openBlock(), _createElementBlock("button", {
                       key: c.value || 'none',
@@ -15994,12 +15999,12 @@ return function render(_ctx, _cache) {
                       style: _normalizeStyle(c.value ? { background: c.value } : {}),
                       title: c.label,
                       onClick: $event => (_ctx.setCatColour(_ctx.ctx.cat.key, c.value))
-                    }, null, 14 /* CLASS, STYLE, PROPS */, _hoisted_945))
+                    }, null, 14 /* CLASS, STYLE, PROPS */, _hoisted_947))
                   }), 128 /* KEYED_FRAGMENT */))
                 ]),
                 (_ctx.bookOrder['c:' + _ctx.ctx.cat.key])
                   ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
-                      _hoisted_946,
+                      _hoisted_948,
                       _createElementVNode("button", {
                         class: "ci",
                         onClick: _cache[564] || (_cache[564] = $event => {_ctx.saveBookOrder(_ctx.ctx.cat.key, null); _ctx.closeCtx()})
@@ -16008,7 +16013,7 @@ return function render(_ctx, _cache) {
                   : _createCommentVNode("v-if", true),
                 (_ctx.ctx.cat.key && !_ctx.ctx.cat.theirs)
                   ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
-                      _hoisted_947,
+                      _hoisted_949,
                       _createElementVNode("button", {
                         class: "ci danger",
                         onClick: _cache[565] || (_cache[565] = $event => (_ctx.deleteCategory(_ctx.ctx.cat)))
@@ -16019,12 +16024,12 @@ return function render(_ctx, _cache) {
             : (_ctx.ctx.kind === 'book')
               ? (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
                   _createCommentVNode(" The right button on a book in the list. "),
-                  _createElementVNode("div", _hoisted_948, _toDisplayString(_ctx.ctx.book.title || _ctx.ctx.book.name), 1 /* TEXT */),
+                  _createElementVNode("div", _hoisted_950, _toDisplayString(_ctx.ctx.book.title || _ctx.ctx.book.name), 1 /* TEXT */),
                   _createElementVNode("button", {
                     class: "ci",
                     onClick: _cache[566] || (_cache[566] = $event => {_ctx.closeCtx(); _ctx.openBook(_ctx.ctx.book.id)})
                   }, _toDisplayString(_ctx.t('Open')), 1 /* TEXT */),
-                  _hoisted_949,
+                  _hoisted_951,
                   (!_ctx.ctx.book.readOnly)
                     ? (_openBlock(), _createElementBlock("button", {
                         key: 0,
@@ -16047,8 +16052,8 @@ return function render(_ctx, _cache) {
                         onClick: _cache[572] || (_cache[572] = (...args) => (_ctx.toggleFly && _ctx.toggleFly(...args)))
                       }, [
                         _createElementVNode("span", null, _toDisplayString(_ctx.t('Move to…')), 1 /* TEXT */),
-                        _hoisted_950,
-                        _createElementVNode("div", _hoisted_951, [
+                        _hoisted_952,
+                        _createElementVNode("div", _hoisted_953, [
                           _createElementVNode("button", {
                             class: _normalizeClass(["ci", { on: !_ctx.bookFolder(_ctx.ctx.book) }]),
                             onClick: _cache[569] || (_cache[569] = $event => (_ctx.moveBook(_ctx.ctx.book, '')))
@@ -16058,9 +16063,9 @@ return function render(_ctx, _cache) {
                               class: _normalizeClass(["ci", { on: _ctx.bookFolder(_ctx.ctx.book) === f }]),
                               key: f,
                               onClick: $event => (_ctx.moveBook(_ctx.ctx.book, f))
-                            }, _toDisplayString(f), 11 /* TEXT, CLASS, PROPS */, _hoisted_952))
+                            }, _toDisplayString(f), 11 /* TEXT, CLASS, PROPS */, _hoisted_954))
                           }), 128 /* KEYED_FRAGMENT */)),
-                          _hoisted_953,
+                          _hoisted_955,
                           _createElementVNode("button", {
                             class: "ci",
                             onClick: _cache[570] || (_cache[570] = $event => (_ctx.moveBookToFolder(_ctx.ctx.book)))
@@ -16094,7 +16099,7 @@ return function render(_ctx, _cache) {
                     class: "ci",
                     onClick: _cache[577] || (_cache[577] = $event => (_ctx.openBookSettings(_ctx.ctx.book)))
                   }, _toDisplayString(_ctx.t('Book settings…')), 1 /* TEXT */),
-                  _hoisted_954,
+                  _hoisted_956,
                   _createElementVNode("button", {
                     class: "ci danger",
                     onClick: _cache[578] || (_cache[578] = $event => (_ctx.deleteBook(_ctx.ctx.book)))
@@ -16103,54 +16108,54 @@ return function render(_ctx, _cache) {
               : (_ctx.ctx.kind === 'sheet')
                 ? (_openBlock(), _createElementBlock(_Fragment, { key: 2 }, [
                     _createCommentVNode(" a sheet: its tab at the foot, or its picture in the sheet bar "),
-                    _createElementVNode("div", _hoisted_955, _toDisplayString(_ctx.sheetNames[_ctx.ctx.sheet]), 1 /* TEXT */),
+                    _createElementVNode("div", _hoisted_957, _toDisplayString(_ctx.sheetNames[_ctx.ctx.sheet]), 1 /* TEXT */),
                     _createElementVNode("button", {
                       class: "ci",
                       onClick: _cache[579] || (_cache[579] = $event => {_ctx.closeCtx(); _ctx.switchSheet(_ctx.ctx.sheet)})
                     }, _toDisplayString(_ctx.t('Go to this sheet')), 1 /* TEXT */),
-                    _hoisted_956,
+                    _hoisted_958,
                     _createElementVNode("button", {
                       class: "ci",
                       disabled: _ctx.book.readOnly,
                       onClick: _cache[580] || (_cache[580] = $event => {_ctx.closeCtx(); _ctx.addSheet(_ctx.ctx.sheet)})
-                    }, _toDisplayString(_ctx.t('Insert sheet before')), 9 /* TEXT, PROPS */, _hoisted_957),
+                    }, _toDisplayString(_ctx.t('Insert sheet before')), 9 /* TEXT, PROPS */, _hoisted_959),
                     _createElementVNode("button", {
                       class: "ci",
                       disabled: _ctx.book.readOnly,
                       onClick: _cache[581] || (_cache[581] = $event => {_ctx.closeCtx(); _ctx.addSheet(_ctx.ctx.sheet + 1)})
-                    }, _toDisplayString(_ctx.t('Insert sheet after')), 9 /* TEXT, PROPS */, _hoisted_958),
+                    }, _toDisplayString(_ctx.t('Insert sheet after')), 9 /* TEXT, PROPS */, _hoisted_960),
                     _createElementVNode("button", {
                       class: "ci",
                       disabled: _ctx.book.readOnly,
                       onClick: _cache[582] || (_cache[582] = $event => {_ctx.closeCtx(); _ctx.startRenameSheet(_ctx.ctx.sheet)})
-                    }, _toDisplayString(_ctx.t('Rename…')), 9 /* TEXT, PROPS */, _hoisted_959),
+                    }, _toDisplayString(_ctx.t('Rename…')), 9 /* TEXT, PROPS */, _hoisted_961),
                     _createElementVNode("button", {
                       class: "ci",
                       disabled: _ctx.book.readOnly,
                       onClick: _cache[583] || (_cache[583] = $event => {_ctx.closeCtx(); _ctx.duplicateSheet(_ctx.ctx.sheet)})
-                    }, _toDisplayString(_ctx.t('Duplicate')), 9 /* TEXT, PROPS */, _hoisted_960),
-                    _hoisted_961,
+                    }, _toDisplayString(_ctx.t('Duplicate')), 9 /* TEXT, PROPS */, _hoisted_962),
+                    _hoisted_963,
                     _createElementVNode("button", {
                       class: "ci",
                       disabled: _ctx.book.readOnly || _ctx.ctx.sheet === 0,
                       onClick: _cache[584] || (_cache[584] = $event => {_ctx.closeCtx(); _ctx.moveSheet(_ctx.ctx.sheet, -1)})
-                    }, _toDisplayString(_ctx.t('Move left')), 9 /* TEXT, PROPS */, _hoisted_962),
+                    }, _toDisplayString(_ctx.t('Move left')), 9 /* TEXT, PROPS */, _hoisted_964),
                     _createElementVNode("button", {
                       class: "ci",
                       disabled: _ctx.book.readOnly || _ctx.ctx.sheet >= _ctx.sheetNames.length - 1,
                       onClick: _cache[585] || (_cache[585] = $event => {_ctx.closeCtx(); _ctx.moveSheet(_ctx.ctx.sheet, 1)})
-                    }, _toDisplayString(_ctx.t('Move right')), 9 /* TEXT, PROPS */, _hoisted_963),
-                    _hoisted_964,
+                    }, _toDisplayString(_ctx.t('Move right')), 9 /* TEXT, PROPS */, _hoisted_965),
+                    _hoisted_966,
                     _createElementVNode("button", {
                       class: "ci danger",
                       disabled: _ctx.book.readOnly || _ctx.sheetNames.length < 2,
                       onClick: _cache[586] || (_cache[586] = $event => {_ctx.closeCtx(); _ctx.deleteSheet(_ctx.ctx.sheet)})
-                    }, _toDisplayString(_ctx.t('Delete sheet')), 9 /* TEXT, PROPS */, _hoisted_965)
+                    }, _toDisplayString(_ctx.t('Delete sheet')), 9 /* TEXT, PROPS */, _hoisted_967)
                   ], 64 /* STABLE_FRAGMENT */))
                 : (_ctx.ctx.kind === 'status')
                   ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
                       _createCommentVNode(" the status bar: what it adds up, as Calc's "),
-                      _createElementVNode("div", _hoisted_966, _toDisplayString(_ctx.t('Shown in the status bar')), 1 /* TEXT */),
+                      _createElementVNode("div", _hoisted_968, _toDisplayString(_ctx.t('Shown in the status bar')), 1 /* TEXT */),
                       _createElementVNode("button", {
                         class: _normalizeClass(["ci", { on: _ctx.statusBar.sum }]),
                         onClick: _cache[587] || (_cache[587] = $event => (_ctx.toggleStat('sum')))
@@ -16179,60 +16184,60 @@ return function render(_ctx, _cache) {
                   : (_ctx.ctx.kind === 'image')
                     ? (_openBlock(), _createElementBlock(_Fragment, { key: 4 }, [
                         _createCommentVNode(" a picture over the sheet "),
-                        _createElementVNode("div", _hoisted_967, _toDisplayString(_ctx.t('Picture')), 1 /* TEXT */),
+                        _createElementVNode("div", _hoisted_969, _toDisplayString(_ctx.t('Picture')), 1 /* TEXT */),
                         _createElementVNode("button", {
                           class: "ci",
                           disabled: _ctx.book.readOnly,
                           onClick: _cache[593] || (_cache[593] = $event => {_ctx.closeCtx(); _ctx.imageCmd('fit')})
-                        }, _toDisplayString(_ctx.t('Fit to the cell')), 9 /* TEXT, PROPS */, _hoisted_968),
+                        }, _toDisplayString(_ctx.t('Fit to the cell')), 9 /* TEXT, PROPS */, _hoisted_970),
                         _createElementVNode("button", {
                           class: "ci",
                           disabled: _ctx.book.readOnly,
                           onClick: _cache[594] || (_cache[594] = $event => {_ctx.closeCtx(); _ctx.imageCmd('original')})
-                        }, _toDisplayString(_ctx.t('Original size')), 9 /* TEXT, PROPS */, _hoisted_969),
-                        _hoisted_970,
+                        }, _toDisplayString(_ctx.t('Original size')), 9 /* TEXT, PROPS */, _hoisted_971),
+                        _hoisted_972,
                         _createElementVNode("button", {
                           class: "ci",
                           disabled: _ctx.book.readOnly,
                           onClick: _cache[595] || (_cache[595] = $event => {_ctx.closeCtx(); _ctx.openCrop()})
-                        }, _toDisplayString(_ctx.t('Crop…')), 9 /* TEXT, PROPS */, _hoisted_971),
+                        }, _toDisplayString(_ctx.t('Crop…')), 9 /* TEXT, PROPS */, _hoisted_973),
                         _createElementVNode("button", {
                           class: "ci",
                           disabled: _ctx.book.readOnly,
                           onClick: _cache[596] || (_cache[596] = $event => {_ctx.closeCtx(); _ctx.openAlt()})
-                        }, _toDisplayString(_ctx.t('Alternative text…')), 9 /* TEXT, PROPS */, _hoisted_972),
+                        }, _toDisplayString(_ctx.t('Alternative text…')), 9 /* TEXT, PROPS */, _hoisted_974),
                         _createElementVNode("button", {
                           class: "ci",
                           disabled: _ctx.book.readOnly,
                           onClick: _cache[597] || (_cache[597] = $event => {_ctx.closeCtx(); _ctx.lightenPictures()})
-                        }, _toDisplayString(_ctx.t('Make the pictures lighter')), 9 /* TEXT, PROPS */, _hoisted_973),
-                        _hoisted_974,
+                        }, _toDisplayString(_ctx.t('Make the pictures lighter')), 9 /* TEXT, PROPS */, _hoisted_975),
+                        _hoisted_976,
                         _createElementVNode("button", {
                           class: "ci danger",
                           disabled: _ctx.book.readOnly,
                           onClick: _cache[598] || (_cache[598] = $event => {_ctx.closeCtx(); _ctx.imageCmd('delete')})
                         }, [
                           _createElementVNode("span", null, _toDisplayString(_ctx.t('Delete the picture')), 1 /* TEXT */),
-                          _hoisted_976
-                        ], 8 /* PROPS */, _hoisted_975)
+                          _hoisted_978
+                        ], 8 /* PROPS */, _hoisted_977)
                       ], 64 /* STABLE_FRAGMENT */))
                     : (_ctx.ctx.kind === 'col' || _ctx.ctx.kind === 'row')
                       ? (_openBlock(), _createElementBlock(_Fragment, { key: 5 }, [
-                          _createElementVNode("div", _hoisted_977, _toDisplayString(_ctx.ctx.kind === 'col' ? _ctx.t('Column {n}', { n: _ctx.colLetter(_ctx.ctx.col) }) : _ctx.t('Row {n}', { n: _ctx.ctx.row + 1 })), 1 /* TEXT */),
+                          _createElementVNode("div", _hoisted_979, _toDisplayString(_ctx.ctx.kind === 'col' ? _ctx.t('Column {n}', { n: _ctx.colLetter(_ctx.ctx.col) }) : _ctx.t('Row {n}', { n: _ctx.ctx.row + 1 })), 1 /* TEXT */),
                           _createElementVNode("button", {
                             class: "ci",
                             disabled: _ctx.book.readOnly,
                             onClick: _cache[599] || (_cache[599] = $event => {_ctx.closeCtx(); _ctx.clipCut()})
                           }, [
                             _createElementVNode("span", null, _toDisplayString(_ctx.t('Cut')), 1 /* TEXT */),
-                            _hoisted_979
-                          ], 8 /* PROPS */, _hoisted_978),
+                            _hoisted_981
+                          ], 8 /* PROPS */, _hoisted_980),
                           _createElementVNode("button", {
                             class: "ci",
                             onClick: _cache[600] || (_cache[600] = $event => {_ctx.closeCtx(); _ctx.clipCopy()})
                           }, [
                             _createElementVNode("span", null, _toDisplayString(_ctx.t('Copy')), 1 /* TEXT */),
-                            _hoisted_980
+                            _hoisted_982
                           ]),
                           _createElementVNode("button", {
                             class: "ci",
@@ -16240,100 +16245,100 @@ return function render(_ctx, _cache) {
                             onClick: _cache[601] || (_cache[601] = $event => {_ctx.closeCtx(); _ctx.clipPasteButton()})
                           }, [
                             _createElementVNode("span", null, _toDisplayString(_ctx.t('Paste')), 1 /* TEXT */),
-                            _hoisted_982
-                          ], 8 /* PROPS */, _hoisted_981),
-                          _hoisted_983,
+                            _hoisted_984
+                          ], 8 /* PROPS */, _hoisted_983),
+                          _hoisted_985,
                           (_ctx.ctx.kind === 'col')
                             ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[602] || (_cache[602] = $event => {_ctx.closeCtx(); _ctx.insertCols(0)})
-                                }, _toDisplayString(_ctx.t('Insert columns before')), 9 /* TEXT, PROPS */, _hoisted_984),
+                                }, _toDisplayString(_ctx.t('Insert columns before')), 9 /* TEXT, PROPS */, _hoisted_986),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[603] || (_cache[603] = $event => {_ctx.closeCtx(); _ctx.insertCols(1)})
-                                }, _toDisplayString(_ctx.t('Insert columns after')), 9 /* TEXT, PROPS */, _hoisted_985),
+                                }, _toDisplayString(_ctx.t('Insert columns after')), 9 /* TEXT, PROPS */, _hoisted_987),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[604] || (_cache[604] = $event => {_ctx.closeCtx(); _ctx.deleteCols()})
-                                }, _toDisplayString(_ctx.t('Delete columns')), 9 /* TEXT, PROPS */, _hoisted_986),
-                                _hoisted_987,
+                                }, _toDisplayString(_ctx.t('Delete columns')), 9 /* TEXT, PROPS */, _hoisted_988),
+                                _hoisted_989,
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[605] || (_cache[605] = $event => {_ctx.closeCtx(); _ctx.askColWidth()})
-                                }, _toDisplayString(_ctx.t('Column width…')), 9 /* TEXT, PROPS */, _hoisted_988),
+                                }, _toDisplayString(_ctx.t('Column width…')), 9 /* TEXT, PROPS */, _hoisted_990),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[606] || (_cache[606] = $event => {_ctx.closeCtx(); _ctx.fitCols()})
-                                }, _toDisplayString(_ctx.t('Optimal width')), 9 /* TEXT, PROPS */, _hoisted_989),
+                                }, _toDisplayString(_ctx.t('Optimal width')), 9 /* TEXT, PROPS */, _hoisted_991),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[607] || (_cache[607] = $event => {_ctx.closeCtx(); _ctx.hideCols(true)})
-                                }, _toDisplayString(_ctx.t('Hide these columns')), 9 /* TEXT, PROPS */, _hoisted_990),
+                                }, _toDisplayString(_ctx.t('Hide these columns')), 9 /* TEXT, PROPS */, _hoisted_992),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[608] || (_cache[608] = $event => {_ctx.closeCtx(); _ctx.hideCols(false)})
-                                }, _toDisplayString(_ctx.t('Show hidden columns')), 9 /* TEXT, PROPS */, _hoisted_991)
+                                }, _toDisplayString(_ctx.t('Show hidden columns')), 9 /* TEXT, PROPS */, _hoisted_993)
                               ], 64 /* STABLE_FRAGMENT */))
                             : (_openBlock(), _createElementBlock(_Fragment, { key: 1 }, [
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[609] || (_cache[609] = $event => {_ctx.closeCtx(); _ctx.insertRows(0)})
-                                }, _toDisplayString(_ctx.t('Insert rows above')), 9 /* TEXT, PROPS */, _hoisted_992),
+                                }, _toDisplayString(_ctx.t('Insert rows above')), 9 /* TEXT, PROPS */, _hoisted_994),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[610] || (_cache[610] = $event => {_ctx.closeCtx(); _ctx.insertRows(1)})
-                                }, _toDisplayString(_ctx.t('Insert rows below')), 9 /* TEXT, PROPS */, _hoisted_993),
+                                }, _toDisplayString(_ctx.t('Insert rows below')), 9 /* TEXT, PROPS */, _hoisted_995),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[611] || (_cache[611] = $event => {_ctx.closeCtx(); _ctx.deleteRows()})
-                                }, _toDisplayString(_ctx.t('Delete rows')), 9 /* TEXT, PROPS */, _hoisted_994),
-                                _hoisted_995,
+                                }, _toDisplayString(_ctx.t('Delete rows')), 9 /* TEXT, PROPS */, _hoisted_996),
+                                _hoisted_997,
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[612] || (_cache[612] = $event => {_ctx.closeCtx(); _ctx.askRowHeight()})
-                                }, _toDisplayString(_ctx.t('Row height…')), 9 /* TEXT, PROPS */, _hoisted_996),
+                                }, _toDisplayString(_ctx.t('Row height…')), 9 /* TEXT, PROPS */, _hoisted_998),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[613] || (_cache[613] = $event => {_ctx.closeCtx(); _ctx.fitRows()})
-                                }, _toDisplayString(_ctx.t('Optimal height')), 9 /* TEXT, PROPS */, _hoisted_997),
+                                }, _toDisplayString(_ctx.t('Optimal height')), 9 /* TEXT, PROPS */, _hoisted_999),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[614] || (_cache[614] = $event => {_ctx.closeCtx(); _ctx.hideRows(true)})
-                                }, _toDisplayString(_ctx.t('Hide these rows')), 9 /* TEXT, PROPS */, _hoisted_998),
+                                }, _toDisplayString(_ctx.t('Hide these rows')), 9 /* TEXT, PROPS */, _hoisted_1000),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[615] || (_cache[615] = $event => {_ctx.closeCtx(); _ctx.hideRows(false)})
-                                }, _toDisplayString(_ctx.t('Show hidden rows')), 9 /* TEXT, PROPS */, _hoisted_999)
+                                }, _toDisplayString(_ctx.t('Show hidden rows')), 9 /* TEXT, PROPS */, _hoisted_1001)
                               ], 64 /* STABLE_FRAGMENT */)),
-                          _hoisted_1000,
+                          _hoisted_1002,
                           _createElementVNode("button", {
                             class: "ci",
                             disabled: _ctx.book.readOnly,
                             onClick: _cache[616] || (_cache[616] = $event => {_ctx.closeCtx(); _ctx.openCellProps('number')})
                           }, [
                             _createElementVNode("span", null, _toDisplayString(_ctx.t('Cell properties…')), 1 /* TEXT */),
-                            _hoisted_1002
-                          ], 8 /* PROPS */, _hoisted_1001),
+                            _hoisted_1004
+                          ], 8 /* PROPS */, _hoisted_1003),
                           _createElementVNode("button", {
                             class: "ci",
                             disabled: _ctx.book.readOnly,
                             onClick: _cache[617] || (_cache[617] = $event => {_ctx.closeCtx(); _ctx.clearCells('all')})
-                          }, _toDisplayString(_ctx.t('Clear contents')), 9 /* TEXT, PROPS */, _hoisted_1003)
+                          }, _toDisplayString(_ctx.t('Clear contents')), 9 /* TEXT, PROPS */, _hoisted_1005)
                         ], 64 /* STABLE_FRAGMENT */))
                       : (_ctx.ctx.kind === 'field')
                         ? (_openBlock(), _createElementBlock(_Fragment, { key: 6 }, [
@@ -16342,39 +16347,39 @@ return function render(_ctx, _cache) {
                               onClick: _cache[618] || (_cache[618] = $event => (_ctx.fieldCmd('cut')))
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.t('Cut')), 1 /* TEXT */),
-                              _hoisted_1004
+                              _hoisted_1006
                             ]),
                             _createElementVNode("button", {
                               class: "ci",
                               onClick: _cache[619] || (_cache[619] = $event => (_ctx.fieldCmd('copy')))
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.t('Copy')), 1 /* TEXT */),
-                              _hoisted_1005
+                              _hoisted_1007
                             ]),
                             _createElementVNode("button", {
                               class: "ci",
                               onClick: _cache[620] || (_cache[620] = $event => (_ctx.fieldCmd('paste')))
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.t('Paste')), 1 /* TEXT */),
-                              _hoisted_1006
+                              _hoisted_1008
                             ])
                           ], 64 /* STABLE_FRAGMENT */))
                         : (_openBlock(), _createElementBlock(_Fragment, { key: 7 }, [
-                            _createElementVNode("div", _hoisted_1007, _toDisplayString(_ctx.selText), 1 /* TEXT */),
+                            _createElementVNode("div", _hoisted_1009, _toDisplayString(_ctx.selText), 1 /* TEXT */),
                             _createElementVNode("button", {
                               class: "ci",
                               disabled: _ctx.book.readOnly,
                               onClick: _cache[621] || (_cache[621] = $event => {_ctx.closeCtx(); _ctx.clipCut()})
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.t('Cut')), 1 /* TEXT */),
-                              _hoisted_1009
-                            ], 8 /* PROPS */, _hoisted_1008),
+                              _hoisted_1011
+                            ], 8 /* PROPS */, _hoisted_1010),
                             _createElementVNode("button", {
                               class: "ci",
                               onClick: _cache[622] || (_cache[622] = $event => {_ctx.closeCtx(); _ctx.clipCopy()})
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.t('Copy')), 1 /* TEXT */),
-                              _hoisted_1010
+                              _hoisted_1012
                             ]),
                             _createElementVNode("button", {
                               class: "ci",
@@ -16382,50 +16387,50 @@ return function render(_ctx, _cache) {
                               onClick: _cache[623] || (_cache[623] = $event => {_ctx.closeCtx(); _ctx.clipPasteButton()})
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.t('Paste')), 1 /* TEXT */),
-                              _hoisted_1012
-                            ], 8 /* PROPS */, _hoisted_1011),
+                              _hoisted_1014
+                            ], 8 /* PROPS */, _hoisted_1013),
                             _createElementVNode("button", {
                               class: "ci",
                               disabled: _ctx.book.readOnly,
                               onClick: _cache[624] || (_cache[624] = $event => {_ctx.closeCtx(); _ctx.clipPasteButton('values')})
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.t('Paste values only')), 1 /* TEXT */),
-                              _hoisted_1014
-                            ], 8 /* PROPS */, _hoisted_1013),
-                            _hoisted_1015,
+                              _hoisted_1016
+                            ], 8 /* PROPS */, _hoisted_1015),
+                            _hoisted_1017,
                             _createElementVNode("div", {
                               class: "ci has-sub",
                               onMouseenter: _cache[630] || (_cache[630] = (...args) => (_ctx.placeFly && _ctx.placeFly(...args))),
                               onClick: _cache[631] || (_cache[631] = (...args) => (_ctx.toggleFly && _ctx.toggleFly(...args)))
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.t('Insert')), 1 /* TEXT */),
-                              _hoisted_1016,
-                              _createElementVNode("div", _hoisted_1017, [
+                              _hoisted_1018,
+                              _createElementVNode("div", _hoisted_1019, [
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[625] || (_cache[625] = $event => {_ctx.closeCtx(); _ctx.insertRows(0)})
-                                }, _toDisplayString(_ctx.t('Rows above')), 9 /* TEXT, PROPS */, _hoisted_1018),
+                                }, _toDisplayString(_ctx.t('Rows above')), 9 /* TEXT, PROPS */, _hoisted_1020),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[626] || (_cache[626] = $event => {_ctx.closeCtx(); _ctx.insertRows(1)})
-                                }, _toDisplayString(_ctx.t('Rows below')), 9 /* TEXT, PROPS */, _hoisted_1019),
+                                }, _toDisplayString(_ctx.t('Rows below')), 9 /* TEXT, PROPS */, _hoisted_1021),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[627] || (_cache[627] = $event => {_ctx.closeCtx(); _ctx.insertCols(0)})
-                                }, _toDisplayString(_ctx.t('Columns before')), 9 /* TEXT, PROPS */, _hoisted_1020),
+                                }, _toDisplayString(_ctx.t('Columns before')), 9 /* TEXT, PROPS */, _hoisted_1022),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[628] || (_cache[628] = $event => {_ctx.closeCtx(); _ctx.insertCols(1)})
-                                }, _toDisplayString(_ctx.t('Columns after')), 9 /* TEXT, PROPS */, _hoisted_1021),
+                                }, _toDisplayString(_ctx.t('Columns after')), 9 /* TEXT, PROPS */, _hoisted_1023),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[629] || (_cache[629] = $event => {_ctx.closeCtx(); _ctx.insertCells()})
-                                }, _toDisplayString(_ctx.t('Cells…')), 9 /* TEXT, PROPS */, _hoisted_1022)
+                                }, _toDisplayString(_ctx.t('Cells…')), 9 /* TEXT, PROPS */, _hoisted_1024)
                               ])
                             ], 32 /* NEED_HYDRATION */),
                             _createElementVNode("div", {
@@ -16434,18 +16439,18 @@ return function render(_ctx, _cache) {
                               onClick: _cache[635] || (_cache[635] = (...args) => (_ctx.toggleFly && _ctx.toggleFly(...args)))
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.t('Delete')), 1 /* TEXT */),
-                              _hoisted_1023,
-                              _createElementVNode("div", _hoisted_1024, [
+                              _hoisted_1025,
+                              _createElementVNode("div", _hoisted_1026, [
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[632] || (_cache[632] = $event => {_ctx.closeCtx(); _ctx.deleteRows()})
-                                }, _toDisplayString(_ctx.t('Rows')), 9 /* TEXT, PROPS */, _hoisted_1025),
+                                }, _toDisplayString(_ctx.t('Rows')), 9 /* TEXT, PROPS */, _hoisted_1027),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[633] || (_cache[633] = $event => {_ctx.closeCtx(); _ctx.deleteCols()})
-                                }, _toDisplayString(_ctx.t('Columns')), 9 /* TEXT, PROPS */, _hoisted_1026)
+                                }, _toDisplayString(_ctx.t('Columns')), 9 /* TEXT, PROPS */, _hoisted_1028)
                               ])
                             ], 32 /* NEED_HYDRATION */),
                             _createElementVNode("div", {
@@ -16454,29 +16459,29 @@ return function render(_ctx, _cache) {
                               onClick: _cache[640] || (_cache[640] = (...args) => (_ctx.toggleFly && _ctx.toggleFly(...args)))
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.t('Clear')), 1 /* TEXT */),
-                              _hoisted_1027,
-                              _createElementVNode("div", _hoisted_1028, [
+                              _hoisted_1029,
+                              _createElementVNode("div", _hoisted_1030, [
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[636] || (_cache[636] = $event => {_ctx.closeCtx(); _ctx.clearCells('contents')})
                                 }, [
                                   _createElementVNode("span", null, _toDisplayString(_ctx.t('Contents')), 1 /* TEXT */),
-                                  _hoisted_1030
-                                ], 8 /* PROPS */, _hoisted_1029),
+                                  _hoisted_1032
+                                ], 8 /* PROPS */, _hoisted_1031),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[637] || (_cache[637] = $event => {_ctx.closeCtx(); _ctx.clearCells('formats')})
-                                }, _toDisplayString(_ctx.t('Formats')), 9 /* TEXT, PROPS */, _hoisted_1031),
+                                }, _toDisplayString(_ctx.t('Formats')), 9 /* TEXT, PROPS */, _hoisted_1033),
                                 _createElementVNode("button", {
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[638] || (_cache[638] = $event => {_ctx.closeCtx(); _ctx.clearCells('all')})
-                                }, _toDisplayString(_ctx.t('Everything')), 9 /* TEXT, PROPS */, _hoisted_1032)
+                                }, _toDisplayString(_ctx.t('Everything')), 9 /* TEXT, PROPS */, _hoisted_1034)
                               ])
                             ], 32 /* NEED_HYDRATION */),
-                            _hoisted_1033,
+                            _hoisted_1035,
                             (_ctx.curLink)
                               ? (_openBlock(), _createElementBlock(_Fragment, { key: 0 }, [
                                   _createElementVNode("button", {
@@ -16484,18 +16489,18 @@ return function render(_ctx, _cache) {
                                     onClick: _cache[641] || (_cache[641] = $event => {_ctx.closeCtx(); _ctx.openCurLink()})
                                   }, [
                                     _createElementVNode("span", null, _toDisplayString(_ctx.t('Open the link')), 1 /* TEXT */),
-                                    _hoisted_1034
+                                    _hoisted_1036
                                   ]),
                                   _createElementVNode("button", {
                                     class: "ci",
                                     disabled: _ctx.book.readOnly,
                                     onClick: _cache[642] || (_cache[642] = $event => {_ctx.closeCtx(); _ctx.openLink()})
-                                  }, _toDisplayString(_ctx.t('Edit the link…')), 9 /* TEXT, PROPS */, _hoisted_1035),
+                                  }, _toDisplayString(_ctx.t('Edit the link…')), 9 /* TEXT, PROPS */, _hoisted_1037),
                                   _createElementVNode("button", {
                                     class: "ci",
                                     disabled: _ctx.book.readOnly,
                                     onClick: _cache[643] || (_cache[643] = $event => {_ctx.closeCtx(); _ctx.setLink('')})
-                                  }, _toDisplayString(_ctx.t('Remove the link')), 9 /* TEXT, PROPS */, _hoisted_1036)
+                                  }, _toDisplayString(_ctx.t('Remove the link')), 9 /* TEXT, PROPS */, _hoisted_1038)
                                 ], 64 /* STABLE_FRAGMENT */))
                               : (_openBlock(), _createElementBlock("button", {
                                   key: 1,
@@ -16504,49 +16509,49 @@ return function render(_ctx, _cache) {
                                   onClick: _cache[644] || (_cache[644] = $event => {_ctx.closeCtx(); _ctx.openLink()})
                                 }, [
                                   _createElementVNode("span", null, _toDisplayString(_ctx.t('Hyperlink…')), 1 /* TEXT */),
-                                  _hoisted_1038
-                                ], 8 /* PROPS */, _hoisted_1037)),
+                                  _hoisted_1040
+                                ], 8 /* PROPS */, _hoisted_1039)),
                             _createElementVNode("button", {
                               class: "ci",
                               disabled: _ctx.book.readOnly,
                               onClick: _cache[645] || (_cache[645] = $event => {_ctx.closeCtx(); _ctx.openNote()})
-                            }, _toDisplayString(_ctx.curNote ? _ctx.t('Edit the comment…') : _ctx.t('Comment…')), 9 /* TEXT, PROPS */, _hoisted_1039),
+                            }, _toDisplayString(_ctx.curNote ? _ctx.t('Edit the comment…') : _ctx.t('Comment…')), 9 /* TEXT, PROPS */, _hoisted_1041),
                             (_ctx.curNote)
                               ? (_openBlock(), _createElementBlock("button", {
                                   key: 2,
                                   class: "ci",
                                   disabled: _ctx.book.readOnly,
                                   onClick: _cache[646] || (_cache[646] = $event => {_ctx.closeCtx(); _ctx.setNote('')})
-                                }, _toDisplayString(_ctx.t('Delete the comment')), 9 /* TEXT, PROPS */, _hoisted_1040))
+                                }, _toDisplayString(_ctx.t('Delete the comment')), 9 /* TEXT, PROPS */, _hoisted_1042))
                               : _createCommentVNode("v-if", true),
-                            _hoisted_1041,
+                            _hoisted_1043,
                             _createElementVNode("button", {
                               class: "ci",
                               disabled: _ctx.book.readOnly,
                               onClick: _cache[647] || (_cache[647] = $event => {_ctx.closeCtx(); _ctx.sortSel(1)})
-                            }, _toDisplayString(_ctx.t('Sort ascending')), 9 /* TEXT, PROPS */, _hoisted_1042),
+                            }, _toDisplayString(_ctx.t('Sort ascending')), 9 /* TEXT, PROPS */, _hoisted_1044),
                             _createElementVNode("button", {
                               class: "ci",
                               disabled: _ctx.book.readOnly,
                               onClick: _cache[648] || (_cache[648] = $event => {_ctx.closeCtx(); _ctx.sortSel(-1)})
-                            }, _toDisplayString(_ctx.t('Sort descending')), 9 /* TEXT, PROPS */, _hoisted_1043),
+                            }, _toDisplayString(_ctx.t('Sort descending')), 9 /* TEXT, PROPS */, _hoisted_1045),
                             _createElementVNode("button", {
                               class: "ci",
                               disabled: _ctx.book.readOnly,
                               onClick: _cache[649] || (_cache[649] = $event => {_ctx.closeCtx(); _ctx.toggleMerge()})
-                            }, _toDisplayString(_ctx.selIsMerged ? _ctx.t('Unmerge cells') : _ctx.t('Merge cells')), 9 /* TEXT, PROPS */, _hoisted_1044),
-                            _hoisted_1045,
+                            }, _toDisplayString(_ctx.selIsMerged ? _ctx.t('Unmerge cells') : _ctx.t('Merge cells')), 9 /* TEXT, PROPS */, _hoisted_1046),
+                            _hoisted_1047,
                             _createElementVNode("button", {
                               class: "ci",
                               disabled: _ctx.book.readOnly,
                               onClick: _cache[650] || (_cache[650] = $event => {_ctx.closeCtx(); _ctx.openCellProps('number')})
                             }, [
                               _createElementVNode("span", null, _toDisplayString(_ctx.t('Cell properties…')), 1 /* TEXT */),
-                              _hoisted_1047
-                            ], 8 /* PROPS */, _hoisted_1046),
+                              _hoisted_1049
+                            ], 8 /* PROPS */, _hoisted_1048),
                             (_ctx.ai.show)
                               ? (_openBlock(), _createElementBlock(_Fragment, { key: 3 }, [
-                                  _hoisted_1048,
+                                  _hoisted_1050,
                                   _createElementVNode("button", {
                                     class: "ci",
                                     onClick: _cache[651] || (_cache[651] = $event => {_ctx.closeCtx(); _ctx.aiAskAboutCell()})
@@ -16557,7 +16562,7 @@ return function render(_ctx, _cache) {
         ], 38 /* CLASS, STYLE, NEED_HYDRATION */))
       : _createCommentVNode("v-if", true),
     (_ctx.toast)
-      ? (_openBlock(), _createElementBlock("div", _hoisted_1049, _toDisplayString(_ctx.toast), 1 /* TEXT */))
+      ? (_openBlock(), _createElementBlock("div", _hoisted_1051, _toDisplayString(_ctx.toast), 1 /* TEXT */))
       : _createCommentVNode("v-if", true)
   ], 34 /* CLASS, NEED_HYDRATION */))
 }
@@ -17127,9 +17132,8 @@ return function render(_ctx, _cache) {
           this.cancelEdit();
           this.loadContent(d.content || '', d.name);
           const listed = this.books.find((b) => b.id === d.id) || {};
-          this.book = { id: d.id, name: d.title || String(d.name || '').replace(/\.html?$/i, ''), path: d.path || '', folder: listed.folder || d.folder || '', etag: d.etag || '', readOnly: !!d.readOnly, download: d.canDownload !== false, shared: !!listed.shared };
+          this.book = { id: d.id, name: d.title || String(d.name || '').replace(/\.html?$/i, ''), path: d.path || '', folder: listed.folder || d.folder || '', etag: d.etag || '', readOnly: !!d.readOnly, foreign: !!d.foreign, download: d.canDownload !== false, shared: !!listed.shared };
           this.dirty = false; this.saveError = ''; this.savedAt = 0;
-          this.history = []; this.redoStack = []; this.canUndo = false; this.canRedo = false;
           // a book made before the limit, or elsewhere, is shown as it is but not changed: nothing in it is lost
           const over = this.overLimit();
           if (over) { this.book.readOnly = true; this.notify(over + ' ' + this.t('This book is shown read-only.'), 12000); }
@@ -17142,6 +17146,9 @@ return function render(_ctx, _cache) {
       /** The file's text becomes the engine's workbook and the page's sheets. */
       loadContent(html, name) {
         const parsed = parseBook(html);
+        // The undo steps were taken on what was on the screen before: run on other
+        // content they would write the old cells over it (and save them).
+        this.history = []; this.redoStack = []; this.canUndo = false; this.canRedo = false;
         // what belongs to the book as a whole: its typefaces, its language (which the calculation reads in), its head
         this.bookFonts = normaliseFonts(parsed.book.fonts);
         this.bookLang = parsed.book.lang || uiLang();
@@ -17218,13 +17225,18 @@ return function render(_ctx, _cache) {
       },
       async applyTitle() {
         if (!this.book.id) { return; }
-        const name = (this.book.name || '').trim() || this.t('Untitled book');
-        this.book.name = name;
+        const book = this.book;
+        const name = (book.name || '').trim() || this.t('Untitled book');
+        book.name = name;
         try {
-          const r = await api('books/' + this.book.id + '/rename', { method: 'POST', body: { name } });
-          if (r && r.name) { this.book.name = String(r.name).replace(/\.html?$/i, ''); }
-          if (r && r.etag) { this.book.etag = r.etag; }
-          this.touch();
+          // what is waiting to be saved goes first, so that the rename answers for the version this screen holds
+          if (this.dirty && !book.readOnly) { await this.saveNow(); }
+          const r = await api('books/' + book.id + '/rename', { method: 'POST', body: { name, etag: book.etag || '' } });
+          if (r && r.name) { book.name = String(r.name).replace(/\.html?$/i, ''); }
+          // The answer's version is this screen's only if the one before it was: after
+          // somebody else's save, keeping the old one makes the next save say so.
+          if (r && r.current && r.etag) { book.etag = r.etag; }
+          if (this.book === book && !book.readOnly) { this.touch(); }
           await this.loadBooks();
         } catch (e) { this.notify(this.t('Could not rename: {msg}', { msg: e.message })); }
       },
@@ -17277,7 +17289,8 @@ return function render(_ctx, _cache) {
         this.closeCtx();
         try {
           let html; let name = String(b.name || 'book');
-          if (b.id === this.book.id) { html = this.currentHtml(); name = this.book.name || name; } else { const d = await api('books/' + b.id); html = d.content; }
+          // (a page CalcBase did not make is downloaded as it is in the file, not as the screen read it)
+          if (b.id === this.book.id && !this.book.foreign) { html = this.currentHtml(); name = this.book.name || name; } else { const d = await api('books/' + b.id); html = d.content; }
           const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob); a.download = /\.html?$/i.test(name) ? name : name + '.html';
@@ -17416,20 +17429,24 @@ return function render(_ctx, _cache) {
               saved = await api('books/' + book.id, { method: 'PUT', body: { content, etag: book.etag || '', manual: !!asked } });
             } catch (e) {
               if (!e.conflict) { throw e; }
-              // 409: the file moved on under this copy. Theirs is taken in and shown;
-              // what was typed here stays in the undo stack (said in the toast), as
-              // the contract allows for 0.0.1.
+              // 409: the file moved on under this copy. What is here is kept as a book
+              // of its own first; only then is theirs taken in and shown. If the copy
+              // cannot be made, the screen stays as it is and nothing is written.
               const theirs = e.conflict;
-              if (this.book !== book) { return; }
+              const kept = await this.keepAsCopy(book, content);
+              const said = this.t('The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.', { name: kept });
+              if (this.book !== book) { this.notify(said, 20000); ok = true; return; }
               if (theirs.content) {
                 this.cancelEdit();
                 this.loadContent(theirs.content, book.name);
                 this.layout();
               }
               book.etag = theirs.etag || '';
+              book.readOnly = !!theirs.readOnly; book.foreign = !!theirs.foreign;
               this.dirty = false;
               this.saveError = '';
-              this.notify(this.t('The book was changed elsewhere, so that version is shown now. Your unsaved edits are not in it; Ctrl+Z still has them.'), 9000);
+              this.notify(said, 20000);
+              await this.loadBooks();
               ok = true;
               return;
             }
@@ -17456,6 +17473,29 @@ return function render(_ctx, _cache) {
         if (asking && ok) { return (await this.save(true)) && ok; }
         if (ok) { this.scheduleAutosave(); }
         return ok;
+      },
+      /** This screen's version of a book that moved on elsewhere, written as a new book; answers its name. */
+      async keepAsCopy(book, sent) {
+        try {
+          // a share that forbids downloading forbids a copy of one's own too
+          if (book.download === false) { throw new Error(this.t('this share does not allow copies')); }
+          // typing still in a cell belongs to this version
+          if (this.book === book && this.edit.on) { this.commitEdit(); }
+          let edits = this._edits || 0;
+          const name = this.t('{name} (unsaved edits)', { name: book.name || this.t('Untitled book') });
+          const copy = await api('books', { method: 'POST', body: { name, folder: '', content: this.book === book ? this.currentHtml() : sent } });
+          let etag = copy.etag || '';
+          // what was typed while the copy was being made goes into it too
+          for (;;) {
+            if (this.book === book && this.edit.on) { this.commitEdit(); }
+            if (this.book !== book || (this._edits || 0) === edits) { break; }
+            edits = this._edits || 0;
+            etag = (await api('books/' + copy.id, { method: 'PUT', body: { content: this.currentHtml(), etag, manual: false } })).etag || '';
+          }
+          return String(copy.name || name).replace(/\.html?$/i, '');
+        } catch (e) {
+          throw new Error(this.t('The book was changed elsewhere, and your edits could not be kept as a copy ({msg}). Nothing was overwritten; they are still on this screen.', { msg: e.message || String(e) }));
+        }
       },
       async saveNow(asked) {
         const book = this.book;
@@ -17515,6 +17555,7 @@ return function render(_ctx, _cache) {
             this.cancelEdit();
             this.loadContent(back.content, this.book.name);
             this.book.etag = back.etag || this.book.etag;
+            this.book.readOnly = !!back.readOnly; this.book.foreign = !!back.foreign;
             this.dirty = false;
             this.layout();
           }

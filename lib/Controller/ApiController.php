@@ -319,7 +319,7 @@ class ApiController extends Controller {
 			if (trim($name) === '') {
 				throw new \InvalidArgumentException('name missing');
 			}
-			return $this->books->rename($this->uid(), $id, $name);
+			return $this->books->rename($this->uid(), $id, $name, $this->str('etag'));
 		});
 	}
 

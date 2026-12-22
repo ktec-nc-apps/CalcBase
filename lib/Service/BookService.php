@@ -517,6 +517,11 @@ class BookService {
 				$out['stale'] = true;
 				return $out;
 			}
+			// A web page that is not a workbook holds more than a workbook can: what
+			// the screen sends is only its first table, so it is not written over.
+			if (!self::isBook((string)$file->getContent())) {
+				throw new \InvalidArgumentException(self::NOT_A_BOOK);
+			}
 			// The version is of what is there now, taken before it is written over --
 			// on every save, or only on the ones the writer asked for, as they choose.
 			$keep = $this->versions->keep($userId);
@@ -530,6 +535,20 @@ class BookService {
 			$file->putContent($content);
 			return $this->describe($file, false);
 		});
+	}
+
+	public const NOT_A_BOOK = 'this file was not made by CalcBase, so it is not written over';
+
+	/**
+	 * Whether writing a workbook over this content loses nothing of another kind:
+	 * it is empty, or it has the sheets of a CalcBase workbook (section.cb-sheet,
+	 * what the screen reads a book by).
+	 */
+	public static function isBook(string $content): bool {
+		$text = TextEncoding::htmlToUtf8($content)['text'];
+		$text = str_starts_with($text, "\xEF\xBB\xBF") ? substr($text, 3) : $text;
+		return trim($text) === ''
+			|| preg_match('/<section\b[^<>]*?\sclass\s*=\s*(?:"(?:[^"]*\s)?cb-sheet(?:\s[^"]*)?"|\'(?:[^\']*\s)?cb-sheet(?:\s[^\']*)?\'|cb-sheet(?=[\s\/>]))/i', $text) === 1;
 	}
 
 	/**
@@ -593,8 +612,23 @@ class BookService {
 		return $this->describe($copy, false);
 	}
 
+	/**
+	 * Give a book another name. The writer may say which version they have: the
+	 * answer's "current" is true only when that was what was there, and only then
+	 * may the answer's etag be taken as theirs. Taking it otherwise would let
+	 * their next save go over somebody else's without being told.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function rename(string $userId, int $id, string $name, string $etag = ''): array {
+		return $this->oneAtATime($this->file($userId, $id), function () use ($userId, $id, $name, $etag): array {
+			$current = $etag !== '' && $this->file($userId, $id)->getEtag() === $etag;
+			return $this->renameNow($userId, $id, $name) + ['current' => $current];
+		});
+	}
+
 	/** @return array<string, mixed> */
-	public function rename(string $userId, int $id, string $name): array {
+	private function renameNow(string $userId, int $id, string $name): array {
 		$file = $this->file($userId, $id);
 		$target = $this->normaliseName($name);
 		if ($target !== $file->getName()) {
@@ -665,6 +699,11 @@ class BookService {
 			// what it was read as (see TextEncoding).
 			$read = TextEncoding::htmlToUtf8((string)$content);
 			$out['content'] = $read['text'];
+			// Shown, never written: see isBook().
+			if (!self::isBook((string)$content)) {
+				$out['foreign'] = true;
+				$out['readOnly'] = true;
+			}
 			$out['encoding'] = [
 				'read' => $read['encoding'],
 				'declared' => $read['declared'],

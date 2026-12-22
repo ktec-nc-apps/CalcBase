@@ -257,7 +257,7 @@ final class NumberFormats {
 		$neg = $sections[1] ?? null;
 		$red = $neg !== null && str_contains($neg, '[Red]');
 		$neg = $neg === null ? null : str_replace('[Red]', '', $neg);
-		$esc = static fn (string $s): string => htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+		$esc = OdsWriter::esc(...);
 		$bare = preg_replace('/"[^"]*"/', '', $pos) ?? '';
 		// Text: @ with what is written around it ("/"@ shows ">" as "/>").
 		if (str_contains($bare, '@')) {

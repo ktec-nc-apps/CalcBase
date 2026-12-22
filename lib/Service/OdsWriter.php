@@ -451,6 +451,12 @@ final class OdsWriter {
 	}
 
 	public static function esc(string $s): string {
-		return htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+		// XML 1.0 has no way to hold most control characters, not even as a
+		// reference: one of them makes the whole part unreadable. A vertical tab
+		// or form feed (a line break pasted from a slide) becomes a space, the
+		// others are left out.
+		$s = htmlspecialchars($s, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$s = str_replace(["\x0B", "\x0C"], ' ', $s);
+		return preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $s) ?? $s;
 	}
 }

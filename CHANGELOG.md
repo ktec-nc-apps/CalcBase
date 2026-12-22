@@ -3,6 +3,18 @@
 All notable changes to CalcBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.4] — 2026-12-22
+
+Fixes for lost or altered data. Please update. (データが失われたり変わったりする不具合の修正です。更新してください。)
+
+### Fixed
+- When the book was changed elsewhere, Ctrl+Z no longer writes your old content over that version; your unsaved edits are kept as a separate book. (別の場所で変更されたときに、Ctrl+Z で古い内容を上書きしないようにしました。未保存の編集は、別のブックに残します。)
+- Renaming a book no longer lets the next save overwrite someone else's changes. (名前を変えた後の保存で、他の人の変更を上書きしないようにしました。)
+- An HTML file not made by CalcBase is now opened read-only, so the rest of the page is not lost. (CalcBase で作っていない HTML は、読み取り専用で開きます。)
+- XLSX import keeps theme colours. (XLSX の取り込みで、テーマの色が消えないようにしました。)
+- Control characters no longer break exported XLSX / ODS files. (制御文字が混じっていても、書き出したファイルが壊れないようにしました。)
+- CSV import reads numbers with separators, currency and dates as values; CSV export guards against formula injection. (CSV の桁区切り・通貨・日付を値として取り込み、書き出しでは数式として実行されないようにしました。)
+
 ## [0.1.3] — 2026-11-16
 
 ### Fixed

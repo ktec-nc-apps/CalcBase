@@ -20,6 +20,7 @@ final class XlsxFormat {
 	public const NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 	public const NS_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 	public const NS_PKG_REL = 'http://schemas.openxmlformats.org/package/2006/relationships';
+	private const NS_DRAWING = 'http://schemas.openxmlformats.org/drawingml/2006/main';
 	/**
 	 * A column width in an XLSX file is a count of characters: of the widest digit
 	 * of the workbook's default font (the font of its "Normal" style). Calc turns
@@ -84,16 +85,20 @@ final class XlsxFormat {
 		}
 		$strings = [];
 		if ($zip->has('xl/sharedStrings.xml')) {
-			$strings = self::sharedStrings($zip->read('xl/sharedStrings.xml'));
+			$xml = $zip->read('xl/sharedStrings.xml');
+			ZipReader::assertWellFormed($xml, 'xl/sharedStrings.xml');
+			$strings = self::sharedStrings($xml);
 		}
 		$stylesDoc = $zip->has('xl/styles.xml') ? $zip->dom('xl/styles.xml') : null;
 		[$fontName, $fontSize] = $stylesDoc !== null ? self::defaultFont($stylesDoc) : ['Calibri', 11.0];
-		$xfs = $stylesDoc !== null ? self::styles($stylesDoc, ['font' => $fontName, 'size' => $fontSize]) : [];
+		$xfs = $stylesDoc !== null ? self::styles($stylesDoc, ['font' => $fontName, 'size' => $fontSize], self::themeColours($zip)) : [];
 		$digitMm = self::digitMm($fontName, $fontSize);
 		$count = 0;
 		$sheets = [];
 		foreach ($sheetsMeta as $meta) {
-			$sheets[] = self::sheet($zip->read($meta['part']), $meta['name'], $strings, $xfs, $date1904, $count, $digitMm);
+			$xml = $zip->read($meta['part']);
+			ZipReader::assertWellFormed($xml, $meta['part']);
+			$sheets[] = self::sheet($xml, $meta['name'], $strings, $xfs, $date1904, $count, $digitMm);
 		}
 		// Defined names (Formulas ▸ Name Manager): the book's, and a sheet's own (localSheetId, the
 		// sheet's place in <sheets>). Excel's own (_xlnm.Print_Area, _xlnm._FilterDatabase) are not names one uses.
@@ -238,7 +243,7 @@ final class XlsxFormat {
 	 *
 	 * @return list<array{fmt: ?string, s: array<string, mixed>, date: bool}>
 	 */
-	private static function styles(\DOMDocument $doc, array $base): array {
+	private static function styles(\DOMDocument $doc, array $base, array $theme = []): array {
 		$custom = [];
 		foreach ($doc->getElementsByTagNameNS(self::NS_MAIN, 'numFmt') as $nf) {
 			$custom[(int)$nf->getAttribute('numFmtId')] = $nf->getAttribute('formatCode');
@@ -258,7 +263,7 @@ final class XlsxFormat {
 					case 'strike': $font['strike'] = $val === '' || $val === '1' || $val === 'true'; break;
 					case 'sz': $font['size'] = (float)$val; break;
 					case 'name': $font['font'] = $val; break;
-					case 'color': $font['color'] = self::colour($p); break;
+					case 'color': $font['color'] = self::colour($p, $theme); break;
 				}
 			}
 			$fonts[] = $font;
@@ -269,7 +274,7 @@ final class XlsxFormat {
 			foreach ($f->getElementsByTagNameNS(self::NS_MAIN, 'patternFill') as $pf) {
 				if ($pf->getAttribute('patternType') === 'solid') {
 					foreach ($pf->getElementsByTagNameNS(self::NS_MAIN, 'fgColor') as $c) {
-						$bg = self::colour($c);
+						$bg = self::colour($c, $theme);
 					}
 				}
 			}
@@ -286,7 +291,7 @@ final class XlsxFormat {
 					}
 					$colour = '#000000';
 					foreach ($s->getElementsByTagNameNS(self::NS_MAIN, 'color') as $c) {
-						$colour = self::colour($c) ?? $colour;
+						$colour = self::colour($c, $theme) ?? $colour;
 					}
 					$sides[$key] = self::borderOf($style) . ' ' . $colour;
 				}
@@ -363,17 +368,96 @@ final class XlsxFormat {
 		return $out;
 	}
 
-	private static function colour(\DOMElement $c): ?string {
+	/**
+	 * The colours of the workbook's theme, in the order a style counts them:
+	 * light 1, dark 1, light 2, dark 2 (each pair the other way round from the
+	 * theme part), the six accents, the two link colours.
+	 *
+	 * @return array<int, string> index => rrggbb
+	 */
+	private static function themeColours(ZipReader $zip): array {
+		$part = 'xl/theme/theme1.xml';
+		if ($zip->has('xl/_rels/workbook.xml.rels')) {
+			foreach (self::rels($zip, 'xl/_rels/workbook.xml.rels', 'xl/') as $target) {
+				if (preg_match('#/theme/[^/]+\.xml$#', $target)) {
+					$part = $target;
+					break;
+				}
+			}
+		}
+		if (!$zip->has($part)) {
+			return [];
+		}
+		$found = [];
+		foreach ($zip->dom($part)->getElementsByTagNameNS(self::NS_DRAWING, 'clrScheme') as $scheme) {
+			foreach ($scheme->childNodes as $entry) {
+				if (!($entry instanceof \DOMElement)) {
+					continue;
+				}
+				foreach ($entry->childNodes as $value) {
+					if (!($value instanceof \DOMElement)) {
+						continue;
+					}
+					// a system colour (window text, window) says what it last was
+					$hex = $value->getAttribute($value->localName === 'sysClr' ? 'lastClr' : 'val');
+					if (preg_match('/^[0-9A-Fa-f]{6}$/', $hex)) {
+						$found[$entry->localName] = strtolower($hex);
+					}
+				}
+			}
+		}
+		$out = [];
+		foreach (['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'] as $i => $name) {
+			if (isset($found[$name])) {
+				$out[$i] = $found[$name];
+			}
+		}
+		return $out;
+	}
+
+	/** A colour of a style: given as it is, by its place in the old palette, or by its place in the theme; lightened or darkened by its tint. */
+	private static function colour(\DOMElement $c, array $theme = []): ?string {
+		$hex = null;
 		$rgb = $c->getAttribute('rgb');
 		if (preg_match('/^(?:[0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})$/', $rgb, $m)) {
-			return '#' . strtolower($m[1]);
+			$hex = strtolower($m[1]);
+		} elseif ($c->hasAttribute('indexed')) {
+			$hex = self::INDEXED[(int)$c->getAttribute('indexed')] ?? null;
+		} elseif ($c->hasAttribute('theme')) {
+			$hex = $theme[(int)$c->getAttribute('theme')] ?? null;
 		}
-		if ($c->hasAttribute('indexed')) {
-			$i = (int)$c->getAttribute('indexed');
-			return isset(self::INDEXED[$i]) ? '#' . self::INDEXED[$i] : null;
+		if ($hex === null) {
+			return null;
 		}
-		// theme colours need the theme part; not read
-		return null;
+		$tint = max(-1.0, min(1.0, (float)$c->getAttribute('tint')));
+		return '#' . ($tint === 0.0 ? $hex : self::tinted($hex, $tint));
+	}
+
+	/** A tint moves the lightness (of HSL) towards white when positive, towards black when negative. */
+	private static function tinted(string $hex, float $tint): string {
+		[$r, $g, $b] = array_map(static fn (string $p): float => hexdec($p) / 255, str_split($hex, 2));
+		$max = max($r, $g, $b);
+		$min = min($r, $g, $b);
+		$l = ($max + $min) / 2;
+		$d = $max - $min;
+		$s = $d == 0 ? 0.0 : $d / (1 - abs(2 * $l - 1));
+		$h = 0.0;
+		if ($d != 0) {
+			$h = match ($max) {
+				$r => fmod(($g - $b) / $d + 6, 6),
+				$g => ($b - $r) / $d + 2,
+				default => ($r - $g) / $d + 4,
+			};
+		}
+		$l = $tint < 0 ? $l * (1 + $tint) : $l * (1 - $tint) + $tint;
+		$chroma = (1 - abs(2 * $l - 1)) * $s;
+		$x = $chroma * (1 - abs(fmod($h, 2) - 1));
+		$rgb = [[$chroma, $x, 0], [$x, $chroma, 0], [0, $chroma, $x], [0, $x, $chroma], [$x, 0, $chroma], [$chroma, 0, $x]][(int)$h % 6];
+		$out = '';
+		foreach ($rgb as $v) {
+			$out .= sprintf('%02x', max(0, min(255, (int)round(($v + $l - $chroma / 2) * 255))));
+		}
+		return $out;
 	}
 
 	private static function borderOf(string $style): string {

@@ -65,11 +65,19 @@ function world(array $core): array {
 	$me = $people['alice'];
 	$plugin = new UserPlugin($appConfig, $users, $groupManager, stub(OCP\Teams\ITeamManager::class),
 		stub(OCP\IUserSession::class, ['getUser' => static fn () => $me]), stub(OCP\UserStatus\IManager::class), stub(OCP\IDBConnection::class));
-	$container = stub(OCP\IContainer::class, ['resolve' => static fn ($name) => $name === UserPlugin::class ? $plugin : new SearchResult()]);
-	// Nextcloud 34.0.6 gave Search a second argument, the system config (for the lookup server).
-	$search = (new ReflectionMethod(Search::class, '__construct'))->getNumberOfParameters() >= 2
-		? new Search($container, stub(OCP\IConfig::class, ['getSystemValueString' => static fn ($k, $d = '') => '']))
-		: new Search($container);
+	// (35 asks the container with get() for a plugin, resolve() for the result)
+	$give = static fn ($name) => $name === UserPlugin::class ? $plugin : new SearchResult();
+	$container = stub(OCP\IContainer::class, ['resolve' => $give, 'get' => $give]);
+	// Search's constructor differs between releases (a config since 34.0.6, an
+	// event dispatcher as well in 35): each argument is stubbed by its declared type.
+	$search = new Search(...array_map(static function (ReflectionParameter $p) use ($container) {
+		$type = (string)$p->getType();
+		return match ($type) {
+			OCP\IContainer::class => $container,
+			OCP\IConfig::class => stub($type, ['getSystemValueString' => static fn ($k, $d = '') => '']),
+			default => stub($type),
+		};
+	}, (new ReflectionMethod(Search::class, '__construct'))->getParameters()));
 	$search->registerPlugin(['shareType' => 'SHARE_TYPE_USER', 'class' => UserPlugin::class]);
 
 	$made = new ArrayObject();

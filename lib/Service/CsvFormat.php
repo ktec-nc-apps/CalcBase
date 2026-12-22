@@ -10,14 +10,20 @@ namespace OCA\CalcBase\Service;
  * In: whatever the file was written in (UTF-8, Shift_JIS, EUC-JP -- see
  * TextEncoding), with the delimiter worked out from the text (tab, comma or
  * semicolon), quoted fields and line breaks inside them as RFC 4180 has them.
- * Numbers become numbers, TRUE and FALSE booleans, everything else text -- a
- * field beginning with = stays text, as Calc has it: a CSV file is data, and a
- * formula in it is somebody else's instruction.
+ * Numbers (1,234 · ¥500 · 12% among them), dates and times become numbers with
+ * their format (TextValues), TRUE and FALSE booleans, everything else text. A
+ * code with a leading zero (00123) and a number of more than 15 digits stay
+ * text, so that nothing of them is lost; a field beginning with = stays text,
+ * as Calc has it: a CSV file is data, and a formula in it is somebody else's
+ * instruction.
  *
  * Out: one sheet, UTF-8 with a byte-order mark (so Excel on a Japanese Windows
  * reads it as UTF-8), CRLF line ends, fields quoted when they need it. The
  * shown text is written when the browser sent it (the cell's "d"), the raw
  * value otherwise -- the server has no engine to format a number by its code.
+ * A text that a spreadsheet would run as a formula on opening the file (it
+ * begins with =, +, -, @, a tab or a line break) is written with an apostrophe
+ * in front; numbers are written as they are.
  */
 final class CsvFormat {
 	/**
@@ -151,6 +157,17 @@ final class CsvFormat {
 	/** @return array<string, mixed> */
 	private static function cell(string $field): array {
 		$t = trim($field);
+		// the apostrophe this class puts before a would-be formula on the way out
+		if (preg_match('/^\'[=+\-@\t\r]/', $field)) {
+			return ['v' => mb_substr(substr($field, 1), 0, Model::MAX_TEXT), 't' => 's'];
+		}
+		$text = ['v' => mb_substr($field, 0, Model::MAX_TEXT), 't' => 's'];
+		// A leading zero (a code, a telephone number) or more digits than a number
+		// holds: kept as it was written.
+		if (preg_match('/^[+-]?(?:[¥￥$]\s?)?0[\d,]*\d(?:\.\d*)?(?:[eE][+-]?\d+)?\s?%?$/u', $t)
+			|| (preg_match('/^[+-]?(?:[¥￥$]\s?)?[\d,]+$/u', $t) && preg_match_all('/\d/', $t) > 15)) {
+			return $text;
+		}
 		if (preg_match('/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/', $t) && strlen($t) < 40) {
 			$v = (float)$t;
 			return ['v' => floor($v) == $v && abs($v) < PHP_INT_MAX && !str_contains($t, '.') && !str_contains(strtolower($t), 'e') ? (int)$v : $v, 't' => 'n'];
@@ -158,7 +175,8 @@ final class CsvFormat {
 		if (strcasecmp($t, 'TRUE') === 0 || strcasecmp($t, 'FALSE') === 0) {
 			return ['v' => strcasecmp($t, 'TRUE') === 0, 't' => 'b'];
 		}
-		return ['v' => mb_substr($field, 0, Model::MAX_TEXT), 't' => 's'];
+		$read = TextValues::cell($field);
+		return $read['t'] === 'n' ? $read : $text;
 	}
 
 	/**
@@ -173,7 +191,7 @@ final class CsvFormat {
 			$line = [];
 			for ($c = 0; $c < $cols; $c++) {
 				$cell = $sheet['cells'][Cells::ref($r, $c)] ?? null;
-				$line[] = $cell === null ? '' : self::field(self::shown($cell), $sep);
+				$line[] = $cell === null ? '' : self::field(self::guarded($cell), $sep);
 			}
 			$out .= implode($sep, $line) . "\r\n";
 		}
@@ -193,6 +211,19 @@ final class CsvFormat {
 			'b' => $cell['v'] ? 'TRUE' : 'FALSE',
 			default => (string)$cell['v'],
 		};
+	}
+
+	/** What is written for a cell: a text that would be run as a formula is marked as text. */
+	private static function guarded(array $cell): string {
+		$s = self::shown($cell);
+		if (($cell['t'] ?? 's') !== 's' || !preg_match('/^[=+\-@\t\r\n]/', $s)) {
+			return $s;
+		}
+		// a lone dash, or a number kept as text (-5, +81 90 1234 5678), runs nothing
+		if (preg_match('/^[+-](?:[\d ,.()-]*%?)$/', $s) && !preg_match('/\d[ ()]*-/', substr($s, 1))) {
+			return $s;
+		}
+		return "'" . $s;
 	}
 
 	private static function field(string $s, string $sep): string {

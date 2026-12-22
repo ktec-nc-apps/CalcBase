@@ -19,7 +19,7 @@
 declare(strict_types=1);
 require __DIR__ . '/boot.php';
 
-$disk = (object)['content' => '<table><tr><td>v0</td></tr></table>', 'etag' => 'E0', 'n' => 0];
+$disk = (object)['content' => '<section class="cb-sheet"><table><tr><td>v0</td></tr></table></section>', 'etag' => 'E0', 'n' => 0];
 $parent = stub(OCP\Files\Folder::class, ['getId' => static fn () => 1, 'getPath' => static fn () => '/u/files/CalcBase']);
 
 /** A file node as Nextcloud hands one out. */
@@ -95,23 +95,23 @@ poke($svc, 'lockWait', 0.1);
 $bob = null;
 $versions->during = static function () use ($svc, &$bob) {
 	try {
-		$bob = $svc->save('bob', 42, '<table><tr><td>v0</td></tr></table><p>BOB: decision recorded</p>', 'E0');
+		$bob = $svc->save('bob', 42, '<section class="cb-sheet"><table><tr><td>v0</td></tr></table></section><p>BOB: decision recorded</p>', 'E0');
 	} catch (\Throwable $e) {
 		$bob = ['error' => $e->getMessage()];
 	}
 };
-$alice = attempt('alice saves', static fn () => $svc->save('alice', 42, '<table><tr><td>v0</td></tr></table><p>ALICE: attendees</p>', 'E0'));
+$alice = attempt('alice saves', static fn () => $svc->save('alice', 42, '<section class="cb-sheet"><table><tr><td>v0</td></tr></table></section><p>ALICE: attendees</p>', 'E0'));
 $bobIn = str_contains($disk->content, 'BOB');
 $bobToldSaved = is_array($bob) && !isset($bob['error']) && empty($bob['stale']);
 check('Bob is not told his save went in while his words are not in the file', !$bobToldSaved || $bobIn, 'Bob was answered ' . json_encode($bob) . '; the file holds ' . $disk->content);
 check('Alice\'s save goes in', is_array($alice) && empty($alice['stale']) && str_contains($disk->content, 'ALICE'), $disk->content);
 if (!$bobToldSaved) {
-	$retry = attempt('bob tries again', static fn () => $svc->save('bob', 42, '<table><tr><td>v0</td></tr></table><p>BOB: decision recorded</p>', 'E0'));
+	$retry = attempt('bob tries again', static fn () => $svc->save('bob', 42, '<section class="cb-sheet"><table><tr><td>v0</td></tr></table></section><p>BOB: decision recorded</p>', 'E0'));
 	check('trying again, Bob is told the book has moved on', is_array($retry) && !empty($retry['stale']), json_encode($retry));
 	check('... and handed what Alice wrote, to take into his copy', is_array($retry) && str_contains((string)($retry['content'] ?? ''), 'ALICE'), json_encode($retry));
 }
 check('nothing is left locked', $held === [], json_encode($held));
-$later = attempt('a later save', static fn () => $svc->save('bob', 42, '<table><tr><td>v0</td></tr></table><p>ALICE: attendees</p><p>BOB: decision recorded</p>', $disk->etag));
+$later = attempt('a later save', static fn () => $svc->save('bob', 42, '<section class="cb-sheet"><table><tr><td>v0</td></tr></table></section><p>ALICE: attendees</p><p>BOB: decision recorded</p>', $disk->etag));
 check('a later save from the current version goes in', is_array($later) && empty($later['stale']) && str_contains($disk->content, 'BOB'), $disk->content);
 
 finish();

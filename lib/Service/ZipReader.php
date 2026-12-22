@@ -105,6 +105,36 @@ final class ZipReader {
 		return self::parse($this->read($name), $name);
 	}
 
+	/**
+	 * Go through a part that is going to be walked with XMLReader. Such a walk
+	 * just stops where the XML is broken, so without this the rest of a sheet
+	 * would be left out with nothing said.
+	 *
+	 * @throws \InvalidArgumentException when the part is not well-formed XML
+	 */
+	public static function assertWellFormed(string $xml, string $what): void {
+		$prev = libxml_use_internal_errors(true);
+		libxml_clear_errors();
+		try {
+			$reader = new \XMLReader();
+			$ok = $xml !== '' && $reader->XML($xml, 'UTF-8', LIBXML_NONET);
+			if ($ok) {
+				while ($reader->read()) {
+				}
+				$reader->close();
+			}
+			foreach (libxml_get_errors() as $error) {
+				$ok = $ok && $error->level !== LIBXML_ERR_FATAL;
+			}
+			if (!$ok) {
+				throw new \InvalidArgumentException('a part of that file (' . $what . ') is not well-formed XML');
+			}
+		} finally {
+			libxml_clear_errors();
+			libxml_use_internal_errors($prev);
+		}
+	}
+
 	/** @throws \InvalidArgumentException when it is not well-formed XML */
 	public static function parse(string $xml, string $what): \DOMDocument {
 		$doc = new \DOMDocument();

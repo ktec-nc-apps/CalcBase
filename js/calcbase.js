@@ -112,6 +112,7 @@
     [/^a workbook may have at most (\d+) cells$/, 'A book can hold at most {n} cells. Large amounts of data belong in a database, not in a spreadsheet. The limit can be raised in the settings, at your own risk.'],
     [/^there is a file called (.+) there already$/, 'There is already a file called {n} there.'],
     [/^there is no version (\d+)$/, 'There is no version {n}.'],
+    [/^this file was not made by CalcBase, so it is not written over$/, 'This file was not made by CalcBase, so it was not written over.'],
   ];
   function serverSays(msg) {
     const text = String(msg == null ? '' : msg);
@@ -1934,7 +1935,8 @@
     </div>
     <!-- A book that may only be read says so where the eye is, not only in the status bar. -->
     <div class="cb-robanner" v-if="book.id && book.readOnly">
-      <span>🔒 {{ t('This book is read only: it can be looked at, copied and printed, but not changed here.') }}</span>
+      <span v-if="book.foreign">🔒 {{ t('This file was not made by CalcBase, so it is shown read-only: saving it would keep only its first table and lose the rest of the page.') }}</span>
+      <span v-else>🔒 {{ t('This book is read only: it can be looked at, copied and printed, but not changed here.') }}</span>
     </div>
 
     <div class="cb-workarea" v-if="book.id" :class="{ aiopen: ai.show && ai.open }">
@@ -3974,9 +3976,8 @@
           this.cancelEdit();
           this.loadContent(d.content || '', d.name);
           const listed = this.books.find((b) => b.id === d.id) || {};
-          this.book = { id: d.id, name: d.title || String(d.name || '').replace(/\.html?$/i, ''), path: d.path || '', folder: listed.folder || d.folder || '', etag: d.etag || '', readOnly: !!d.readOnly, download: d.canDownload !== false, shared: !!listed.shared };
+          this.book = { id: d.id, name: d.title || String(d.name || '').replace(/\.html?$/i, ''), path: d.path || '', folder: listed.folder || d.folder || '', etag: d.etag || '', readOnly: !!d.readOnly, foreign: !!d.foreign, download: d.canDownload !== false, shared: !!listed.shared };
           this.dirty = false; this.saveError = ''; this.savedAt = 0;
-          this.history = []; this.redoStack = []; this.canUndo = false; this.canRedo = false;
           // a book made before the limit, or elsewhere, is shown as it is but not changed: nothing in it is lost
           const over = this.overLimit();
           if (over) { this.book.readOnly = true; this.notify(over + ' ' + this.t('This book is shown read-only.'), 12000); }
@@ -3989,6 +3990,9 @@
       /** The file's text becomes the engine's workbook and the page's sheets. */
       loadContent(html, name) {
         const parsed = parseBook(html);
+        // The undo steps were taken on what was on the screen before: run on other
+        // content they would write the old cells over it (and save them).
+        this.history = []; this.redoStack = []; this.canUndo = false; this.canRedo = false;
         // what belongs to the book as a whole: its typefaces, its language (which the calculation reads in), its head
         this.bookFonts = normaliseFonts(parsed.book.fonts);
         this.bookLang = parsed.book.lang || uiLang();
@@ -4065,13 +4069,18 @@
       },
       async applyTitle() {
         if (!this.book.id) { return; }
-        const name = (this.book.name || '').trim() || this.t('Untitled book');
-        this.book.name = name;
+        const book = this.book;
+        const name = (book.name || '').trim() || this.t('Untitled book');
+        book.name = name;
         try {
-          const r = await api('books/' + this.book.id + '/rename', { method: 'POST', body: { name } });
-          if (r && r.name) { this.book.name = String(r.name).replace(/\.html?$/i, ''); }
-          if (r && r.etag) { this.book.etag = r.etag; }
-          this.touch();
+          // what is waiting to be saved goes first, so that the rename answers for the version this screen holds
+          if (this.dirty && !book.readOnly) { await this.saveNow(); }
+          const r = await api('books/' + book.id + '/rename', { method: 'POST', body: { name, etag: book.etag || '' } });
+          if (r && r.name) { book.name = String(r.name).replace(/\.html?$/i, ''); }
+          // The answer's version is this screen's only if the one before it was: after
+          // somebody else's save, keeping the old one makes the next save say so.
+          if (r && r.current && r.etag) { book.etag = r.etag; }
+          if (this.book === book && !book.readOnly) { this.touch(); }
           await this.loadBooks();
         } catch (e) { this.notify(this.t('Could not rename: {msg}', { msg: e.message })); }
       },
@@ -4124,7 +4133,8 @@
         this.closeCtx();
         try {
           let html; let name = String(b.name || 'book');
-          if (b.id === this.book.id) { html = this.currentHtml(); name = this.book.name || name; } else { const d = await api('books/' + b.id); html = d.content; }
+          // (a page CalcBase did not make is downloaded as it is in the file, not as the screen read it)
+          if (b.id === this.book.id && !this.book.foreign) { html = this.currentHtml(); name = this.book.name || name; } else { const d = await api('books/' + b.id); html = d.content; }
           const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob); a.download = /\.html?$/i.test(name) ? name : name + '.html';
@@ -4263,20 +4273,24 @@
               saved = await api('books/' + book.id, { method: 'PUT', body: { content, etag: book.etag || '', manual: !!asked } });
             } catch (e) {
               if (!e.conflict) { throw e; }
-              // 409: the file moved on under this copy. Theirs is taken in and shown;
-              // what was typed here stays in the undo stack (said in the toast), as
-              // the contract allows for 0.0.1.
+              // 409: the file moved on under this copy. What is here is kept as a book
+              // of its own first; only then is theirs taken in and shown. If the copy
+              // cannot be made, the screen stays as it is and nothing is written.
               const theirs = e.conflict;
-              if (this.book !== book) { return; }
+              const kept = await this.keepAsCopy(book, content);
+              const said = this.t('The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.', { name: kept });
+              if (this.book !== book) { this.notify(said, 20000); ok = true; return; }
               if (theirs.content) {
                 this.cancelEdit();
                 this.loadContent(theirs.content, book.name);
                 this.layout();
               }
               book.etag = theirs.etag || '';
+              book.readOnly = !!theirs.readOnly; book.foreign = !!theirs.foreign;
               this.dirty = false;
               this.saveError = '';
-              this.notify(this.t('The book was changed elsewhere, so that version is shown now. Your unsaved edits are not in it; Ctrl+Z still has them.'), 9000);
+              this.notify(said, 20000);
+              await this.loadBooks();
               ok = true;
               return;
             }
@@ -4303,6 +4317,29 @@
         if (asking && ok) { return (await this.save(true)) && ok; }
         if (ok) { this.scheduleAutosave(); }
         return ok;
+      },
+      /** This screen's version of a book that moved on elsewhere, written as a new book; answers its name. */
+      async keepAsCopy(book, sent) {
+        try {
+          // a share that forbids downloading forbids a copy of one's own too
+          if (book.download === false) { throw new Error(this.t('this share does not allow copies')); }
+          // typing still in a cell belongs to this version
+          if (this.book === book && this.edit.on) { this.commitEdit(); }
+          let edits = this._edits || 0;
+          const name = this.t('{name} (unsaved edits)', { name: book.name || this.t('Untitled book') });
+          const copy = await api('books', { method: 'POST', body: { name, folder: '', content: this.book === book ? this.currentHtml() : sent } });
+          let etag = copy.etag || '';
+          // what was typed while the copy was being made goes into it too
+          for (;;) {
+            if (this.book === book && this.edit.on) { this.commitEdit(); }
+            if (this.book !== book || (this._edits || 0) === edits) { break; }
+            edits = this._edits || 0;
+            etag = (await api('books/' + copy.id, { method: 'PUT', body: { content: this.currentHtml(), etag, manual: false } })).etag || '';
+          }
+          return String(copy.name || name).replace(/\.html?$/i, '');
+        } catch (e) {
+          throw new Error(this.t('The book was changed elsewhere, and your edits could not be kept as a copy ({msg}). Nothing was overwritten; they are still on this screen.', { msg: e.message || String(e) }));
+        }
       },
       async saveNow(asked) {
         const book = this.book;
@@ -4362,6 +4399,7 @@
             this.cancelEdit();
             this.loadContent(back.content, this.book.name);
             this.book.etag = back.etag || this.book.etag;
+            this.book.readOnly = !!back.readOnly; this.book.foreign = !!back.foreign;
             this.dirty = false;
             this.layout();
           }

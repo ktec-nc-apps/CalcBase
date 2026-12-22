@@ -79,6 +79,7 @@ final class OdsFormat {
 			}
 		}
 		$content = $zip->read('content.xml');
+		ZipReader::assertWellFormed($content, 'content.xml');
 		$reader = new \XMLReader();
 		if (!$reader->XML($content, 'UTF-8', LIBXML_NONET)) {
 			throw new \InvalidArgumentException('content.xml cannot be read');
