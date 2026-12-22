@@ -1697,9 +1697,20 @@
     if (!f) { return fail(ERR.NAME); }
     const ar = ARITY[n.name];
     if (ar) { const cnt = n.args.length; if (cnt < ar[0]) { return fail(ERR.MISSING); } if (ar[1] >= 0 && cnt > ar[1]) { return fail(ERR.PAIR); } }
-    if (!ctx.arr) { return f(new Args(n.args, ctx), ctx); }
-    try { return f(new Args(n.args, ctx), ctx); } catch (e) { if (e instanceof Lift) { return liftCall(n, f, ctx, e.node); } throw e; }
+    try { return f(new Args(n.args, ctx), ctx); } catch (e) { if (e instanceof Lift && ctx.arr) { return liftCall(n, f, ctx, e.node); } throw asCalcError(e); }
   }
+  /**
+   * What a function throws when JavaScript itself refuses (a text or an array too long to make, a value that is
+   * not there) is an error value in the cell, never an exception that stops the book from loading. Running out of
+   * stack is not a function's answer: it goes on up.
+   */
+  function asCalcError(e) {
+    if (e instanceof TypeError || (e instanceof RangeError && !/call stack/i.test(e.message))) { return new CalcError(ERR.ARG); }
+    return e;
+  }
+  /** The largest and the smallest of a list, however long (Math.max(...list) gives up at some 120,000). */
+  function maxOf(list) { let m = -Infinity; for (const x of list) { if (x > m) { m = x; } } return m; }
+  function minOf(list) { let m = Infinity; for (const x of list) { if (x < m) { m = x; } } return m; }
   /** One element of an array for position (i, j): a single row or column is repeated, outside is #N/A. */
   function elemAt(v, i, j) {
     if (!(v instanceof ArrayVal)) { return v; }
@@ -1753,7 +1764,7 @@
             }
             if (r === EMPTY_PATH) { r = null; (rows.ep || (rows.ep = new Set())).add(i * 65536 + j); }
           } catch (e) {
-            if (e instanceof Lift) { if (addLift(e.node)) { restart = true; break; } r = new CalcError(ERR.VALUE); } else if (isErr(e)) { r = e; } else { throw e; }
+            if (e instanceof Lift) { if (addLift(e.node)) { restart = true; break; } r = new CalcError(ERR.VALUE); } else { r = asCalcError(e); if (!isErr(r)) { throw r; } }
           }
           row.push(r);
         }
@@ -1837,15 +1848,15 @@
     constructor(nodes, ctx) { this.nodes = nodes; this.ctx = ctx; this.L = ctx.L; }
     get n() { return this.nodes.length; }
     has(i) { return i < this.nodes.length && this.nodes[i].k !== 'empty'; }
-    raw(i) { return ev(this.nodes[i], this.ctx); }
-    val(i) { const v = ev(this.nodes[i], this.ctx); if (this.ctx.arr && isMulti(v)) { throw new Lift(this.nodes[i]); } return deref(v, this.ctx); }
+    raw(i) { if (i >= this.nodes.length) { return fail(ERR.MISSING); } return ev(this.nodes[i], this.ctx); }
+    val(i) { if (i >= this.nodes.length) { return fail(ERR.MISSING); } const v = ev(this.nodes[i], this.ctx); if (this.ctx.arr && isMulti(v)) { throw new Lift(this.nodes[i]); } return deref(v, this.ctx); }
     num(i, def) { if (!this.has(i)) { if (def !== undefined) { return def; } if (i < this.nodes.length) { return 0; } return fail(ERR.MISSING); } return toNum(this.val(i), this.L); }
     int(i, def) { const v = this.num(i, def); return Math.trunc(v); }
     str(i, def) { if (!this.has(i)) { if (def !== undefined) { return def; } if (i < this.nodes.length) { return ''; } return fail(ERR.MISSING); } return toText(this.val(i)); }
     bool(i, def) { if (!this.has(i)) { if (def !== undefined) { return def; } return false; } return toBool(this.val(i), this.L); }
     /** A reference argument (ranges for lookups, INDEX, ROWS …). */
     ref(i, code) { const v = this.raw(i); if (v instanceof RangeVal) { return v; } if (isErr(v)) { throw v; } return fail(code || ERR.PARAM); }
-    arr(i) { return evArray(this.nodes[i], this.ctx); }
+    arr(i) { if (i >= this.nodes.length) { return fail(ERR.MISSING); } return evArray(this.nodes[i], this.ctx); }
     /** An argument as a matrix (a range, an inline array or an expression worked out as an array): { h, w, rows }. */
     matrix(i) { if (!this.has(i)) { return fail(ERR.MISSING); } const v = this.arr(i); if (isErr(v)) { throw v; } return v instanceof ArrayVal ? v : new ArrayVal([[v]]); }
     /** Every value the arguments give: cells opened out (ref: true), inline values as typed (ref: false). */
@@ -1980,8 +1991,8 @@
 
   // statistics
   def('AVERAGE', 1, -1, (A) => { const n = A.numbers(); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
-  def('MIN', 1, -1, (A) => { const n = A.numbers(0, undefined, true); return n.length ? Math.min(...n) : 0; });
-  def('MAX', 1, -1, (A) => { const n = A.numbers(0, undefined, true); return n.length ? Math.max(...n) : 0; });
+  def('MIN', 1, -1, (A) => { const n = A.numbers(0, undefined, true); return n.length ? minOf(n) : 0; });
+  def('MAX', 1, -1, (A) => { const n = A.numbers(0, undefined, true); return n.length ? maxOf(n) : 0; });
   def('MEDIAN', 1, -1, (A) => { const n = A.numbers(0, undefined, true).sort((p, q) => p - q); if (!n.length) { return fail(ERR.VALUE); } const h = Math.floor(n.length / 2); return n.length % 2 ? n[h] : (n[h - 1] + n[h]) / 2; });
   def('MODE', 1, -1, (A) => {
     const n = A.numbers(0, undefined, true).sort((p, q) => p - q);
@@ -2011,8 +2022,8 @@
   def('COUNTIFS', 2, -1, (A, ctx) => matchingCells(A, null, 0, ctx).length);
   def('AVERAGEIF', 2, 3, (A, ctx) => { const test = A.ref(0, ERR.ARG); const avg = A.has(2) ? anchored(A.ref(2, ERR.ARG), test) : test; const n = numsOf(matchingCells(new Args(A.nodes.slice(0, 2), ctx), avg, 0, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
   def('AVERAGEIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
-  def('MINIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? Math.min(...n) : 0; });
-  def('MAXIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? Math.max(...n) : 0; });
+  def('MINIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? minOf(n) : 0; });
+  def('MAXIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? maxOf(n) : 0; });
   const kth = (A, desc) => { const n = A.numbers(0, 1, true).sort((p, q) => (desc ? q - p : p - q)); const k = roundHalfAway(A.num(1), 0); if (k < 1 || k > n.length) { return fail(ERR.VALUE); } return n[k - 1]; };
   def('LARGE', 2, 2, (A) => kth(A, true));
   def('SMALL', 2, 2, (A) => kth(A, false));
@@ -3172,8 +3183,8 @@
 
   // descriptive statistics
   fx('AVERAGEA', 1, -1, 'value 1; value 2; …', 'The average, text counting as 0.', (A) => { const v = aValues(A); if (!v.length) { return fail(ERR.DIV0); } const s = new LSum(); v.forEach((x) => s.add(x)); return s.get() / v.length; });
-  fx('MAXA', 1, -1, 'value 1; value 2; …', 'The largest value, text counting as 0.', (A) => { const v = aValues(A); return v.length ? Math.max(...v) : 0; });
-  fx('MINA', 1, -1, 'value 1; value 2; …', 'The smallest value, text counting as 0.', (A) => { const v = aValues(A); return v.length ? Math.min(...v) : 0; });
+  fx('MAXA', 1, -1, 'value 1; value 2; …', 'The largest value, text counting as 0.', (A) => { const v = aValues(A); return v.length ? maxOf(v) : 0; });
+  fx('MINA', 1, -1, 'value 1; value 2; …', 'The smallest value, text counting as 0.', (A) => { const v = aValues(A); return v.length ? minOf(v) : 0; });
   fx('VARA', 1, -1, 'value 1; value 2; …', 'The variance of a sample, text counting as 0.', (A) => varOf(stValues(A, true), true));
   fx('VARPA', 1, -1, 'value 1; value 2; …', 'The variance of a population, text counting as 0.', (A) => varOf(stValues(A, true), false));
   fx('STDEVA', 1, -1, 'value 1; value 2; …', 'The standard deviation of a sample, text counting as 0.', (A) => Math.sqrt(varOf(stValues(A, true), true)));
@@ -3819,7 +3830,8 @@
       for (let i = from || 0; i < end; i++) {
         const node = this.nodes[i];
         if (node.k === 'empty') { out.push({ v: null, ref: false }); continue; }
-        const v = ev(node, this.ctx);
+        let v;
+        try { v = ev(node, this.ctx); } catch (e) { if (fl.errors && isErr(e)) { continue; } throw e; }
         if (v instanceof RangeVal) {
           const sh = v.sheet;
           eachCell(v, (r, c) => {
@@ -4166,6 +4178,7 @@
    * an empty condition is none. Answers { values, records, col }.
    */
   function dbRecords(A, ctx, allowMissing) {
+    if (A.n < 3) { return fail(ERR.PARAM); } // DCOUNT(database; criteria) without the field's separator is refused, as in Calc
     const db = A.ref(0, ERR.PARAM);
     const crit = A.ref(2, ERR.PARAM);
     const sh = db.sheet;
@@ -4211,8 +4224,8 @@
   const dbSyntax = 'database; field; criteria';
   fx('DSUM', 3, 3, dbSyntax, 'The sum of a field over the records that meet the criteria.', (A, ctx) => { const s = new LSum(0); dbNums(A, ctx).forEach((x) => s.add(x)); return s.get(); });
   fx('DAVERAGE', 3, 3, dbSyntax, 'The average of a field over the records that meet the criteria.', (A, ctx) => { const v = dbNums(A, ctx); if (!v.length) { return fail(ERR.DIV0); } const s = new LSum(0); v.forEach((x) => s.add(x)); return s.get() / v.length; });
-  fx('DMAX', 3, 3, dbSyntax, 'The largest value of a field over the records that meet the criteria.', (A, ctx) => { const v = dbNums(A, ctx); return v.length ? Math.max(...v) : 0; });
-  fx('DMIN', 3, 3, dbSyntax, 'The smallest value of a field over the records that meet the criteria.', (A, ctx) => { const v = dbNums(A, ctx); return v.length ? Math.min(...v) : 0; });
+  fx('DMAX', 3, 3, dbSyntax, 'The largest value of a field over the records that meet the criteria.', (A, ctx) => { const v = dbNums(A, ctx); return v.length ? maxOf(v) : 0; });
+  fx('DMIN', 3, 3, dbSyntax, 'The smallest value of a field over the records that meet the criteria.', (A, ctx) => { const v = dbNums(A, ctx); return v.length ? minOf(v) : 0; });
   fx('DPRODUCT', 3, 3, dbSyntax, 'The product of a field over the records that meet the criteria.', (A, ctx) => { const v = dbNums(A, ctx); return v.length ? v.reduce((p, x) => p * x, 1) : 0; });
   fx('DCOUNT', 2, 3, dbSyntax, 'Counts the records that meet the criteria and hold a number in the field.', (A, ctx) => { const d = dbRecords(A, ctx, true); if (d.missing) { return d.records; } let n = 0; for (const v of d.values) { if (isErr(v)) { throw v; } if (isNumLike(v)) { n++; } } return n; });
   fx('DCOUNTA', 2, 3, dbSyntax, 'Counts the records that meet the criteria and are not empty in the field.', (A, ctx) => { const d = dbRecords(A, ctx, true); let n = 0; for (const v of d.values) { if (isErr(v)) { throw v; } if (v != null) { n++; } } return n; });
@@ -5429,7 +5442,7 @@
     }
     rows[rows.length - 1].push(text.slice(start));
     if (ignore) { rows = rows.map((row) => row.filter((x) => x !== '')).filter((row) => row.length); if (!rows.length) { return fail(ERR.CALC); } }
-    const w = Math.max(...rows.map((row) => row.length));
+    const w = maxOf(rows.map((row) => row.length));
     return new ArrayVal(rows.map((row) => { const x = row.slice(); while (x.length < w) { x.push(pad); } return x; }));
   });
   /** TEXTBEFORE and TEXTAFTER: where the n-th delimiter is (from the end when n is negative). */
