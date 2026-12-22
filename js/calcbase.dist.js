@@ -9001,7 +9001,7 @@
    * was made from; where no such text does, it is the plain number.
    */
   function typedNumber(v, fmt, loc) {
-    const reads = (s) => { const p = Calc.parseInput(s, loc); return p.t === 'n' && (p.v === v || Math.abs(p.v - v) < 1e-9 && Math.abs(v) >= 1); };
+    const reads = (s, off) => { const p = Calc.parseInput(s, loc); return p.t === 'n' && (p.v === v || Math.abs(p.v - v) < off); };
     const code = String(fmt || '').split(';')[0];
     const date = isDateFmt(code); const time = isTimeFmt(code);
     let tries = [];
@@ -9015,7 +9015,8 @@
     } else if (/%/.test(code)) {
       tries = [15, 16, 17].map((d) => Number((v * 100).toPrecision(d)) + '%');
     }
-    return tries.find(reads) || String(v);
+    // the very number first; a day with a time of day may be off by less than a tenth of a millisecond (its text has no more digits)
+    return tries.find((s) => reads(s, 0)) || ((date || time) && Math.abs(v) >= 1 ? tries.find((s) => reads(s, 1e-9)) : '') || String(v);
   }
   /** Rows (columns) put in (n > 0) or taken out (n < 0) at `at`: what becomes of lo–hi; null when nothing of it is left. */
   function shiftSpan(lo, hi, at, n) {
