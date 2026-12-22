@@ -212,16 +212,41 @@ final class Cells {
 		return rtrim(rtrim(sprintf('%.4f', $px * 2.54 / 96), '0'), '.') . 'cm';
 	}
 
-	/** A number for XML attributes and formula literals: no exponent for ordinary sizes, no locale. */
+	/**
+	 * A number for XML attributes and formula literals: the shortest digits that read back as the same number (0.1 stays
+	 * 0.1, 1/3 keeps all of its digits), no exponent for ordinary sizes, no locale.
+	 */
 	public static function number(float|int $v): string {
 		if (is_int($v) || floor($v) == $v && abs($v) < 1e15) {
 			return (string)(int)$v;
 		}
-		$s = sprintf('%.15G', $v);
-		if (str_contains($s, 'E')) {
-			// 1.5E-7 -> 0.00000015: a formula or a value file wants digits, not an exponent.
-			$s = rtrim(rtrim(sprintf('%.20f', $v), '0'), '.');
+		foreach ([14, 15, 16] as $decimals) {
+			$s = str_replace(',', '.', sprintf('%.' . $decimals . 'E', $v));
+			if ((float)$s === (float)$v) {
+				break;
+			}
 		}
-		return $s;
+		if (!preg_match('/^(-?)(\d)\.(\d+)E([+-]?\d+)$/', $s, $m)) {
+			return (string)$v;
+		}
+		$digits = rtrim($m[2] . $m[3], '0');
+		$exp = (int)$m[4];
+		$count = strlen($digits);
+		if ($exp < -20 || $exp > 20) {
+			return $m[1] . $m[2] . ($count > 1 ? '.' . substr($digits, 1) : '') . 'E' . $exp;
+		}
+		// 1.5E-7 -> 0.00000015: a formula or a value file wants digits, not an exponent.
+		if ($exp < 0) {
+			return $m[1] . '0.' . str_repeat('0', -$exp - 1) . $digits;
+		}
+		if ($count <= $exp + 1) {
+			return $m[1] . str_pad($digits, $exp + 1, '0');
+		}
+		return $m[1] . substr($digits, 0, $exp + 1) . '.' . substr($digits, $exp + 1);
+	}
+
+	/** The same for people to read, with 15 digits as the sheet shows them: 0.1 + 0.2 is 0.3. */
+	public static function shownNumber(float|int $v): string {
+		return self::number(is_int($v) || !is_finite($v) ? $v : (float)str_replace(',', '.', sprintf('%.14E', $v)));
 	}
 }
