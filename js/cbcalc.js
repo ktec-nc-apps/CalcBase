@@ -2559,53 +2559,133 @@
   def('TYPE', 1, 1, (A) => { if (A.nodes[0].k === 'array') { return 64; } const rv = catchErr(() => cellOf(A, 0), () => null); if (rv) { if (!rv.single) { return fail(ERR.VALUE); } const cell = rv.sheet.cells.get(rv.r0 * MAXC + rv.c0); if (cell && cell.f) { return 8; } } return catchErr(() => { const v = A.val(0); return typeof v === 'string' ? 2 : 1; }, () => 16); });
 
   // financial
-  const pmtOf = (r, n, pv, fv, type) => (r === 0 ? -(pv + fv) / n : -(pv * xpow(1 + r, n) + fv) * r / ((1 + r * type) * (xpow(1 + r, n) - 1)));
-  const fvOf = (r, n, pmt, pv, type) => (r === 0 ? -(pv + pmt * n) : -(pv * xpow(1 + r, n) + pmt * (1 + r * type) * (xpow(1 + r, n) - 1) / r));
+  /**
+   * (1 + r)^n as g and (1 + r)^n − 1 as m, both to the last digits: what 1 + r loses of a small rate is put back, and
+   * m is not taken as a difference of two numbers that are nearly the same.
+   */
+  function growth(r, n) {
+    const b = 1 + r;
+    let g = xpow(b, n);
+    if (r <= -1) { return { g, m: g - 1 }; }
+    const lost = Math.abs(r) < 1 ? r - (b - 1) : 1 - (b - r);
+    if (lost !== 0 && isFinite(g)) { g += g * Math.expm1(n * Math.log1p(lost / b)); }
+    const e = n * Math.log1p(r);
+    return { g, m: Math.abs(e) < 0.7 ? Math.expm1(e) : g - 1 };
+  }
+  // The five loan functions, written with the growth of a rate that does not overflow (of n or of −n periods)
+  function pmtOf(r, n, pv, fv, type) {
+    if (r === 0) { return -(pv + fv) / n; }
+    const t = 1 + r * type;
+    const back = growth(r, -n);
+    if (back.g <= 1) { return -r * (pv + fv * back.g) / (t * -back.m); }
+    const on = growth(r, n);
+    return -(pv * on.g + fv) * r / (t * on.m);
+  }
+  const fvOf = (r, n, pmt, pv, type) => { if (r === 0) { return -(pv + pmt * n); } const { g, m } = growth(r, n); return -(pv * g + pmt * (1 + r * type) * m / r); };
+  function pvOf(r, n, pmt, fv, type) {
+    if (r === 0) { return -(fv + pmt * n); }
+    const back = growth(r, -n);
+    if (isFinite(back.g)) { return -(fv * back.g - pmt * (1 + r * type) * back.m / r); }
+    const { g, m } = growth(r, n);
+    return -(fv + pmt * (1 + r * type) * m / r) / g;
+  }
   def('PMT', 3, 5, (A) => { const n = A.num(1); if (n === 0) { return fail(ERR.NUM); } return checkFinite(pmtOf(A.num(0), n, A.num(2), A.num(3, 0), A.num(4, 0) ? 1 : 0)); });
   def('FV', 3, 5, (A) => checkFinite(fvOf(A.num(0), A.num(1), A.num(2), A.num(3, 0), A.num(4, 0) ? 1 : 0)));
-  def('PV', 3, 5, (A) => { const r = A.num(0); const n = A.num(1); const pmt = A.num(2); const fv = A.num(3, 0); const type = A.num(4, 0) ? 1 : 0; if (r === 0) { return -(fv + pmt * n); } return checkFinite(-(fv + pmt * (1 + r * type) * (xpow(1 + r, n) - 1) / r) / xpow(1 + r, n)); });
+  def('PV', 3, 5, (A) => checkFinite(pvOf(A.num(0), A.num(1), A.num(2), A.num(3, 0), A.num(4, 0) ? 1 : 0)));
   def('NPV', 2, -1, (A) => { const r = A.num(0); const k = new KSum(); let i = 1; A.items(1).forEach(({ v, ref }) => { if (isErr(v)) { throw v; } if (v == null && !ref) { v = 0; } if (typeof v === 'number' || typeof v === 'boolean') { k.add(numOf(v) / xpow(1 + r, i)); i++; } else if (!ref && typeof v === 'string') { return fail(ERR.PARAM); } }); return k.value; });
+  /**
+   * The rate above −100 % nearest to the guess where f changes sign, or null: for IRR and RATE where Newton's steps
+   * from the guess do not settle although there is an answer.
+   */
+  function rateBetween(f, guess) {
+    const grid = [];
+    for (let e = -12; e < 0; e += 0.25) { grid.push(10 ** e - 1); }
+    for (let x = -0.9; x < 1; x += 0.01) { grid.push(Math.abs(x) < 0.005 ? 0 : x); }
+    for (let e = 0; e <= 9; e += 0.05) { grid.push(10 ** e); }
+    let best = null; let px = grid[0]; let py = f(px);
+    for (let i = 1; i < grid.length; i++) {
+      const x = grid[i]; const y = f(x);
+      if (y === 0) { if (!best || Math.abs(guess - x) < best.away) { best = { a: x, b: x, fa: 0, away: Math.abs(guess - x) }; } } else if (isFinite(py) && isFinite(y) && py !== 0 && (py < 0) !== (y < 0)) {
+        const away = guess < px ? px - guess : guess > x ? guess - x : 0;
+        if (!best || away < best.away) { best = { a: px, b: x, fa: py, away }; }
+      }
+      px = x; py = y;
+    }
+    if (!best) { return null; }
+    let { a, b, fa } = best;
+    if (a === b) { return a; }
+    for (let i = 0; i < 200; i++) { const c = a + (b - a) / 2; if (c === a || c === b) { break; } const y = f(c); if (y === 0) { return c; } if ((y < 0) === (fa < 0)) { a = c; fa = y; } else { b = c; } }
+    return Math.abs(f(a)) <= Math.abs(f(b)) ? a : b;
+  }
   def('IRR', 1, 2, (A) => {
     const vals = A.items(0, 1).map(({ v }) => v).filter((v) => typeof v === 'number');
-    let x = A.has(1) ? A.num(1) : 0.1;
+    const guess = A.has(1) ? A.num(1) : 0.1;
+    let x = guess; let found = null;
     for (let it = 0; it < 100; it++) {
       let f = 0; let df = 0;
       vals.forEach((v, i) => { f += v / xpow(1 + x, i); df -= i * v / xpow(1 + x, i + 1); });
       if (df === 0 || !isFinite(df)) { break; }
       const nx = x - f / df;
       if (!isFinite(nx)) { break; }
-      if (Math.abs(nx - x) < 1e-12) { return nx; }
+      if (Math.abs(nx - x) < 1e-12) { found = nx; break; }
       x = nx;
     }
-    return fail(ERR.CONV);
+    if (found !== null && found > -1) { return found; }
+    // no rate, or one below −100 %: looked for among the rates above it
+    const other = rateBetween((r) => { let f = 0; for (let i = vals.length - 1; i >= 0; i--) { f = f / (1 + r) + vals[i]; } return f; }, guess);
+    return other !== null ? other : found !== null ? found : fail(ERR.CONV);
   });
-  def('NPER', 3, 5, (A) => { const r = A.num(0); const pmt = A.num(1); const pv = A.num(2); const fv = A.num(3, 0); const type = A.num(4, 0) ? 1 : 0; if (r === 0) { return pmt === 0 ? fail(ERR.DIV0) : -(pv + fv) / pmt; } const a = pmt * (1 + r * type); const v = xlog((a - fv * r) / (a + pv * r)) / Math.log1p(r); return isFinite(v) ? v : fail(ERR.NUM); });
+  def('NPER', 3, 5, (A) => {
+    const r = A.num(0); const pmt = A.num(1); const pv = A.num(2); const fv = A.num(3, 0); const type = A.num(4, 0) ? 1 : 0;
+    if (r === 0) { return pmt === 0 ? fail(ERR.DIV0) : -(pv + fv) / pmt; }
+    const a = pmt * (1 + r * type); const part = -(fv + pv) * r / (a + pv * r); // (a − fv·r) / (a + pv·r) − 1
+    const v = (Math.abs(part) < 0.5 ? Math.log1p(part) : xlog((a - fv * r) / (a + pv * r))) / Math.log1p(r);
+    return isFinite(v) ? v : fail(ERR.NUM);
+  });
   def('RATE', 3, 6, (A) => {
     const n = A.num(0); const pmt = A.num(1); const pv = A.num(2); const fv = A.num(3, 0); const type = A.num(4, 0) ? 1 : 0;
-    let x = A.has(5) ? A.num(5) : 0.1;
+    const guess = A.has(5) ? A.num(5) : 0.1;
     if (n <= 0) { return fail(ERR.ARG); }
-    const f = (r) => (r === 0 ? pv + pmt * n + fv : pv * xpow(1 + r, n) + pmt * (1 + r * type) * (xpow(1 + r, n) - 1) / r + fv);
+    let x = guess;
+    const f = (r) => (r === 0 ? pv + pmt * n + fv : -fvOf(r, n, pmt, pv, type) + fv);
     for (let it = 0; it < 200; it++) {
       const h = 1e-6;
       const y = f(x); const dy = (f(x + h) - f(x - h)) / (2 * h);
       if (!isFinite(y) || !isFinite(dy) || dy === 0) { break; }
       const nx = x - y / dy;
       if (!isFinite(nx) || nx <= -1) { break; }
-      if (Math.abs(nx - x) < 1e-13) { return nx; }
+      if (Math.abs(nx - x) < 1e-13) { return Math.abs(nx) < 1e-12 && f(0) === 0 ? 0 : nx; }
       x = nx;
     }
-    return fail(ERR.CONV);
+    // the same equation as of the first day, where a large rate does not overflow
+    const other = pmt === 0 && (pv === 0 || fv === 0) ? null : rateBetween((r) => (r === 0 ? f(0) : fv * growth(r, -n).g + pv - pmt * (1 + r * type) * growth(r, -n).m / r), guess);
+    return other !== null ? other : fail(ERR.CONV);
   });
-  function ipmtOf(A) {
+  /**
+   * The interest and the principal of period k. Each is worked out for itself, not as what the payment leaves:
+   * late in a long loan at a high rate that difference kept no right digit.
+   */
+  function shareOf(r, k, n, pv, fv, type) {
+    const pmt = pmtOf(r, n, pv, fv, type);
+    if (r === 0) { return { ipmt: 0, ppmt: pmt }; }
+    if (type === 1 && k === 1) { return { ipmt: 0, ppmt: pmt }; }
+    if (r <= -1) { const ipmt = type === 1 ? (fvOf(r, k - 2, pmt, pv, 1) - pmt) * r : fvOf(r, k - 1, pmt, pv, 0) * r; return { ipmt, ppmt: pmt - ipmt }; }
+    const t = type === 1 ? 1 + r : 1;
+    const all = growth(r, -n);
+    if (all.g > 1) { // a negative rate: the powers of n − k + 1 periods to go turned round
+      const on = growth(r, n); const past = growth(r, k - 1); const rest = growth(r, n - k + 1);
+      return { ipmt: -r / on.m * (pv * past.g * rest.m - fv * past.m) / t, ppmt: -(pv + fv) * r / on.m * past.g / t };
+    }
+    const rest = growth(r, -(n - k + 1)); const past = growth(r, -(k - 1));
+    return { ipmt: r / all.m * (-pv * rest.m + fv * rest.g * past.m) / t, ppmt: (pv + fv) * r * rest.g / all.m / t };
+  }
+  function shareArgs(A) {
     const r = A.num(0); const per = Math.trunc(A.num(1)); const n = A.num(2); const pv = A.num(3); const fv = A.num(4, 0); const type = A.num(5, 0) ? 1 : 0;
     if (per < 1 || per > n) { return fail(ERR.ARG); }
-    const pmt = pmtOf(r, n, pv, fv, type);
-    let ipmt;
-    if (type === 1) { ipmt = per === 1 ? 0 : (fvOf(r, per - 2, pmt, pv, 1) - pmt) * r; } else { ipmt = fvOf(r, per - 1, pmt, pv, 0) * r; }
-    return { ipmt, pmt };
+    return shareOf(r, per, n, pv, fv, type);
   }
-  def('IPMT', 4, 6, (A) => checkFinite(ipmtOf(A).ipmt));
-  def('PPMT', 4, 6, (A) => { const x = ipmtOf(A); return checkFinite(x.pmt - x.ipmt); });
+  def('IPMT', 4, 6, (A) => checkFinite(shareArgs(A).ipmt));
+  def('PPMT', 4, 6, (A) => checkFinite(shareArgs(A).ppmt));
 
 
 
@@ -4498,8 +4578,6 @@
 
   // financial functions
   GRP = 'Financial';
-  const getPMT = (r, n, pv, fv, adv) => (r === 0 ? -((pv + fv) / n) : -(adv ? (fv + pv * xexp(n * Math.log1p(r))) * r / (Math.expm1((n + 1) * Math.log1p(r)) - r) : (fv + pv * xexp(n * Math.log1p(r))) * r / Math.expm1(n * Math.log1p(r))));
-  const getFV = (r, n, pmt, pv, adv) => { if (r === 0) { return -(pv + pmt * n); } const t = xpow(1 + r, n); return -(adv ? pv * t + pmt * (1 + r) * (t - 1) / r : pv * t + pmt * (t - 1) / r); };
   fx('SLN', 3, 3, 'cost; salvage; life', 'Straight-line depreciation for one period.', (A) => { const life = A.num(2); if (life === 0) { return fail(ERR.DIV0); } return (A.num(0) - A.num(1)) / life; });
   fx('SYD', 4, 4, 'cost; salvage; life; period', 'Sum-of-years’ digits depreciation for a period.', (A) => { const c = A.num(0); const s = A.num(1); const l = A.num(2); const p = A.num(3); return ((c - s) * (l - p + 1)) / ((l * (l + 1)) / 2); });
   function ddb(cost, salvage, life, period, factor) {
@@ -4553,44 +4631,33 @@
     return new LSum(interVDB(cost, salvage, life, life - is, ie - is, factor)).add(-part).get();
   });
   fx('ISPMT', 4, 4, 'rate; period; periods; present value', 'The interest paid in a period of a loan with even principal payments.', (A) => { const r = A.num(0); const p = A.num(1); const t = A.num(2); const inv = A.num(3); return inv * r * (p / t - 1); });
-  fx('PDURATION', 3, 3, 'rate; present value; future value', 'The periods an investment needs to reach a value.', (A) => { const r = A.num(0); const pv = A.num(1); const fv = A.num(2); if (fv <= 0 || pv <= 0 || r <= 0) { return fail(ERR.ARG); } return xlog(fv / pv) / Math.log1p(r); });
-  fx('RRI', 3, 3, 'periods; present value; future value', 'The equivalent interest rate for the growth of an investment.', (A) => { const n = A.num(0); const pv = A.num(1); const fv = A.num(2); if (n <= 0 || pv === 0) { return fail(ERR.ARG); } return xpow(fv / pv, 1 / n) - 1; });
-  fx('EFFECT', 2, 2, 'nominal rate; periods', 'The effective annual interest rate.', (A) => { const nom = A.num(0); let p = A.num(1); if (p < 1 || nom < 0) { return fail(ERR.ARG); } if (nom === 0) { return 0; } p = approxFloor(p); return xpow(1 + nom / p, p) - 1; });
-  fx('NOMINAL', 2, 2, 'effective rate; periods', 'The nominal annual interest rate.', (A) => { const eff = A.num(0); let p = A.num(1); if (p < 1 || eff <= 0) { return fail(ERR.ARG); } p = approxFloor(p); return (xpow(eff + 1, 1 / p) - 1) * p; });
-  fx('EFFECT_ADD', 2, 2, 'nominal rate; periods', 'The effective annual interest rate (Analysis add-in).', (A) => { const nom = A.num(0); const p = int32(A.num(1)); if (p < 1 || nom <= 0) { return fail(ERR.ARG); } return xpow(1 + nom / p, p) - 1; });
-  fx('NOMINAL_ADD', 2, 2, 'effective rate; periods', 'The nominal annual interest rate (Analysis add-in).', (A) => { const eff = A.num(0); const p = int32(A.num(1)); if (eff <= 0 || p < 0) { return fail(ERR.ARG); } const v = (xpow(eff + 1, 1 / p) - 1) * p; return isFinite(v) ? v : fail(ERR.ARG); });
+  /** ln(a / b), exact also where a and b are nearly the same. */
+  const logRatio = (a, b) => { const d = (a - b) / b; return Math.abs(d) < 0.5 ? Math.log1p(d) : xlog(a / b); };
+  fx('PDURATION', 3, 3, 'rate; present value; future value', 'The periods an investment needs to reach a value.', (A) => { const r = A.num(0); const pv = A.num(1); const fv = A.num(2); if (fv <= 0 || pv <= 0 || r <= 0) { return fail(ERR.ARG); } return logRatio(fv, pv) / Math.log1p(r); });
+  fx('RRI', 3, 3, 'periods; present value; future value', 'The equivalent interest rate for the growth of an investment.', (A) => { const n = A.num(0); const pv = A.num(1); const fv = A.num(2); if (n <= 0 || pv === 0) { return fail(ERR.ARG); } return fv / pv > 0 ? Math.expm1(logRatio(fv, pv) / n) : xpow(fv / pv, 1 / n) - 1; });
+  fx('EFFECT', 2, 2, 'nominal rate; periods', 'The effective annual interest rate.', (A) => { const nom = A.num(0); let p = A.num(1); if (p < 1 || nom < 0) { return fail(ERR.ARG); } if (nom === 0) { return 0; } p = approxFloor(p); return growth(nom / p, p).m; });
+  fx('NOMINAL', 2, 2, 'effective rate; periods', 'The nominal annual interest rate.', (A) => { const eff = A.num(0); let p = A.num(1); if (p < 1 || eff <= 0) { return fail(ERR.ARG); } p = approxFloor(p); return growth(eff, 1 / p).m * p; });
+  fx('EFFECT_ADD', 2, 2, 'nominal rate; periods', 'The effective annual interest rate (Analysis add-in).', (A) => { const nom = A.num(0); const p = int32(A.num(1)); if (p < 1 || nom <= 0) { return fail(ERR.ARG); } return growth(nom / p, p).m; });
+  fx('NOMINAL_ADD', 2, 2, 'effective rate; periods', 'The nominal annual interest rate (Analysis add-in).', (A) => { const eff = A.num(0); const p = int32(A.num(1)); if (eff <= 0 || p < 0) { return fail(ERR.ARG); } const v = growth(eff, 1 / p).m * p; return isFinite(v) ? v : fail(ERR.ARG); });
+  /** The interest or the principal of the periods start … end of a loan (r > 0), added up. */
+  function cumShare(r, n, pv, start, end, type, principal) {
+    if (end - start < 100000) { const v = new LSum(0); for (let k = start; k <= end; k++) { const x = shareOf(r, k, n, pv, 0, type); v.add(principal ? x.ppmt : x.ipmt); } return checkFinite(v.get()); }
+    // more periods than can be gone through one by one: their sum in one expression
+    const from = type === 1 && start === 1 ? 2 : start; const pmt = pmtOf(r, n, pv, 0, type);
+    const pp = pv * growth(r, -(n - end)).g * -growth(r, -(end - from + 1)).m / growth(r, -n).m / (type === 1 ? 1 + r : 1);
+    return checkFinite(principal ? pp + (from - start) * pmt : (end - from + 1) * pmt - pp);
+  }
   function cumFn(A, principal) {
     const flag = A.has(5) ? A.num(5) : -1; const end = approxFloor(A.num(4)); const start = approxFloor(A.num(3)); const pv = A.num(2); const nper = A.num(1); const r = A.num(0);
     if (start < 1 || end < start || r <= 0 || end > nper || nper <= 0 || pv <= 0 || (flag !== 0 && flag !== 1)) { return fail(ERR.ARG); }
-    const adv = !!flag; const pmt = getPMT(r, nper, pv, 0, adv);
-    let s = start;
-    if (principal) {
-      const v = new LSum(0);
-      if (s === 1) { v.add(adv ? pmt : pmt + pv * r); s++; }
-      for (let i = s; i <= end; i++) { v.add(adv ? pmt - (getFV(r, i - 2, pmt, pv, true) - pmt) * r : pmt - getFV(r, i - 1, pmt, pv, false) * r); }
-      return v.get();
-    }
-    let v = new LSum(0);
-    if (s === 1) { if (!adv) { v = new LSum(-pv); } s++; }
-    for (let i = s; i <= end; i++) { v.add(adv ? getFV(r, i - 2, pmt, pv, true) - pmt : getFV(r, i - 1, pmt, pv, false)); }
-    return v.get() * r;
+    return cumShare(r, nper, pv, start, end, flag, principal);
   }
   fx('CUMIPMT', 6, 6, 'rate; periods; present value; start; end; type', 'The interest paid between two periods.', (A) => cumFn(A, false));
   fx('CUMPRINC', 6, 6, 'rate; periods; present value; start; end; type', 'The principal paid between two periods.', (A) => cumFn(A, true));
-  const addPmt = (r, n, pv, fv, type) => { let p; if (r === 0) { p = (pv + fv) / n; } else { const t = xpow(1 + r, n); p = type > 0 ? (fv * r / (t - 1) + pv * r / (1 - 1 / t)) / (1 + r) : fv * r / (t - 1) + pv * r / (1 - 1 / t); } return -p; };
-  const addFv = (r, n, pmt, pv, type) => { let f; if (r === 0) { f = pv + pmt * n; } else { const t = xpow(1 + r, n); f = type > 0 ? pv * t + pmt * (1 + r) * (t - 1) / r : pv * t + pmt * (t - 1) / r; } return -f; };
   function cumAdd(A, principal) {
     const r = A.num(0); const n = int32(A.num(1)); const pv = A.num(2); const s0 = int32(A.num(3)); const e = int32(A.num(4)); const type = int32(A.num(5));
     if (s0 < 1 || e < s0 || r <= 0 || e > n || pv <= 0 || (type !== 0 && type !== 1)) { return fail(ERR.ARG); }
-    const pmt = addPmt(r, n, pv, 0, type); let s = s0; let v = 0;
-    if (principal) {
-      if (s === 1) { v = type <= 0 ? pmt + pv * r : pmt; s++; }
-      for (let i = s; i <= e; i++) { v += type > 0 ? pmt - (addFv(r, i - 2, pmt, pv, 1) - pmt) * r : pmt - addFv(r, i - 1, pmt, pv, 0) * r; }
-      return v;
-    }
-    if (s === 1) { if (type <= 0) { v = -pv; } s++; }
-    for (let i = s; i <= e; i++) { v += type > 0 ? addFv(r, i - 2, pmt, pv, 1) - pmt : addFv(r, i - 1, pmt, pv, 0); }
-    return v * r;
+    return cumShare(r, n, pv, s0, e, type, principal);
   }
   fx('CUMIPMT_ADD', 6, 6, 'rate; periods; present value; start; end; type', 'The interest paid between two periods (Analysis add-in).', (A) => cumAdd(A, false));
   fx('CUMPRINC_ADD', 6, 6, 'rate; periods; present value; start; end; type', 'The principal paid between two periods (Analysis add-in).', (A) => cumAdd(A, true));
@@ -4705,6 +4772,8 @@
   }
   function price_(s, m, rate, yld, redemp, f, b) {
     const E = coupdays(s, m, f, b); const DSC_E = coupdaysnc(s, m, f, b) / E; const N = coupnum(s, m, f, b); const Ad = coupdaybs(s, m, f, b);
+    // with one coupon left the last period carries simple interest (the securities industry's rule, as ODDLPRICE and Excel)
+    if (N <= 1) { return (redemp + 100 * rate / f) / (1 + yld / f * DSC_E) - 100 * rate / f * Ad / E; }
     let r = redemp / xpow(1 + yld / f, N - 1 + DSC_E);
     r -= 100 * rate / f * Ad / E;
     const t1 = 100 * rate / f; const t2 = 1 + yld / f;
@@ -4712,6 +4781,7 @@
     return r;
   }
   function yield_(s, m, coup, price, redemp, f, b) {
+    if (coupnum(s, m, f, b) <= 1) { const E = coupdays(s, m, f, b); return ((redemp + 100 * coup / f) / (price + 100 * coup / f * coupdaybs(s, m, f, b) / E) - 1) * f * E / coupdaysnc(s, m, f, b); }
     let y1 = 0; let y2 = 1; let pN = 0;
     let p1 = price_(s, m, coup, y1, redemp, f, b); let p2 = price_(s, m, coup, y2, redemp, f, b);
     let yN = (y2 - y1) * 0.5;
@@ -4729,9 +4799,10 @@
     return yN;
   }
   function duration(s, m, coup, yld, f, b) {
-    const yf = yearFrac(s, m, b); const N = coupnum(s, m, f, b);
+    const N = coupnum(s, m, f, b);
     let dur = 0; coup *= 100 / f; yld /= f; yld += 1;
-    const diff = yf * f - N;
+    // the first coupon comes after the part of a period that is left, by the days of that period (as PRICE counts them)
+    const diff = coupdaysnc(s, m, f, b) / coupdays(s, m, f, b) - 1;
     let t;
     for (t = 1; t < N; t++) { dur += (t + diff) * coup / xpow(yld, t + diff); }
     dur += (N + diff) * (coup + 100) / xpow(yld, N + diff);
