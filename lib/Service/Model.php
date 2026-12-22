@@ -250,9 +250,9 @@ final class Model {
 	}
 
 	/**
-	 * A sheet as an importer read it, tidied: the cells a merge covers are not
-	 * cells of their own (the workbook file omits them, as HTML requires), and a
-	 * vertical alignment of "bottom" is the default and so not written.
+	 * A sheet as an importer read it, tidied: an empty cell a merge covers is
+	 * not a cell of its own -- one that holds something is (it is not seen, but
+	 * the formulas read it: Calc and Excel keep it) --, and a vertical alignment of "bottom" is the default and so not written.
 	 *
 	 * @param array<string, mixed> $sheet
 	 * @return array<string, mixed>
@@ -265,8 +265,10 @@ final class Model {
 			}
 			for ($r = $box[0]; $r <= $box[2]; $r++) {
 				for ($c = $box[1]; $c <= $box[3]; $c++) {
-					if ($r !== $box[0] || $c !== $box[1]) {
-						unset($sheet['cells'][Cells::ref($r, $c)]);
+					$ref = Cells::ref($r, $c);
+					$under = $r !== $box[0] || $c !== $box[1] ? $sheet['cells'][$ref] ?? null : null;
+					if ($under !== null && !isset($under['f']) && ($under['v'] ?? '') === '') {
+						unset($sheet['cells'][$ref]);
 					}
 				}
 			}

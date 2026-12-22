@@ -117,6 +117,10 @@ final class HtmlTables {
 					$cells[Cells::ref($r, $c)] = $cell;
 					$widths[$c] = max($widths[$c] ?? 0, self::width(is_string($cell['v'] ?? null) ? $cell['v'] : ($cell['d'] ?? '')));
 				}
+				// what a merged cell covers, as a CalcBase book keeps it (its formulas and sums read it)
+				foreach (self::under($td, $rowspan, $colspan) as [$i, $j, $under]) {
+					$cells[Cells::ref($r + $i, $c + $j)] = $under;
+				}
 				if ($colspan > 1 || $rowspan > 1) {
 					$merges[] = Cells::rangeName($r, $c, $r + $rowspan - 1, $c + $colspan - 1);
 					for ($i = 0; $i < $rowspan; $i++) {
@@ -201,6 +205,36 @@ final class HtmlTables {
 			if ($child instanceof \DOMElement && in_array(strtolower($child->tagName), $tags, true)) {
 				$out[] = $child;
 			}
+		}
+		return $out;
+	}
+
+	/** @return list<array{int, int, array<string, mixed>}> the cells under a merged one: [rows down, columns on, cell] (data-under, JSON) */
+	private static function under(\DOMElement $td, int $rows, int $cols): array {
+		$out = [];
+		$list = $td->hasAttribute('data-under') ? json_decode($td->getAttribute('data-under'), true) : null;
+		foreach (is_array($list) ? $list : [] as $o) {
+			$i = is_array($o) ? $o['r'] ?? null : null;
+			$j = is_array($o) ? $o['c'] ?? null : null;
+			if (!is_int($i) || !is_int($j) || $i < 0 || $j < 0 || $i >= $rows || $j >= $cols || ($i === 0 && $j === 0)) {
+				continue;
+			}
+			$cell = [];
+			$v = $o['v'] ?? null;
+			$t = $o['t'] ?? '';
+			if (($t === 'n' && (is_int($v) || is_float($v))) || ($t === 'b' && is_bool($v)) || (($t === 's' || $t === 'e') && is_string($v))) {
+				$cell = ['v' => is_string($v) ? mb_substr($v, 0, Model::MAX_TEXT) : $v, 't' => $t];
+			}
+			if (is_string($o['f'] ?? null) && str_starts_with($o['f'], '=')) {
+				$cell['f'] = mb_substr($o['f'], 0, Model::MAX_FORMULA);
+			}
+			if ($cell === []) {
+				continue;
+			}
+			if (is_string($o['fmt'] ?? null) && $o['fmt'] !== '' && $o['fmt'] !== 'General') {
+				$cell['fmt'] = mb_substr($o['fmt'], 0, 255);
+			}
+			$out[] = [$i, $j, $cell];
 		}
 		return $out;
 	}

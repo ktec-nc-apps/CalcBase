@@ -454,14 +454,16 @@ final class OdsFormat {
 				continue;
 			}
 			$crep = max(1, (int)($node->getAttributeNS(self::NS_TABLE, 'number-columns-repeated') ?: 1));
-			if ($node->localName === 'covered-table-cell') {
-				$c += $crep;
-				continue;
-			}
-			if ($node->localName !== 'table-cell') {
+			$covered = $node->localName === 'covered-table-cell';
+			if (!$covered && $node->localName !== 'table-cell') {
 				continue;
 			}
 			$cell = self::cell($node, $styles, $sheet['colDefaults'][$c] ?? null);
+			// what lies under a merge is kept when it holds something: the formulas read it
+			if ($covered && ($cell === null || (!isset($cell['f']) && ($cell['v'] ?? '') === ''))) {
+				$c += $crep;
+				continue;
+			}
 			$cs = (int)$node->getAttributeNS(self::NS_TABLE, 'number-columns-spanned');
 			$rs = (int)$node->getAttributeNS(self::NS_TABLE, 'number-rows-spanned');
 			// an array formula (Ctrl+Shift+Enter): the range it fills, on the cell that holds it

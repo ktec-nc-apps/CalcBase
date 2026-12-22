@@ -220,7 +220,40 @@
   // ---- cell styles ------------------------------------------------------------
   // The model's `s` (§3) and the file's inline style (§2) are the same facts in two
   // spellings; only the properties listed in §2 are read, anything else is ignored.
-  function styleToCss(s) {
+  /**
+   * A colour as CSS writes one, or ''. A book can come from someone else, and what is
+   * read here is put into the page: only a colour may pass, nothing that could end the
+   * attribute it stands in or fetch something (url(…)).
+   */
+  const COLOUR = /^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\([\d\s.,%\/+-]{1,60}\)|(?!(?:none|inherit|initial|unset|revert|auto|repeat|scroll|fixed|local|center|left|right|top|bottom)$)[a-z]{3,24})$/i;
+  const safeColour = (v) => { const t = String(v == null ? '' : v).trim(); return COLOUR.test(t) ? t : ''; };
+  /** A border as CSS writes one ('1px solid #000000', '.5pt solid windowtext'), or ''. */
+  const BORDER_PART = /^(?:\d*\.?\d+(?:px|pt|pc|em|rem|mm|cm|in)?|thin|medium|thick|solid|dashed|dotted|double|groove|ridge|inset|outset)$/i;
+  function safeBorder(v) {
+    const parts = String(v == null ? '' : v).trim().match(/[a-z]+\([^()]*\)|[^\s()]+/gi) || [];
+    if (!parts.length || parts.length > 3 || parts.some((p) => /^(?:none|hidden)$/i.test(p)) || !parts.every((p) => BORDER_PART.test(p) || safeColour(p))) { return ''; }
+    return parts.join(' ');
+  }
+  const STYLE_OK = new Map();
+  const STYLE_CHECK = { color: safeColour, bg: safeColour, bt: safeBorder, br: safeBorder, bb: safeBorder, bl: safeBorder,
+    ha: (v) => (/^(left|center|right|justify)$/.test(v) ? v : ''), va: (v) => (/^(top|middle|bottom)$/.test(v) ? v : ''),
+    size: (v) => (Number(v) > 0 && Number(v) <= 400 ? Number(v) : ''), font: (v) => cleanFamily(v), fmt: (v) => String(v).slice(0, 300) };
+  /** A cell's look with only what a look may hold; null when nothing is left. */
+  function cleanStyle(s) {
+    if (!s || typeof s !== 'object') { return null; }
+    const out = {};
+    Object.keys(s).forEach((k) => {
+      if (k === 'b' || k === 'i' || k === 'u' || k === 'strike' || k === 'wrap') { if (s[k]) { out[k] = 1; } return; }
+      const check = STYLE_CHECK[k]; if (!check || s[k] == null || s[k] === '') { return; }
+      const key = k + '|' + s[k];
+      let v = STYLE_OK.get(key);
+      if (v === undefined) { v = check(s[k]); if (STYLE_OK.size > 5000) { STYLE_OK.clear(); } STYLE_OK.set(key, v); }
+      if (v !== '') { out[k] = v; }
+    });
+    return Object.keys(out).length ? out : null;
+  }
+  function styleToCss(style) {
+    const s = cleanStyle(style);
     if (!s) { return ''; }
     const out = [];
     if (s.b) { out.push('font-weight:700'); }
@@ -254,7 +287,9 @@
       else if (k === 'font-style' && v === 'italic') { s.i = 1; }
       else if (k === 'text-decoration' || k === 'text-decoration-line') { if (/underline/.test(v)) { s.u = 1; } if (/line-through/.test(v)) { s.strike = 1; } }
       else if (k === 'color') { s.color = v; }
-      else if (k === 'background-color' || k === 'background') { s.bg = v; }
+      else if (k === 'background-color') { s.bg = v; }
+      // the short form says more than the colour (none repeat scroll …): the colour is what is kept
+      else if (k === 'background') { s.bg = (v.match(/[a-z]+\([^()]*\)|[^\s()]+/gi) || []).find((x) => safeColour(x)) || ''; }
       else if (k === 'text-align' && /^(left|center|right|justify)$/.test(v)) { s.ha = v; }
       else if (k === 'vertical-align' && /^(top|middle|bottom)$/.test(v)) { s.va = v; }
       else if (k === 'white-space' && v === 'normal') { s.wrap = 1; }
@@ -263,8 +298,10 @@
       else if (k === 'border-top') { s.bt = v; } else if (k === 'border-right') { s.br = v; } else if (k === 'border-bottom') { s.bb = v; } else if (k === 'border-left') { s.bl = v; }
       else if (k === 'border') { s.bt = s.br = s.bb = s.bl = v; }
     });
-    return Object.keys(s).length ? s : null;
+    return cleanStyle(s);
   }
+  /** A name the engine takes (the one rule for names: a file's, an import's, a typed one's). */
+  const nameOk = (k) => Calc.validName(k);
   const isEmptyObj = (o) => !o || !Object.keys(o).length;
   // What a formula's result wants to look like, when the cell has no format of
   // its own (the engine's fmtHint): a date for DATE(), a time, a percentage.
@@ -591,6 +628,8 @@
       // the sheet's own names (a name an ODS or XLSX file gives one sheet only)
       const own = read.names ? read.names(sh.name) : null;
       if (own && Object.keys(own).length) { attrs.push(' data-names="' + esc(JSON.stringify(own)) + '"'); }
+      const filter = filterForFile(sh);
+      if (filter) { attrs.push(' data-filter="' + esc(JSON.stringify(filter)) + '"'); }
       const pics = (sh.images || []).filter((im) => safeImage(im.src));
       out.push('<section class="cb-sheet"' + attrs.join('') + '>', '<h2 class="cb-sheet-name">' + esc(sh.name) + '</h2>');
       if (pics.length) { out.push('<div class="cb-area">'); }
@@ -615,6 +654,8 @@
           if (m) {
             if (m.c1 > m.c0) { a.push(' colspan="' + (m.c1 - m.c0 + 1) + '"'); }
             if (m.r1 > m.r0) { a.push(' rowspan="' + (m.r1 - m.r0 + 1) + '"'); }
+            const under = coveredCells(sh, m, used, read);
+            if (under.length) { a.push(' data-under="' + esc(JSON.stringify(under)) + '"'); }
           }
           let text = '';
           const fmt = fmtOf(meta, g);
@@ -662,6 +703,51 @@
     out.push('</body>', '</html>', '');
     return out.join('\n');
   }
+  /**
+   * What is in the cells a merge covers, for the file: HTML has no cell for them, so the
+   * merged cell carries it (data-under). They still count in formulas, and are there
+   * again when the cells are split.
+   */
+  function coveredCells(sh, m, used, read) {
+    const out = [];
+    for (let r = m.r0; r <= Math.min(m.r1, used.r1); r += 1) {
+      for (let c = m.c0; c <= Math.min(m.c1, used.c1); c += 1) {
+        if (r === m.r0 && c === m.c0) { continue; }
+        const g = read(sh.name, r, c); const meta = sh.meta.get(K(r, c));
+        const o = { r: r - m.r0, c: c - m.c0 };
+        if (g && g.t) { o.t = g.t; o.v = g.v; if (g.f) { o.f = g.f; if (g.a) { o.a = g.a; if (g.sp) { o.sp = 1; } } } }
+        const fmt = fmtOf(meta, g);
+        const fmtOut = fmt ? fmtForFile(fmt) : (meta && meta.fmt === 'General' && g && g.f && (g.fmtHint || g.fmtHintCode) ? 'General' : '');
+        if (fmtOut) { o.fmt = fmtOut; }
+        if (meta) { const css = styleToCss(meta.s); if (css) { o.css = css; } if (meta.style) { o.style = meta.style; } if (meta.note) { o.note = meta.note; } if (safeLink(meta.link)) { o.link = meta.link; } }
+        if (Object.keys(o).length > 2) { out.push(o); }
+      }
+    }
+    return out;
+  }
+  /** The autofilter for the file: its range, what each column shows, the rows it hides (they are also written with height 0) and the heights they had. */
+  function filterForFile(sh) {
+    const f = sh.filter; if (!f) { return null; }
+    const cols = {}; Object.keys(f.cols || {}).forEach((c) => { cols[colName(Number(c))] = f.cols[c]; });
+    const runs = [];
+    (f.hidden || []).slice().sort((a, b) => a - b).forEach((r) => { const last = runs[runs.length - 1]; if (last && last[1] === r - 1) { last[1] = r; } else { runs.push([r, r]); } });
+    const out = { range: rangeName(f), cols, hidden: runs.map(([a, b]) => (a === b ? String(a + 1) : (a + 1) + '-' + (b + 1))).join(',') };
+    if (f.was && Object.keys(f.was).length) { out.heights = {}; Object.keys(f.was).forEach((r) => { out.heights[Number(r) + 1] = f.was[r]; }); }
+    return out;
+  }
+  function filterFromFile(o, ui) {
+    const g = o && typeof o === 'object' ? parseRange(String(o.range || '')) : null;
+    if (!g) { return null; }
+    const f = { r0: g.r0, c0: g.c0, r1: g.r1, c1: g.c1, cols: {}, hidden: [], was: {} };
+    Object.keys(o.cols || {}).forEach((k) => { const p = parseRef(k + '1'); if (p && p.c >= g.c0 && p.c <= g.c1 && Array.isArray(o.cols[k])) { f.cols[p.c] = o.cols[k].map(String); } });
+    String(o.hidden || '').split(',').forEach((part) => {
+      const m = /^(\d{1,7})(?:-(\d{1,7}))?$/.exec(part.trim()); if (!m) { return; }
+      for (let r = Number(m[1]) - 1; r <= Math.min(MAX_ROWS, Number(m[2] || m[1])) - 1; r += 1) { if (r > g.r0 && ui.rows.get(r) === 0) { f.hidden.push(r); } }
+    });
+    const hid = new Set(f.hidden);
+    Object.keys(o.heights || {}).forEach((k) => { const r = Number(k) - 1; const h = Math.round(Number(o.heights[k])); if (hid.has(r) && h >= 0 && h <= 2000) { f.was[r] = h; } });
+    return f;
+  }
   /** A1 to the last used row/column: the cells the engine holds, the styled cells, the merges. */
   function usedRange(sh, read) {
     let r1 = -1; let c1 = -1;
@@ -693,7 +779,7 @@
       title: String(title || '').trim().slice(0, 300),
     };
     const names = readJson(body && body.getAttribute('data-names'), {});
-    Object.keys(names).forEach((k) => { if (/^[A-Za-z_\u3040-\u30ff\u4e00-\u9fff][\w.\u3040-\u30ff\u4e00-\u9fff]{0,99}$/.test(k) && typeof names[k] === 'string') { book.names[k] = names[k].slice(0, 300); } });
+    Object.keys(names || {}).forEach((k) => { if (nameOk(k) && typeof names[k] === 'string') { book.names[k] = names[k]; } });
     if (Object.keys(book.names).length) { model.names = Object.assign({}, book.names); }
     const calc = readJson(body && body.getAttribute('data-calc'), null);
     if (calc && typeof calc === 'object') {
@@ -760,9 +846,11 @@
             ui.meta.set(K(r, c), meta);
             if (r > ui.maxR) { ui.maxR = r; } if (c > ui.maxC) { ui.maxC = c; }
           }
+          if (cs > 1 || rs > 1) { readCovered(readJson(td.getAttribute('data-under'), null), r, c, rs, cs, cells, ui); }
           c += cs;
         });
       });
+      ui.filter = filterFromFile(readJson(sec.getAttribute('data-filter'), null), ui);
       // the pictures over the sheet, each tied to a cell
       Array.from(sec.querySelectorAll('img.cb-pic')).forEach((img, i) => {
         const src = safeImage(img.getAttribute('src'));
@@ -782,7 +870,7 @@
       // A sheet of the book, even when it is empty; with its own names, if it has any.
       const ms = { name: ui.name, cells };
       const own = readJson(sec.getAttribute('data-names'), null);
-      if (own && typeof own === 'object') { const nm = {}; Object.keys(own).forEach((k) => { if (/^[A-Za-z_\u3040-\u30ff\u4e00-\u9fff][\w.\u3040-\u30ff\u4e00-\u9fff]{0,99}$/.test(k) && typeof own[k] === 'string') { nm[k] = own[k].slice(0, 300); } }); if (Object.keys(nm).length) { ms.names = nm; } }
+      if (own && typeof own === 'object') { const nm = {}; Object.keys(own).forEach((k) => { if (nameOk(k) && typeof own[k] === 'string') { nm[k] = own[k]; } }); if (Object.keys(nm).length) { ms.names = nm; } }
       model.sheets.push(ms);
       uis.push(ui);
     });
@@ -803,6 +891,20 @@
     if (model.active < 0 || model.active >= uis.length) { model.active = 0; }
     return { title, model, uis, book };
   }
+  /** The cells a merge covers, read back from the merged cell (coveredCells wrote them); a file without them has none. */
+  function readCovered(list, r0, c0, rs, cs, cells, ui) {
+    (Array.isArray(list) ? list : []).forEach((o) => {
+      if (!o || !Number.isInteger(o.r) || !Number.isInteger(o.c) || o.r < 0 || o.c < 0 || o.r >= rs || o.c >= cs || (!o.r && !o.c)) { return; }
+      const r = r0 + o.r; const c = c0 + o.c; const cell = {};
+      if (o.t === 'n' && typeof o.v === 'number' && isFinite(o.v)) { cell.v = o.v; cell.t = 'n'; } else if (o.t === 'b') { cell.v = !!o.v; cell.t = 'b'; } else if ((o.t === 's' || o.t === 'e') && typeof o.v === 'string') { cell.v = o.v; cell.t = o.t; }
+      if (typeof o.f === 'string' && o.f[0] === '=') { cell.f = o.f; const g = typeof o.a === 'string' ? parseRange(o.a) : null; if (g) { cell.a = rangeName(g); if (o.sp) { cell.sp = 1; } } }
+      const fmt = typeof o.fmt === 'string' ? o.fmt : ''; const s = cssToStyle(o.css);
+      const note = String(o.note || '').slice(0, 5000); const link = safeLink(o.link); const style = String(o.style || '').slice(0, 60);
+      if (cell.t || cell.f) { if (fmt) { cell.fmt = fmt; } if (s) { cell.s = s; } cells[refName(r, c)] = cell; }
+      if (fmt || s || note || link || style) { const meta = { fmt, s: s || null }; if (note) { meta.note = note; } if (link) { meta.link = link; } if (style) { meta.style = style; } ui.meta.set(K(r, c), meta); }
+      if (r > ui.maxR) { ui.maxR = r; } if (c > ui.maxC) { ui.maxC = c; }
+    });
+  }
   /** §3 model from the engine plus what the page keeps (for import/export and the AI). */
   function toFullModel(wb, uis, active, withShown) {
     const m = wb.toModel();
@@ -811,6 +913,8 @@
       s.cells = s.cells || {};
       const ui = uis.find((u) => u.name === s.name);
       if (!ui) { s.cols = {}; s.rows = {}; s.merges = []; return; }
+      // the look is the page's to say: what the engine was loaded with may have been taken off since
+      Object.keys(s.cells).forEach((k) => { delete s.cells[k].s; });
       ui.meta.forEach((meta, k) => {
         if (isEmptyObj(meta) || (!meta.fmt && isEmptyObj(meta.s) && !meta.link)) { return; }
         const key = refName(KR(k), KC(k));
@@ -837,7 +941,7 @@
         const cell = s.cells[key];
         const link = safeLink(cell.link);
         if (cell.fmt || !isEmptyObj(cell.s) || link) {
-          const meta = { fmt: cell.fmt || '', s: isEmptyObj(cell.s) ? null : Object.assign({}, cell.s) };
+          const meta = { fmt: cell.fmt || '', s: cleanStyle(cell.s) };
           if (link) { meta.link = link; }
           ui.meta.set(K(p.r, p.c), meta);
         }
@@ -956,6 +1060,60 @@
   }
   const isDateFmt = (fmt) => /[ymd]|ggg/i.test(String(fmt || '').replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, ''));
   const isTimeFmt = (fmt) => /h/i.test(String(fmt || '').replace(/"[^"]*"/g, ''));
+
+  /** Sheet names differ by more than capitals (the engine, Calc and Excel). */
+  const sameSheet = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+  const isTextFmt = (fmt) => String(fmt || '').trim() === '@';
+  /**
+   * The text that types a number in the way its format is typed: a date with its year, a
+   * time with its seconds, a percentage with every digit. It reads back as the number it
+   * was made from; where no such text does, it is the plain number.
+   */
+  function typedNumber(v, fmt, loc) {
+    const reads = (s) => { const p = Calc.parseInput(s, loc); return p.t === 'n' && (p.v === v || Math.abs(p.v - v) < 1e-9 && Math.abs(v) >= 1); };
+    const code = String(fmt || '').split(';')[0];
+    const date = isDateFmt(code); const time = isTimeFmt(code);
+    let tries = [];
+    if (date || time) {
+      const own = Calc.format(v, 'n', code.replace(/\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi, ''), 'ja');
+      const day = loc === 'ja' ? 'yyyy/m/d' : 'mm/dd/yyyy';
+      if (date && v >= 1) {
+        if (/\d{4}/.test(own)) { tries.push(own); }
+        tries = tries.concat([day, day + ' h:mm', day + ' h:mm:ss', day + ' h:mm:ss.000'].map((c) => Calc.format(v, 'n', c, 'ja')));
+      } else { tries = [own].concat(['h:mm:ss', '[h]:mm:ss', 'h:mm:ss.000', '[h]:mm:ss.000'].map((c) => Calc.format(v, 'n', c, 'ja'))); }
+    } else if (/%/.test(code)) {
+      tries = [15, 16, 17].map((d) => Number((v * 100).toPrecision(d)) + '%');
+    }
+    return tries.find(reads) || String(v);
+  }
+  /** Rows (columns) put in (n > 0) or taken out (n < 0) at `at`: what becomes of lo–hi; null when nothing of it is left. */
+  function shiftSpan(lo, hi, at, n) {
+    if (n > 0) { return lo >= at ? [lo + n, hi + n] : hi >= at ? [lo, hi + n] : [lo, hi]; }
+    const end = at - n;
+    const nlo = lo < at ? lo : lo >= end ? lo + n : at;
+    const nhi = hi < at ? hi : hi >= end ? hi + n : at - 1;
+    return nhi < nlo ? null : [nlo, nhi];
+  }
+  const overlaps = (a, b) => a.r0 <= b.r1 && a.r1 >= b.r0 && a.c0 <= b.c1 && a.c1 >= b.c0;
+  const insideOf = (a, b) => a.r0 >= b.r0 && a.r1 <= b.r1 && a.c0 >= b.c0 && a.c1 <= b.c1;
+  const copyMeta = (m) => { const o = Object.assign({}, m); if (m.s) { o.s = Object.assign({}, m.s); } return o; };
+  /** The page's own facts about a sheet, copied. */
+  function copySheetUI(u) {
+    const meta = new Map(); u.meta.forEach((m, k) => meta.set(k, copyMeta(m)));
+    return { name: u.name, cols: new Map(u.cols), rows: new Map(u.rows), meta, merges: u.merges.map((m) => Object.assign({}, m)), freeze: u.freeze ? Object.assign({}, u.freeze) : null, grid: u.grid,
+      maxR: u.maxR, maxC: u.maxC, filter: u.filter ? JSON.parse(JSON.stringify(u.filter)) : null, extentR: u.extentR, extentC: u.extentC, images: (u.images || []).map((x) => Object.assign({}, x)) };
+  }
+  /** A cell's content for another place: its formula moved along; an array formula's range kept inside `within` (the block it is copied with). */
+  function movedRaw(raw, dr, dc, within) {
+    if (!raw || !raw.f) { return raw ? Object.assign({}, raw) : null; }
+    const o = Object.assign({}, raw, { f: dr || dc ? Calc.shiftFormula(raw.f, dr, dc) : raw.f });
+    if (raw.a) {
+      const g = parseRange(raw.a);
+      const r1 = Math.min(g.r1, within ? within.r1 : g.r0); const c1 = Math.min(g.c1, within ? within.c1 : g.c0);
+      o.a = rangeName({ r0: g.r0 + dr, c0: g.c0 + dc, r1: Math.max(g.r0, r1) + dr, c1: Math.max(g.c0, c1) + dc });
+    }
+    return o;
+  }
 
   // ---- TSV and HTML for the clipboard ------------------------------------------
   function parseTsv(text) {
@@ -1083,7 +1241,7 @@
         if (!s.u && wholeOf('u')) { s.u = 1; }
         if (!s.strike && wholeOf('s, strike, del')) { s.strike = 1; }
         const font = td.querySelector('font[color]'); if (!s.color && font && wholeOf('font[color]')) { s.color = font.getAttribute('color'); }
-        o.s = Object.keys(s).length ? s : null;
+        o.s = cleanStyle(s);
         row[c] = o;
         const cs = Math.max(1, Math.min(1024, Number(td.getAttribute('colspan')) || 1));
         const rs = Math.max(1, Math.min(65536, Number(td.getAttribute('rowspan')) || 1));
@@ -1098,7 +1256,7 @@
     // a short row is filled out with empty cells
     const width = rows.reduce((n, x) => Math.max(n, x ? x.length : 0), 0);
     for (let i = 0; i < rows.length; i += 1) { if (!rows[i]) { rows[i] = []; } for (let c = 0; c < width; c += 1) { if (!rows[i][c]) { rows[i][c] = blank(); } } }
-    return { rows, merges, own: table.getAttribute('data-cb-clip') || '' };
+    return { rows, merges, own: table.getAttribute('data-cb-clip') || '', at: parseRef(table.getAttribute('data-cb-at') || '') };
   }
   /** What is typed into a cell for a pasted one: its formula, its value, TRUE/FALSE, or text kept as text (LibreOffice's "@"). */
   function pastedInput(o, valuesOnly) {
@@ -3981,6 +4139,7 @@
           // a book made before the limit, or elsewhere, is shown as it is but not changed: nothing in it is lost
           const over = this.overLimit();
           if (over) { this.book.readOnly = true; this.notify(over + ' ' + this.t('This book is shown read-only.'), 12000); }
+          this.sayOutdated();
           try { window.localStorage.setItem('cb-last-book', String(d.id)); } catch (e) { /* not kept */ }
           if (listed.folder != null && this.bookGroups.some((g) => g.key === (listed.shared ? (listed.folder ? '~shared/' + listed.folder : '~shared') : listed.folder))) { this.openCat = listed.shared ? (listed.folder ? '~shared/' + listed.folder : '~shared') : listed.folder; }
           this.$nextTick(() => { this.layout(); this.focusGrid(); this.scheduleThumbs(); });
@@ -3997,12 +4156,14 @@
         this.bookFonts = normaliseFonts(parsed.book.fonts);
         this.bookLang = parsed.book.lang || uiLang();
         this.bookHead = normaliseHead(parsed.book.head);
+        // the sheets first: what a formula may spill over depends on their merged cells
+        UIS = parsed.uis;
+        this.dropCut();
         wb = Calc.workbook({ locale: calcLocaleOf(this.bookLang) });
         wb.load(parsed.model);
         // General limited to the book's own number of decimals, if it has one (an older ODS file)
         if (Calc.standardDecimals) { Calc.standardDecimals(wb.calc ? wb.calc.decimals : null); }
         if (wb.recalc) { try { wb.recalc(); } catch (e) { /* the engine already recalculated on load */ } }
-        UIS = parsed.uis;
         UIS.forEach((u) => { if (!u.grid && this.settings.showGrid === false) { u.grid = false; } });
         // what belongs to the book as a whole: a book that has no paper of its own starts from the person's default
         this.paper = parsed.book.hasPaper ? parsed.book.paper : normalisePaper(this.defaultPaperSetting);
@@ -4013,6 +4174,8 @@
         this.namesInFormulas = !!(wb && typeof wb.defineName === 'function');
         this.imgSel = null; this._pbCache = null;
         this.syncRowState();
+        // answers in the file that are not what the formulas come to (0.1.4 saved some totals before they were worked out again)
+        try { this._outdated = wb.outdated(parsed.model, 1); } catch (e) { this._outdated = null; }
         this.active = parsed.model.active || 0;
         this.sel = { ranges: [{ r0: 0, c0: 0, r1: 0, c1: 0 }], cur: { r: 0, c: 0 }, anchor: { r: 0, c: 0 } };
         this.tick += 1;
@@ -4020,6 +4183,19 @@
         if (this.$refs.scroller) { this.$refs.scroller.scrollTop = 0; this.$refs.scroller.scrollLeft = 0; }
         this.refreshUsedFonts();
         this.$nextTick(() => this.applyBookFonts());
+      },
+      /**
+       * The book is shown with its formulas worked out again. Where the file held another
+       * answer, that is said, and the book is not marked as changed: opening it writes nothing
+       * (a shared or read-only book stays as it is); the next save puts the right values in.
+       */
+      sayOutdated() {
+        const o = this._outdated; this._outdated = null;
+        if (!o || !o.n) { return; }
+        const at = o.list[0]; const vars = { n: o.n, cell: (UIS.length > 1 ? at.sheet + '.' : '') + refName(at.r, at.c) };
+        this.notify(this.book.readOnly
+          ? this.t('Out-of-date results were stored in this book (cells: {n}, the first is {cell}). The screen shows them recalculated; the file itself is unchanged.', vars)
+          : this.t('Out-of-date results were stored in this book (cells: {n}, the first is {cell}). The screen shows them recalculated, and saving the book writes them to the file.', vars), 15000);
       },
       currentHtml() {
         const sheets = new Map();
@@ -4185,9 +4361,10 @@
           await this.loadBooks();
           await this.openBook(created.id);
           // the imported model replaces the empty book
+          UIS = uisFromModel(model);
           wb = Calc.workbook({ locale: calcLocaleOf(this.bookLang) }); wb.load(model); if (wb.recalc) { wb.recalc(); }
           if (Calc.standardDecimals) { Calc.standardDecimals(wb.calc ? wb.calc.decimals : null); }
-          UIS = uisFromModel(model); this.active = Math.min(model.active || 0, UIS.length - 1);
+          this.active = Math.min(model.active || 0, UIS.length - 1);
           this.names = typeof wb.getNames === 'function' ? wb.getNames() : (model.names || {});
           // A formula's cell keeps the file's General: Calc shows =DATE(…) of a file as the number the file
           // says, and gives a formula a format of its own only when it is typed (CalcBase BUGS #31)
@@ -4981,12 +5158,12 @@
                 // Text runs into empty neighbours, as Calc shows it.
                 let cc = c + 1; let ext = w;
                 while (cc <= q.c1 + 1 && cc < MAX_COLS && ext < tw) { const ng = wb.get(name, r, cc); if (ng.t) { break; } ext += colW(sh, cc) * z; cc += 1; }
-                if (ext > w) { width = Math.min(ext, tw); cls += ' over'; if (s && s.bg) { out.push('<div class="cb-cell" style="left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;background-color:' + s.bg + '"></div>'); } }
+                if (ext > w) { width = Math.min(ext, tw); cls += ' over'; if (s && s.bg) { out.push('<div class="cb-cell" style="left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;background-color:' + esc(s.bg) + '"></div>'); } }
               }
             }
           }
           css[2] = 'width:' + width + 'px';
-          out.push('<div class="' + cls + '" style="' + css.join(';') + '">' + esc(text) + '</div>');
+          out.push('<div class="' + cls + '" style="' + esc(css.join(';')) + '">' + esc(text) + '</div>');
           // a comment: the red corner Calc draws
           if (note) { out.push('<div class="cb-notemark" style="left:' + (x + w - 7 * z) + 'px;top:' + y + 'px;border-width:0 ' + (7 * z) + 'px ' + (7 * z) + 'px 0"></div>'); }
         };
@@ -5298,9 +5475,10 @@
       /** Sets the width of columns or the height of rows, as one undoable step. */
       sizeLines(kind, indexes, value) {
         const sh = this.sheet(); if (!sh) { return; }
-        const map = kind === 'col' ? sh.cols : sh.rows; const def = kind === 'col' ? DEF_COL_W : DEF_ROW_H;
-        const before = indexes.map((i) => [i, map.has(i) ? map.get(i) : null]);
-        const apply = (pairs) => { pairs.forEach(([i, v]) => { if (v == null || v === def) { map.delete(i); } else { map.set(i, v); } }); if (kind === 'row') { this.syncRowState(); } this.layout(); this.touch(); };
+        // looked up each time: the sheet's map is another one after rows or columns moved
+        const mapOf = () => (kind === 'col' ? sh.cols : sh.rows); const def = kind === 'col' ? DEF_COL_W : DEF_ROW_H;
+        const before = indexes.map((i) => [i, mapOf().has(i) ? mapOf().get(i) : null]);
+        const apply = (pairs) => { const map = mapOf(); pairs.forEach(([i, v]) => { if (v == null || v === def) { map.delete(i); } else { map.set(i, v); } }); if (kind === 'row') { this.syncRowState(); } this.layout(); this.touch(); };
         apply(indexes.map((i) => [i, value]));
         this.pushStep({ undo: () => apply(before), redo: () => apply(indexes.map((i) => [i, value])) });
       },
@@ -5487,92 +5665,134 @@
         // a cell a formula spilled into holds nothing of its own
         if (!g || !g.t || g.spill) { return ''; }
         if (g.f) { return g.f; }
-        if (g.t === 'n') { if (fmt && (isDateFmt(fmt) || isTimeFmt(fmt) || /%/.test(fmt))) { return Calc.format(g.v, 'n', fmt.split(';')[0].replace(/\[[^\]]*\]/g, ''), 'ja'); } return String(g.v); }
+        const loc = calcLocaleOf(this.bookLang);
+        if (g.t === 'n') { return typedNumber(g.v, fmt, loc); }
         if (g.t === 'b') { return g.v ? 'TRUE' : 'FALSE'; }
         if (g.t === 'e') { return String(g.v); }
         const s = String(g.v);
-        // text that would read as a number or a formula keeps its quote
-        return (s !== '' && (s[0] === '=' || s[0] === "'" || (Calc.parseInput(s, 'ja').t !== 's'))) ? "'" + s : s;
+        // text that would read as a number or a formula keeps its quote; a cell formatted as text needs none for a number
+        return (s !== '' && (s[0] === '=' || s[0] === "'" || (!isTextFmt(fmt) && Calc.parseInput(s, loc).t !== 's'))) ? "'" + s : s;
       },
       /** One cell set from typed text; a format the engine suggests (12% -> 0%) is kept unless the cell has one. */
       setInputRaw(sh, r, c, text) {
-        const before = wb.get(sh.name, r, c);
+        const meta = sh.meta.get(K(r, c)); const was = wb.peek(sh.name, r, c);
+        const own = (meta && meta.fmt) || was.fmt || '';
+        // into a cell formatted as text everything is text, as typed: 0123 keeps its 0 (Calc, Excel)
+        if (text !== '' && text[0] !== '=' && text[0] !== "'" && isTextFmt(own)) { this.putRaw(sh, r, c, { v: text, t: 's', fmt: was.fmt }); return; }
         wb.setInput(sh.name, r, c, text);
-        const after = wb.get(sh.name, r, c);
-        const meta = sh.meta.get(K(r, c));
+        const after = wb.peek(sh.name, r, c);
         if (text !== '' && text[0] !== '=' && after.fmt && !(meta && meta.fmt)) { this.setMeta(sh, r, c, { fmt: after.fmt }); }
         // a formula typed into a General cell gets the format of what it answers, as in Calc (the General
         // an imported cell keeps is not the person's choice of one: Calc does not tell them apart either)
-        if (text[0] === '=' && meta && meta.fmt === 'General' && (after.fmtHint || after.fmtHintCode)) { this.setMeta(sh, r, c, { fmt: '' }); }
-        if (after.t) { if (r > sh.maxR) { sh.maxR = r; } if (c > sh.maxC) { sh.maxC = c; } }
-        // a formula that spills uses the cells it spills into
-        if (after.sp && after.a) { const q = parseRange(after.a); if (q) { if (q.r1 > sh.maxR) { sh.maxR = q.r1; } if (q.c1 > sh.maxC) { sh.maxC = q.c1; } } }
+        if (text[0] === '=' && meta && meta.fmt === 'General') { const g = wb.get(sh.name, r, c); if (g.fmtHint || g.fmtHintCode) { this.setMeta(sh, r, c, { fmt: '' }); } }
+        if (after.t || after.f) { if (r > sh.maxR) { sh.maxR = r; } if (c > sh.maxC) { sh.maxC = c; } }
+      },
+      /** A cell's content as the engine keeps it (wb.raw), put without going through typed text: the same value, type and format. */
+      putRaw(sh, r, c, raw) { this.putRaws([{ s: sh.name, r, c, raw }]); },
+      putRaws(list) {
+        if (!list.length) { return; }
+        wb.setRaw(list, { keep: true });
+        let sh = null;
+        list.forEach((x) => { if (!x.raw || !(x.raw.t || x.raw.f)) { return; } if (!sh || sh.name !== x.s) { sh = UIS.find((u) => u.name === x.s); } if (sh) { if (x.r > sh.maxR) { sh.maxR = x.r; } if (x.c > sh.maxC) { sh.maxC = x.c; } } });
       },
       setMeta(sh, r, c, patch) {
         const k = K(r, c);
         const meta = Object.assign({ fmt: '', s: null }, sh.meta.get(k) || {});
-        if (patch.fmt !== undefined) { meta.fmt = patch.fmt || ''; }
-        if (patch.s !== undefined) { meta.s = isEmptyObj(patch.s) ? null : Object.assign({}, patch.s); }
+        if (patch.fmt !== undefined) {
+          meta.fmt = patch.fmt || '';
+          // the engine knows it too: a formula that reads the cell takes its format from it, now as when the book is opened again
+          const cell = wb.sheet(sh.name).cell(r, c); const own = (cell && cell.fmt) || '';
+          if (own !== meta.fmt) { wb.setCellLook(sh.name, r, c, { fmt: meta.fmt || null, s: cell ? cell.s : null }); }
+        }
+        if (patch.s !== undefined) { meta.s = cleanStyle(patch.s); }
         ['note', 'link', 'style'].forEach((key) => { if (patch[key] !== undefined) { if (patch[key]) { meta[key] = String(patch[key]); } else { delete meta[key]; } } });
         if (!meta.fmt && !meta.s && !meta.note && !meta.link && !meta.style) { sh.meta.delete(k); } else { sh.meta.set(k, meta); if (r > sh.maxR) { sh.maxR = r; } if (c > sh.maxC) { sh.maxC = c; } }
       },
-      /** A cell's whole state, for the undo stack. */
+      /** A cell's whole state, for the undo stack: what the engine keeps of it, not the text it shows. */
       cellState(sh, r, c) {
-        const g = wb.get(sh.name, r, c); const meta = sh.meta.get(K(r, c));
-        return { input: this.inputOf(g, fmtOf(meta, g)), fmt: (meta && meta.fmt) || '', s: meta && meta.s ? Object.assign({}, meta.s) : null, note: (meta && meta.note) || '', link: (meta && meta.link) || '', style: (meta && meta.style) || '' };
+        const meta = sh.meta.get(K(r, c));
+        const raw = wb.raw(sh.name, r, c);
+        // a cell an array formula fills holds nothing itself, but undoing or repeating a change to the array takes all of them
+        const a = wb.arrayAt(sh.name, r, c);
+        return { raw, of: a && !a.spill ? a.range : '', fmt: (meta && meta.fmt) || (raw && raw.fmt) || '', s: meta && meta.s ? Object.assign({}, meta.s) : null, note: (meta && meta.note) || '', link: (meta && meta.link) || '', style: (meta && meta.style) || '' };
       },
-      applyCellState(sh, r, c, st) {
+      applyCellStates(items, which) {
+        const list = [];
+        items.forEach((it) => { if (UIS.includes(it.sh)) { list.push({ s: it.sh.name, r: it.r, c: it.c, raw: it[which].raw }); } });
         // a cell inside an array formula is the array's, not its own: it is left to the array
-        try { wb.setInput(sh.name, r, c, st.input); } catch (e) { if (!(e && e.code === 'partOfArray')) { throw e; } }
-        this.setMeta(sh, r, c, { fmt: st.fmt, s: st.s, note: st.note || '', link: st.link || '', style: st.style || '' });
-        if (st.input !== '') { if (r > sh.maxR) { sh.maxR = r; } if (c > sh.maxC) { sh.maxC = c; } }
+        wb.setRaw(list);
+        items.forEach((it) => {
+          const st = it[which]; const sh = it.sh;
+          this.setMeta(sh, it.r, it.c, { fmt: st.fmt, s: st.s, note: st.note, link: st.link, style: st.style });
+          if (st.raw) { if (it.r > sh.maxR) { sh.maxR = it.r; } if (it.c > sh.maxC) { sh.maxC = it.c; } }
+        });
       },
       // ---- undo ----
       /** A step records the cells it is about to change; endStep records what they became. */
       beginStep() { return { sheet: this.sheet(), before: new Map() }; },
       endStep(step) {
         const items = [];
-        step.before.forEach((b) => { items.push({ sh: b.sh, r: b.r, c: b.c, was: b.st, now: this.cellState(b.sh, b.r, b.c) }); });
+        const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+        step.before.forEach((b) => { const now = this.cellState(b.sh, b.r, b.c); if (!same(b.st, now)) { items.push({ sh: b.sh, r: b.r, c: b.c, was: b.st, now }); } });
         const extra = step.extra || null;
         if (!items.length && !extra) { return; }
         const sel = JSON.stringify(this.sel); const active = this.active;
         this.pushStep({
-          undo: () => { items.forEach((it) => this.applyCellState(it.sh, it.r, it.c, it.was)); if (extra) { extra.undo(); } this.restoreSel(sel, active); },
-          redo: () => { items.forEach((it) => this.applyCellState(it.sh, it.r, it.c, it.now)); if (extra) { extra.redo(); } this.restoreSel(sel, active); },
+          undo: () => { this.applyCellStates(items, 'was'); if (extra) { extra.undo(); } this.restoreSel(sel, active); },
+          redo: () => { this.applyCellStates(items, 'now'); if (extra) { extra.redo(); } this.restoreSel(sel, active); },
         });
+      },
+      /** Something else a step has to put back beside its cells (merged cells, the filter, pictures). */
+      stepAlso(extra) {
+        const step = this.curStep; if (!step) { return; }
+        const had = step.extra;
+        step.extra = had ? { undo: () => { extra.undo(); had.undo(); }, redo: () => { had.redo(); extra.redo(); } } : extra;
       },
       restoreSel(json, active) { if (this.active !== active && UIS[active]) { this.active = active; } try { this.sel = JSON.parse(json); } catch (e) { /* keep */ } this.afterChange(); },
       pushStep(step) { this.history.push(step); if (this.history.length > 200) { this.history.shift(); } this.redoStack = []; this.canUndo = true; this.canRedo = false; },
-      undo() { if (this.edit.on) { this.cancelEdit(); return; } const s = this.history.pop(); if (!s) { return; } s.undo(); this.redoStack.push(s); this.canUndo = this.history.length > 0; this.canRedo = true; this.touch(); this.afterChange(); },
-      redo() { const s = this.redoStack.pop(); if (!s) { return; } s.redo(); this.history.push(s); this.canUndo = true; this.canRedo = this.redoStack.length > 0; this.touch(); this.afterChange(); },
+      undo() { if (this.edit.on) { this.cancelEdit(); return; } const s = this.history.pop(); if (!s) { return; } this.dropCut(); s.undo(); this.redoStack.push(s); this.canUndo = this.history.length > 0; this.canRedo = true; this.touch(); this.afterChange(); },
+      redo() { const s = this.redoStack.pop(); if (!s) { return; } this.dropCut(); s.redo(); this.history.push(s); this.canUndo = true; this.canRedo = this.redoStack.length > 0; this.touch(); this.afterChange(); },
       /** After the sheets changed under the chrome: repaint, recount, re-read the formula bar. */
       afterChange() { this.syncRowState(); this.tick += 1; this._pbCache = null; this.syncSel(); this.layout(); this.scheduleThumbs(); },
       /** Runs fn with a step open: fn(step) calls step.before(sh, r, c) before touching a cell. */
       withStep(fn) {
         const step = this.beginStep(); this.curStep = step; step.before = new Map();
         const rec = (sh, r, c) => { const k = sh.name + '!' + K(r, c); if (!step.before.has(k)) { step.before.set(k, { sh, r, c, st: this.cellState(sh, r, c) }); } };
+        // the formulas are worked out once, after all the cells of the step are in
         let res;
-        try { res = fn(rec); } catch (e) {
+        try { wb.batch(() => { res = fn(rec); }); } catch (e) {
           if (!(e && e.code === 'partOfArray')) { this.endStep(step); this.curStep = null; this.touch(); this.afterChange(); throw e; }
           this.notify(this.t('You cannot change only part of an array.'));
         }
         this.endStep(step);
         this.curStep = null;
+        // a formula that spills uses the cells it spilled into
+        UIS.forEach((u) => { const es = wb.sheetByName(u.name); if (es) { if (es.maxR > u.maxR) { u.maxR = es.maxR; } if (es.maxC > u.maxC) { u.maxC = es.maxC; } } });
         this.touch();
         this.afterChange();
         return res;
+      },
+      // ---- rows the filter hides: an edit of the rows in sight leaves them alone, as Calc does ----
+      isFiltered(sh) { return !!(sh.filter && sh.filter.hidden && sh.filter.hidden.length); },
+      filteredSet(sh) { return new Set(this.isFiltered(sh) ? sh.filter.hidden : []); },
+      /** Does a block hold rows the filter hides? Moving it as one piece would take them along unseen, so that is refused. */
+      filterInWay(sh, r0, r1) {
+        if (!this.isFiltered(sh) || !sh.filter.hidden.some((r) => r >= r0 && r <= r1)) { return false; }
+        this.notify(this.t('Rows hidden by the filter are in the way. Show all rows first.'), 6000);
+        return true;
       },
       /** Every cell of the selection, capped so that a whole-column selection does not walk a million rows. */
       eachSelCell(fn, cap) {
         const sh = this.sheet(); if (!sh) { return; }
         let n = 0; const max = cap || 100000;
+        const hidden = this.filteredSet(sh);
         this.sel.ranges.forEach((g) => {
           // A selection of empty cells is formatted too, as in Calc (a border round B2:D4 of an empty sheet went
           // only onto B2, the used range): only a selection larger than the cap (whole columns and rows) is
           // held to the used range, so that a million empty cells are not visited one by one.
           const whole = (g.r1 - g.r0 + 1) * (g.c1 - g.c0 + 1) <= max;
           const r1 = whole ? g.r1 : Math.min(g.r1, Math.max(sh.maxR, g.r0)); const c1 = whole ? g.c1 : Math.min(g.c1, Math.max(sh.maxC, g.c0));
-          for (let r = g.r0; r <= r1; r += 1) { for (let c = g.c0; c <= c1; c += 1) { n += 1; if (n > max) { return; } fn(sh, r, c); } }
+          for (let r = g.r0; r <= r1; r += 1) { if (hidden.has(r)) { continue; } for (let c = g.c0; c <= c1; c += 1) { n += 1; if (n > max) { return; } fn(sh, r, c); } }
         });
       },
       // ---- editing ----
@@ -5711,10 +5931,10 @@
         const sh = UIS[this.edit.sheetIdx]; const text = this.edit.text;
         const r = this.edit.r; const c = this.edit.c;
         const el = this.$refs.editor;
-        if (sh && this.inputAt(r, c) !== text || (sh && this.active !== this.edit.sheetIdx)) {
+        if (sh) {
           if (this.active !== this.edit.sheetIdx) { this.active = this.edit.sheetIdx; }
-          const was = this.inputOf(wb.get(sh.name, r, c), (sh.meta.get(K(r, c)) || {}).fmt);
-          if (was !== text) {
+          // left as it was shown: nothing is written, so the value keeps every digit it has
+          if (this.inputAt(r, c) !== text) {
             // An address typed into a cell becomes a link, as Calc's URL recognition makes one (Settings, While typing).
             const auto = this.settings.autolink ? autoLinkOf(text) : '';
             this.withStep((rec) => {
@@ -5771,18 +5991,26 @@
         const sh = this.sheet(); const g = this.selRange();
         const r1 = Math.min(g.r1, Math.max(sh.maxR, g.r0) + 1); const c1 = Math.min(g.c1, Math.max(sh.maxC, g.c0) + 1);
         const cells = []; const tsv = []; const html = [];
+        // rows the filter hides are not copied (as Calc)
+        const hidden = this.filteredSet(sh); const srcRows = []; for (let r = g.r0; r <= r1; r += 1) { if (!hidden.has(r)) { srcRows.push(r); } }
+        const rowIdx = new Map(srcRows.map((r, i) => [r, i]));
+        const block = { r0: g.r0, c0: g.c0, r1, c1 };
         clipSerial += 1;
         const id = 'cb' + Date.now() + '-' + clipSerial;
         // the merges wholly inside what is copied travel with it (as colspan/rowspan for other programs)
-        const merges = sh.merges.filter((m) => m.r0 >= g.r0 && m.c0 >= g.c0 && m.r1 <= r1 && m.c1 <= c1).map((m) => ({ r0: m.r0 - g.r0, c0: m.c0 - g.c0, r1: m.r1 - g.r0, c1: m.c1 - g.c0 }));
+        const merges = sh.merges.filter((m) => insideOf(m, block) && rowIdx.has(m.r0) && rowIdx.get(m.r1) - rowIdx.get(m.r0) === m.r1 - m.r0).map((m) => ({ r0: rowIdx.get(m.r0), c0: m.c0 - g.c0, r1: rowIdx.get(m.r1), c1: m.c1 - g.c0 }));
         const spanAt = new Map(); const covered = new Set();
-        merges.forEach((m) => { spanAt.set(K(m.r0 + g.r0, m.c0 + g.c0), m); for (let r = m.r0; r <= m.r1; r += 1) { for (let c = m.c0; c <= m.c1; c += 1) { if (r !== m.r0 || c !== m.c0) { covered.add(K(r + g.r0, c + g.c0)); } } } });
+        merges.forEach((m) => { spanAt.set(K(srcRows[m.r0], m.c0 + g.c0), m); for (let r = m.r0; r <= m.r1; r += 1) { for (let c = m.c0; c <= m.c1; c += 1) { if (r !== m.r0 || c !== m.c0) { covered.add(K(srcRows[r], c + g.c0)); } } } });
         // LibreOffice's own attributes: the language of the book, and of the codes (English, as CalcBase writes them)
         const lang = uiLang() === 'ja' ? '1041' : '1033';
-        for (let r = g.r0; r <= r1; r += 1) {
+        srcRows.forEach((r) => {
           const row = []; const trow = []; const hrow = [];
           for (let c = g.c0; c <= c1; c += 1) {
             const st = this.cellState(sh, r, c); const gg = wb.get(sh.name, r, c);
+            st.v = gg.v; st.t = gg.t; st.shown = fmtOf(sh.meta.get(K(r, c)), gg);
+            // an array's or a spill's cell copied without the formula that fills it: its value
+            const of = !gg.f && (gg.a || gg.spill) ? parseRange(gg.a || gg.spill) : null;
+            if (of && !(of.r0 >= g.r0 && of.c0 >= g.c0 && rowIdx.has(of.r0))) { st.raw = Object.assign({}, st.raw || {}, { v: gg.v, t: gg.t }); }
             const fmt = fmtOf(sh.meta.get(K(r, c)), gg);
             const shown = gg.t ? Calc.format(gg.v, gg.t, fmt, 'ja') : '';
             row.push(st); trow.push(tsvCell(shown));
@@ -5808,8 +6036,8 @@
             hrow.push('<td' + a.join('') + '>' + inner + '</td>');
           }
           cells.push(row); tsv.push(trow.join('\t')); html.push('<tr>' + hrow.join('') + '</tr>');
-        }
-        return { id, sheet: sh.name, range: { r0: g.r0, c0: g.c0, r1, c1 }, cells, merges, tsv: tsv.join('\n'), html: '<table data-cb-clip="' + id + '"><tbody>' + html.join('') + '</tbody></table>' };
+        });
+        return { id, sheet: sh.name, range: block, whole: { r0: g.r0, c0: g.c0, r1: g.r1, c1: g.c1 }, rows: srcRows, cells, merges, tsv: tsv.join('\n'), html: '<table data-cb-clip="' + id + '"' + (hidden.size ? '' : ' data-cb-at="' + refName(g.r0, g.c0) + '"') + '><tbody>' + html.join('') + '</tbody></table>' };
       },
       onCopy(e) {
         if (this.edit.on || !this.book.id) { return; }
@@ -5822,12 +6050,15 @@
       onCut(e) {
         if (this.edit.on || !this.book.id) { return; }
         if (this.book.readOnly) { e.preventDefault(); return; }
+        if (this.filterInWay(this.sheet(), this.selRange().r0, this.selRange().r1)) { e.preventDefault(); return; }
         this.onCopy(e);
         CLIP.cut = true;
         this.cutMark = Object.assign({}, CLIP.range); this.paint();
       },
       clipCopy() { this.focusGrid(); const d = this.clipData(); CLIP = Object.assign({ cut: false }, d); this.cutMark = null; this.writeSystemClipboard(d); this.paint(); },
-      clipCut() { if (this.book.readOnly) { return; } this.focusGrid(); const d = this.clipData(); CLIP = Object.assign({ cut: true }, d); this.writeSystemClipboard(d); this.cutMark = Object.assign({}, d.range); this.paint(); },
+      clipCut() { if (this.book.readOnly || this.filterInWay(this.sheet(), this.selRange().r0, this.selRange().r1)) { return; } this.focusGrid(); const d = this.clipData(); CLIP = Object.assign({ cut: true }, d); this.writeSystemClipboard(d); this.cutMark = Object.assign({}, d.range); this.paint(); },
+      /** What was cut is only a copy from now on: the cells it names have moved, or belong to another book. */
+      dropCut() { if (CLIP && CLIP.cut) { CLIP.cut = false; } this.cutMark = null; },
       writeSystemClipboard(d) {
         try {
           if (navigator.clipboard && window.ClipboardItem) {
@@ -5868,101 +6099,98 @@
           else if (text) { grid = parseTsv(text).map((row) => row.map((v) => ({ input: v, fmt: '', s: null }))); }
         }
         if (!own && !grid) { return; }
+        if (own && !own.cells.length) { return; } // only rows the filter hides were copied
         const srcRows = own ? own.cells.length : grid.length; const srcCols = own ? own.cells[0].length : Math.max(...grid.map((r) => r.length));
         if (!srcRows || !srcCols) { return; }
+        const from = own && own.cut ? UIS.find((u) => u.name === own.sheet) : null;
+        if (from) { this.pasteCut(own, from, sh, g, valuesOnly); return; }
         // Into the selection: once if the selection is a single cell (or smaller), tiled if it is a multiple.
-        const selRows = g.r1 - g.r0 + 1; const selCols = g.c1 - g.c0 + 1;
+        // Rows the filter hides are passed over, so nothing out of sight is written over.
+        const hidden = this.filteredSet(sh);
+        let selRows = 0; for (let r = g.r0; r <= Math.min(g.r1, hidden.size ? g.r1 : g.r0); r += 1) { if (!hidden.has(r)) { selRows += 1; } }
+        if (!hidden.size) { selRows = g.r1 - g.r0 + 1; }
+        const selCols = g.c1 - g.c0 + 1;
         const tileR = selRows >= srcRows && selRows % srcRows === 0 ? selRows / srcRows : 1;
         const tileC = selCols >= srcCols && selCols % srcCols === 0 ? selCols / srcCols : 1;
-        const r1 = g.r0 + srcRows * tileR - 1; const c1 = g.c0 + srcCols * tileC - 1;
-        if (r1 >= LIMIT_ROWS) { this.notify(this.rowLimitText()); return; }
+        const rows = []; for (let r = g.r0; rows.length < srcRows * tileR && r < MAX_ROWS; r += 1) { if (!hidden.has(r)) { rows.push(r); } }
+        const r1 = rows.length ? rows[rows.length - 1] : g.r0; const c1 = g.c0 + srcCols * tileC - 1;
+        if (r1 >= LIMIT_ROWS || rows.length < srcRows * tileR) { this.notify(this.rowLimitText()); return; }
         if (c1 >= MAX_COLS) { this.notify(this.t('That does not fit on the sheet.')); return; }
+        const whole = rows.length === r1 - g.r0 + 1;
         this.withStep((rec) => {
-          if (own && own.cut && UIS.find((u) => u.name === own.sheet)) {
-            // cut-and-paste: the cells leave where they were only now, and every
-            // formula that pointed at them is recorded too, so one Ctrl+Z puts the
-            // whole move back
-            const src = UIS.find((u) => u.name === own.sheet);
-            for (let r = own.range.r0; r <= own.range.r1; r += 1) { for (let c = own.range.c0; c <= own.range.c1; c += 1) { rec(src, r, c); } }
-            let n = 0;
-            wb.toModel().sheets.forEach((ms) => { const u = UIS.find((x) => x.name === ms.name); if (!u) { return; } Object.keys(ms.cells).forEach((key) => { if (!ms.cells[key].f || n > 50000) { return; } const pp = parseRef(key); if (pp) { rec(u, pp.r, pp.c); n += 1; } }); });
-            for (let r = own.range.r0; r <= own.range.r1; r += 1) { for (let c = own.range.c0; c <= own.range.c1; c += 1) { wb.setInput(src.name, r, c, ''); this.setMeta(src, r, c, { fmt: '', s: null, note: '', link: '', style: '' }); } }
-          }
-          for (let r = g.r0; r <= r1; r += 1) { for (let c = g.c0; c <= c1; c += 1) { rec(sh, r, c); } }
-          for (let r = g.r0; r <= r1; r += 1) {
+          rows.forEach((r) => { for (let c = g.c0; c <= c1; c += 1) { rec(sh, r, c); } });
+          const puts = []; const looks = [];
+          rows.forEach((r, i) => {
             for (let c = g.c0; c <= c1; c += 1) {
-              const sr = (r - g.r0) % srcRows; const sc = (c - g.c0) % srcCols;
-              let cell = own ? own.cells[sr][sc] : (grid[sr] && grid[sr][sc]) || { input: '', fmt: '', s: null };
+              const sr = i % srcRows; const sc = (c - g.c0) % srcCols;
+              if (own) {
+                // CalcBase's own copy: the values, types and formats themselves, not the text they are shown as
+                const cell = own.cells[sr][sc];
+                const raw = valuesOnly ? this.valueOfClip(cell) : movedRaw(cell.raw, r - own.rows[sr], c - (own.range.c0 + sc), own.range);
+                puts.push({ s: sh.name, r, c, raw });
+                const was = (sh.meta.get(K(r, c)) || {}).fmt || '';
+                looks.push([r, c, valuesOnly ? { fmt: cell.fmt || (raw && raw.fmt) || was } : { fmt: cell.fmt, s: cell.s, note: cell.note, link: cell.link, style: cell.style }]);
+                continue;
+              }
+              const cell = (grid[sr] && grid[sr][sc]) || { input: '', fmt: '', s: null };
               let input = cell.input || '';
-              if (own && input[0] === '=') { input = own.cut ? input : Calc.shiftFormula(input, r - (own.range.r0 + sr), c - (own.range.c0 + sc)); }
-              if (valuesOnly && input[0] === '=') { const src = UIS.find((u) => u.name === own.sheet); const gg = own && src ? { t: 's', v: '' } : null; input = gg ? input : input; const shown = own ? this.valueOfClip(own, sr, sc) : input; input = shown; }
+              // copied in another CalcBase window: a formula moves along from where it was
+              if (input[0] === '=' && table && table.at) { input = Calc.shiftFormula(input, r - (table.at.r + sr), c - (table.at.c + sc)); }
               this.setInputRaw(sh, r, c, input);
               const implied = (sh.meta.get(K(r, c)) || {}).fmt || '';
-              if (!valuesOnly) { this.setMeta(sh, r, c, own ? { fmt: cell.fmt || implied, s: cell.s || null, note: cell.note || '', link: cell.link || '', style: cell.style || '' } : { fmt: cell.fmt || implied, s: cell.s || null }); } else { this.setMeta(sh, r, c, { fmt: cell.fmt || implied }); }
+              if (!valuesOnly) { this.setMeta(sh, r, c, { fmt: cell.fmt || implied, s: cell.s || null }); } else { this.setMeta(sh, r, c, { fmt: cell.fmt || implied }); }
             }
-          }
-          if (own && own.cut) {
-            const src = UIS.find((u) => u.name === own.sheet);
-            if (src && !(src === sh && own.range.r0 === g.r0 && own.range.c0 === g.c0)) {
-              // references elsewhere that pointed at the cut cells now point at the pasted ones
-              this.retarget(src, own.range, sh, g.r0, g.c0);
-            }
-            CLIP.cut = false; this.cutMark = null;
-          }
+          });
+          this.putRaws(puts);
+          looks.forEach(([r, c, look]) => this.setMeta(sh, r, c, look));
           // merged cells come along (Calc's colspan/rowspan, or CalcBase's own copy); the paste's area loses its own
-          const pm = valuesOnly ? [] : (own ? (own.merges || []) : (table ? table.merges || [] : []));
-          if (pm.length || (!valuesOnly && sh.merges.some((m) => m.r1 >= g.r0 && m.r0 <= r1 && m.c1 >= g.c0 && m.c0 <= c1))) {
-            const src = own && own.cut ? UIS.find((u) => u.name === own.sheet) : null;
-            const sheets = Array.from(new Set([sh].concat(src ? [src] : [])));
-            const was = sheets.map((u) => u.merges.map((m) => Object.assign({}, m)));
-            if (src) { src.merges = src.merges.filter((m) => !(m.r0 >= own.range.r0 && m.r1 <= own.range.r1 && m.c0 >= own.range.c0 && m.c1 <= own.range.c1)); }
-            const kept = sh.merges.filter((m) => !(m.r1 >= g.r0 && m.r0 <= r1 && m.c1 >= g.c0 && m.c0 <= c1));
+          const pm = valuesOnly || !whole ? [] : (own ? (own.merges || []) : (table ? table.merges || [] : []));
+          const area = { r0: g.r0, c0: g.c0, r1, c1 };
+          if (pm.length || (!valuesOnly && sh.merges.some((m) => overlaps(m, area)))) {
+            const was = sh.merges.map((m) => Object.assign({}, m));
             const added = [];
             for (let tr = 0; tr < tileR; tr += 1) { for (let tc = 0; tc < tileC; tc += 1) { pm.forEach((m) => { const o = { r0: g.r0 + tr * srcRows + m.r0, c0: g.c0 + tc * srcCols + m.c0, r1: g.r0 + tr * srcRows + m.r1, c1: g.c0 + tc * srcCols + m.c1 }; if (o.r1 < MAX_ROWS && o.c1 < MAX_COLS) { added.push(o); } }); } }
-            sh.merges = kept.concat(added);
-            const now = sheets.map((u) => u.merges.map((m) => Object.assign({}, m)));
-            const put = (list) => { sheets.forEach((u, i) => { u.merges = list[i].map((m) => Object.assign({}, m)); }); if (wb.respillAll) { wb.respillAll(); } };
-            if (wb.respillAll) { wb.respillAll(); }
-            if (this.curStep) { this.curStep.extra = { undo: () => put(was), redo: () => put(now) }; }
+            const now = was.filter((m) => !overlaps(m, area)).concat(added);
+            const put = (list) => { sh.merges = list.map((m) => Object.assign({}, m)); if (wb.respillAll) { wb.respillAll(); } };
+            put(now);
+            this.stepAlso({ undo: () => put(was), redo: () => put(now) });
           }
-          this.sel.ranges = [{ r0: g.r0, c0: g.c0, r1, c1 }]; this.sel.cur = { r: g.r0, c: g.c0 }; this.sel.anchor = { r: g.r0, c: g.c0 };
+          this.sel.ranges = [area]; this.sel.cur = { r: g.r0, c: g.c0 }; this.sel.anchor = { r: g.r0, c: g.c0 };
         });
       },
-      /** The shown value of a copied cell, for "paste values only". */
-      valueOfClip(own, sr, sc) {
-        const src = UIS.find((u) => u.name === own.sheet);
-        const cell = own.cells[sr][sc];
-        if (!cell.input || cell.input[0] !== '=' || !src) { return cell.input || ''; }
-        const g = wb.get(src.name, own.range.r0 + sr, own.range.c0 + sc);
-        return g.t === 'e' ? '' : this.inputOf(Object.assign({}, g, { f: '' }), cell.fmt);
-      },
-      /** After a cut-and-paste: every formula that pointed into the moved block points at where it went. */
-      retarget(src, range, dst, r0, c0) {
-        const dr = r0 - range.r0; const dc = c0 - range.c0;
-        const m = wb.toModel();
-        m.sheets.forEach((s) => {
-          const u = UIS.find((x) => x.name === s.name); if (!u) { return; }
-          Object.keys(s.cells).forEach((key) => {
-            const cell = s.cells[key]; if (!cell.f) { return; }
-            const refs = refsInFormula(cell.f);
-            let out = cell.f; let changed = false;
-            for (let i = refs.length - 1; i >= 0; i -= 1) {
-              const ref = refs[i]; const target = ref.sheet == null ? s.name : ref.sheet;
-              if (target !== src.name) { continue; }
-              const g = ref.range;
-              if (g.r0 >= range.r0 && g.r1 <= range.r1 && g.c0 >= range.c0 && g.c1 <= range.c1) {
-                const moved = { r0: g.r0 + dr, c0: g.c0 + dc, r1: g.r1 + dr, c1: g.c1 + dc };
-                const sm = /^((?:'(?:[^']|'')+'|\$?[A-Za-z_]\w*)[.!])?/.exec(ref.text);
-                let prefix = sm[1] || '';
-                if (dst !== src) { prefix = (/[^\w]/.test(dst.name) ? "'" + dst.name + "'" : dst.name) + '.'; } else if (prefix && dst === src) { /* keep */ }
-                const keep$ = (a, b) => (ref.text.includes('$') ? a : b);
-                out = out.slice(0, ref.start) + prefix + keep$(rangeName(moved), rangeName(moved)) + out.slice(ref.end);
-                changed = true;
-              }
-            }
-            if (changed) { const p = parseRef(key); wb.setInput(s.name, p.r, p.c, out); }
-          });
+      /** Cut and paste: the block moves, and what pointed at it follows it. Pasting values only leaves values where the formulas would be. */
+      pasteCut(own, src, sh, g, valuesOnly) {
+        // whole columns (rows) cut go as whole columns (rows), so that SUM(A:A) follows them
+        const w = own.whole; let from = own.range;
+        if (w && w.r0 === 0 && w.r1 >= MAX_ROWS - 1 && g.r0 === 0) { from = { r0: 0, c0: w.c0, r1: MAX_ROWS - 1, c1: w.c1 }; } else if (w && w.c0 === 0 && w.c1 >= MAX_COLS - 1 && g.c0 === 0) { from = { r0: w.r0, c0: 0, r1: w.r1, c1: MAX_COLS - 1 }; }
+        const to = { r0: g.r0, c0: g.c0, r1: g.r0 + from.r1 - from.r0, c1: g.c0 + from.c1 - from.c0 };
+        const last = g.r0 + own.range.r1 - own.range.r0;
+        if (last >= LIMIT_ROWS || to.r1 >= MAX_ROWS) { this.notify(this.rowLimitText()); return; }
+        if (to.c1 >= MAX_COLS) { this.notify(this.t('That does not fit on the sheet.')); return; }
+        if (src === sh && from.r0 === to.r0 && from.c0 === to.c0) { this.dropCut(); this.paint(); return; }
+        if (this.filterInWay(src, from.r0, from.r1) || this.filterInWay(sh, to.r0, to.r1)) { return; }
+        this.structural(() => {
+          const looks = new Map(); if (valuesOnly) { sh.meta.forEach((m, k) => { if (inRange(to, KR(k), KC(k))) { looks.set(k, copyMeta(m)); } }); }
+          this.moveBlock(src, from, sh, to.r0, to.c0);
+          if (valuesOnly) {
+            const puts = [];
+            own.cells.forEach((row, i) => row.forEach((x, j) => {
+              const r = to.r0 + i; const c = to.c0 + j; const cell = wb.get(sh.name, r, c); const now = copyMeta(sh.meta.get(K(r, c)) || {});
+              const shown = fmtOf(now, cell);
+              if (cell.t) { puts.push({ s: sh.name, r, c, raw: cell.t === 'e' ? null : { v: cell.v, t: cell.t } }); }
+              const was = looks.get(K(r, c)) || {};
+              sh.meta.delete(K(r, c));
+              this.setMeta(sh, r, c, Object.assign({}, was, { fmt: shown || was.fmt || '' }));
+            }));
+            wb.setRaw(puts);
+          }
+          this.sel.ranges = [Object.assign({}, to, { r1: Math.min(to.r1, w && from !== own.range ? to.r1 : last) })]; this.sel.cur = { r: to.r0, c: to.c0 }; this.sel.anchor = { r: to.r0, c: to.c0 };
         });
+      },
+      /** What a copied cell showed, for "paste values only": the value itself, without its formula. */
+      valueOfClip(cell) {
+        if (!cell.t || cell.t === 'e') { return null; }
+        return { v: cell.v, t: cell.t, fmt: cell.raw && cell.raw.f ? (cell.shown || undefined) : cell.raw && cell.raw.fmt };
       },
       fieldCmd(kind) {
         this.closeCtx();
@@ -5998,14 +6226,16 @@
         const sh = this.sheet();
         this.withStep((rec) => {
           const vertical = target.dir === 'down' || target.dir === 'up';
+          const hidden = this.filteredSet(sh);
           if (vertical) {
             for (let c = src.c0; c <= src.c1; c += 1) {
               const states = []; for (let r = src.r0; r <= src.r1; r += 1) { states.push(this.cellState(sh, r, c)); states[states.length - 1].seed = this.seedOf(sh, r, c); }
-              const rows = []; if (target.dir === 'down') { for (let r = src.r1 + 1; r <= target.r1; r += 1) { rows.push(r); } } else { for (let r = src.r0 - 1; r >= target.r0; r -= 1) { rows.push(r); } }
+              const rows = []; if (target.dir === 'down') { for (let r = src.r1 + 1; r <= target.r1; r += 1) { if (!hidden.has(r)) { rows.push(r); } } } else { for (let r = src.r0 - 1; r >= target.r0; r -= 1) { if (!hidden.has(r)) { rows.push(r); } } }
               this.fillLine(sh, states, rows.map((r) => ({ r, c })), src.r0, src.c0, rec, target.dir === 'up', copyOnly);
             }
           } else {
             for (let r = src.r0; r <= src.r1; r += 1) {
+              if (hidden.has(r)) { continue; }
               const states = []; for (let c = src.c0; c <= src.c1; c += 1) { states.push(this.cellState(sh, r, c)); states[states.length - 1].seed = this.seedOf(sh, r, c); }
               const cols = []; if (target.dir === 'right') { for (let c = src.c1 + 1; c <= target.c1; c += 1) { cols.push(c); } } else { for (let c = src.c0 - 1; c >= target.c0; c -= 1) { cols.push(c); } }
               this.fillLine(sh, states, cols.map((c) => ({ r, c })), src.r0, src.c0, rec, target.dir === 'left', copyOnly);
@@ -6017,10 +6247,9 @@
       fillLine(sh, states, targets, r0, c0, rec, backwards, copyOnly) {
         if (!targets.length) { return; }
         const n = states.length;
-        const anyFormula = states.some((s) => s.input[0] === '=');
-        const consts = states.map((s) => (s.input[0] === '=' ? null : s.input));
+        const isF = (s) => !!(s.raw && s.raw.f); const has = (s) => !!(s.raw && s.raw.t);
         let series = null;
-        if (!copyOnly && !anyFormula && consts.every((v) => v !== '')) {
+        if (!copyOnly && !states.some(isF) && states.every(has)) {
           const seeds = states.map((s) => s.seed);
           const ordered = backwards ? seeds.slice().reverse() : seeds;
           // a single number drawn up or left counts down (as Calc)
@@ -6031,23 +6260,16 @@
           rec(sh, tg.r, tg.c);
           const si = backwards ? (n - 1 - (i % n)) : i % n;
           const st = states[si];
-          let input;
-          if (st.input[0] === '=') {
-            const srcR = r0 + (targets[0].c === targets[targets.length - 1].c ? si : 0); const srcC = c0 + (targets[0].r === targets[targets.length - 1].r ? si : 0);
-            input = Calc.shiftFormula(st.input, tg.r - srcR, tg.c - srcC);
-          } else if (series && series[i] != null) {
-            const o = series[i];
-            if (o && typeof o === 'object') {
-              input = o.t === 'n' ? String(o.v) : o.t === 'b' ? (o.v ? 'TRUE' : 'FALSE') : String(o.v == null ? '' : o.v);
-              if (o.t === 's' && input !== '' && Calc.parseInput(input, uiLang()).t !== 's') { input = "'" + input; }
-              this.setInputRaw(sh, tg.r, tg.c, input);
-              // the value's own format (a date's) when the seed had none of its own on the cell
-              this.setMeta(sh, tg.r, tg.c, { fmt: st.fmt || (o.t === 'n' && o.fmt ? o.fmt : ''), s: st.s });
-              return;
-            }
-            input = String(o);
-          } else { input = st.input; }
-          this.setInputRaw(sh, tg.r, tg.c, input);
+          const o = isF(st) || !series ? null : series[i];
+          if (o != null) {
+            // the value itself and its own format (a date's) when the seed had none of its own on the cell
+            const item = typeof o === 'object' ? o : { v: o, t: 's' };
+            this.putRaw(sh, tg.r, tg.c, { v: item.v, t: item.t, fmt: st.raw.fmt });
+            this.setMeta(sh, tg.r, tg.c, { fmt: st.fmt || (item.t === 'n' && item.fmt ? item.fmt : ''), s: st.s });
+            return;
+          }
+          const srcR = r0 + (targets[0].c === targets[targets.length - 1].c ? si : 0); const srcC = c0 + (targets[0].r === targets[targets.length - 1].r ? si : 0);
+          this.putRaw(sh, tg.r, tg.c, movedRaw(st.raw, tg.r - srcR, tg.c - srcC));
           this.setMeta(sh, tg.r, tg.c, { fmt: st.fmt, s: st.s });
         });
       },
@@ -6071,28 +6293,43 @@
       },
       moveCells(g, dst) {
         const sh = this.sheet();
-        this.withStep((rec) => {
-          for (let r = g.r0; r <= g.r1; r += 1) { for (let c = g.c0; c <= g.c1; c += 1) { rec(sh, r, c); } }
-          for (let r = dst.r0; r <= dst.r1; r += 1) { for (let c = dst.c0; c <= dst.c1; c += 1) { rec(sh, r, c); } }
-          const metas = []; for (let r = g.r0; r <= g.r1; r += 1) { for (let c = g.c0; c <= g.c1; c += 1) { const m = sh.meta.get(K(r, c)); metas.push(m ? Object.assign({}, m) : null); sh.meta.delete(K(r, c)); } }
-          wb.moveRange(sh.name, rangeName(g), refName(dst.r0, dst.c0));
-          let i = 0; for (let r = dst.r0; r <= dst.r1; r += 1) { for (let c = dst.c0; c <= dst.c1; c += 1) { const m = metas[i]; i += 1; if (m) { sh.meta.set(K(r, c), m); } else { sh.meta.delete(K(r, c)); } } }
-          if (dst.r1 > sh.maxR) { sh.maxR = dst.r1; } if (dst.c1 > sh.maxC) { sh.maxC = dst.c1; }
+        if (this.filterInWay(sh, g.r0, g.r1) || this.filterInWay(sh, dst.r0, dst.r1)) { this.paint(); return; }
+        this.structural(() => {
+          this.moveBlock(sh, g, sh, dst.r0, dst.c0);
           this.sel.ranges = [Object.assign({}, dst)]; this.sel.cur = { r: dst.r0, c: dst.c0 }; this.sel.anchor = { r: dst.r0, c: dst.c0 };
         });
+      },
+      /** A block with all that is on it to another place, on its sheet or another: the engine moves the cells and what points at them, the page its looks and merges. */
+      moveBlock(src, g, dst, r0, c0) {
+        const dr = r0 - g.r0; const dc = c0 - g.c0;
+        const to = { r0, c0, r1: g.r1 + dr, c1: g.c1 + dc };
+        wb.moveRange(src.name, g, refName(r0, c0), dst.name);
+        const moved = []; src.meta.forEach((m, k) => { const r = KR(k); const c = KC(k); if (inRange(g, r, c)) { moved.push([r, c, m]); } });
+        moved.forEach(([r, c]) => src.meta.delete(K(r, c)));
+        const under = []; dst.meta.forEach((m, k) => { if (inRange(to, KR(k), KC(k))) { under.push(k); } }); under.forEach((k) => dst.meta.delete(k));
+        moved.forEach(([r, c, m]) => dst.meta.set(K(r + dr, c + dc), m));
+        const going = src.merges.filter((m) => insideOf(m, g));
+        src.merges = src.merges.filter((m) => !insideOf(m, g));
+        dst.merges = dst.merges.filter((m) => !overlaps(m, to)).concat(going.map((m) => ({ r0: m.r0 + dr, c0: m.c0 + dc, r1: m.r1 + dr, c1: m.c1 + dc })));
+        this.refreshUsed();
       },
       // ---- clearing, formatting ----
       clearCells(what) {
         if (this.book.readOnly) { return; }
         this.withStep((rec) => {
+          const puts = [];
           this.eachSelCell((sh, r, c) => {
-            const g = wb.get(sh.name, r, c); const meta = sh.meta.get(K(r, c));
-            if (!g.t && !meta) { return; }
+            const g = wb.peek(sh.name, r, c); const meta = sh.meta.get(K(r, c));
+            if (!g.t && !g.f && g.fmt == null && !meta) { return; }
             rec(sh, r, c);
-            if (what === 'contents' || what === 'all') { wb.setInput(sh.name, r, c, ''); }
+            const raw = wb.raw(sh.name, r, c) || {};
+            // the engine's own format goes with the formats: else a date typed there once would dress the next number as one
+            if (what === 'contents') { puts.push({ s: sh.name, r, c, raw: { fmt: raw.fmt, s: raw.s } }); } else if (what === 'all') { puts.push({ s: sh.name, r, c, raw: null }); }
+            if (what === 'formats') { wb.setCellLook(sh.name, r, c, { fmt: null, s: null }); }
             if (what === 'formats' || what === 'all') { this.setMeta(sh, r, c, { fmt: '', s: null, style: '' }); }
             if (what === 'all') { this.setMeta(sh, r, c, { note: '', link: '' }); }
           });
+          this.putRaws(puts);
         });
       },
       /** A style property on every cell of the selection. */
@@ -6168,36 +6405,88 @@
       /** The rows (columns) the operation is about: the selection's, or the cursor's. */
       selRows() { const g = this.selRange(); return { at: g.r0, n: Math.min(g.r1, MAX_ROWS - 1) - g.r0 + 1 }; },
       selCols() { const g = this.selRange(); return { at: g.c0, n: Math.min(g.c1, MAX_COLS - 1) - g.c0 + 1 }; },
-      /** Moves the page's own facts about rows -- heights, styles, merges, the frozen split -- when rows are put in or taken out. */
-      shiftMetaRows(sh, at, n) {
-        const next = new Map(); sh.meta.forEach((m, k) => { const r = KR(k); const c = KC(k); if (n < 0 && r >= at && r < at - n) { return; } next.set(K(r >= at ? r + n : r, c), m); }); sh.meta = next;
-        const rows = new Map(); sh.rows.forEach((h, r) => { if (n < 0 && r >= at && r < at - n) { return; } rows.set(r >= at ? r + n : r, h); }); sh.rows = rows;
-        sh.merges = sh.merges.map((m) => { const mm = Object.assign({}, m); if (n < 0) { const d0 = at; const d1 = at - n - 1; if (m.r0 >= d0 && m.r1 <= d1) { return null; } if (m.r0 > d1) { mm.r0 += n; mm.r1 += n; } else if (m.r1 >= d0) { mm.r1 = Math.max(m.r0, m.r1 - Math.min(m.r1, d1) + Math.max(m.r0, d0) - 1); if (m.r0 > d0) { mm.r0 = d0; } } } else if (m.r0 >= at) { mm.r0 += n; mm.r1 += n; } else if (m.r1 >= at) { mm.r1 += n; } return mm; }).filter((m) => m && (m.r1 > m.r0 || m.c1 > m.c0));
-        if (sh.freeze && sh.freeze.r > at) { sh.freeze.r = Math.max(at, sh.freeze.r + n); }
-        (sh.images || []).forEach((im) => { if (n < 0 && im.r >= at && im.r < at - n) { im.r = at; im.dy = 0; } else if (im.r >= at) { im.r += n; } });
-        if (sh.filter) { if (sh.filter.r0 >= at) { sh.filter.r0 += n; } sh.filter.r1 += n; }
-        sh.maxR = Math.max(0, sh.maxR + n);
+      /** Moves the page's own facts about rows -- heights, styles, merges, the frozen split, the filter -- when rows are put in or taken out. */
+      shiftMetaRows(sh, at, n) { this.shiftMetaAxis(sh, 'r', at, n); },
+      shiftMetaCols(sh, at, n) { this.shiftMetaAxis(sh, 'c', at, n); },
+      /** Rows (axis 'r') or columns ('c') put in (n > 0) or taken out (n < 0) at `at`; with band ([lo, hi]) only the cells of those columns (rows) move. */
+      shiftMetaAxis(sh, axis, at, n, band) {
+        const rowsMove = axis === 'r';
+        const place = (i) => (n < 0 && i >= at && i < at - n ? null : i >= at ? i + n : i);
+        const inBand = (i) => !band || (i >= band[0] && i <= band[1]);
+        const next = new Map();
+        sh.meta.forEach((m, k) => {
+          const r = KR(k); const c = KC(k);
+          if (!inBand(rowsMove ? c : r)) { next.set(k, m); return; }
+          const p = place(rowsMove ? r : c); if (p == null || p >= (rowsMove ? MAX_ROWS : MAX_COLS)) { return; }
+          next.set(rowsMove ? K(p, c) : K(r, p), m);
+        });
+        sh.meta = next;
+        sh.merges = sh.merges.map((m) => {
+          if (band && !(rowsMove ? m.c0 >= band[0] && m.c1 <= band[1] : m.r0 >= band[0] && m.r1 <= band[1])) { return m; }
+          const span = rowsMove ? shiftSpan(m.r0, m.r1, at, n) : shiftSpan(m.c0, m.c1, at, n);
+          if (!span) { return null; }
+          return rowsMove ? { r0: span[0], c0: m.c0, r1: span[1], c1: m.c1 } : { r0: m.r0, c0: span[0], r1: m.r1, c1: span[1] };
+        }).filter((m) => m && (m.r1 > m.r0 || m.c1 > m.c0));
+        (sh.images || []).forEach((im) => {
+          if (!inBand(rowsMove ? im.c : im.r)) { return; }
+          const p = place(rowsMove ? im.r : im.c);
+          if (p == null) { if (rowsMove) { im.r = at; im.dy = 0; } else { im.c = at; im.dx = 0; } } else if (rowsMove) { im.r = p; } else { im.c = p; }
+        });
+        if (band) { return; }
+        const lines = new Map(); (rowsMove ? sh.rows : sh.cols).forEach((v, i) => { const p = place(i); if (p != null) { lines.set(p, v); } });
+        if (rowsMove) { sh.rows = lines; } else { sh.cols = lines; }
+        if (sh.freeze && sh.freeze[axis] > at) { sh.freeze[axis] = Math.max(at, sh.freeze[axis] + n); }
+        this.shiftFilter(sh, axis, at, n, place);
+        if (rowsMove) { sh.maxR = Math.max(0, sh.maxR + n); } else { sh.maxC = Math.max(0, sh.maxC + n); }
       },
-      shiftMetaCols(sh, at, n) {
-        const next = new Map(); sh.meta.forEach((m, k) => { const r = KR(k); const c = KC(k); if (n < 0 && c >= at && c < at - n) { return; } next.set(K(r, c >= at ? c + n : c), m); }); sh.meta = next;
-        const cols = new Map(); sh.cols.forEach((w, c) => { if (n < 0 && c >= at && c < at - n) { return; } cols.set(c >= at ? c + n : c, w); }); sh.cols = cols;
-        sh.merges = sh.merges.map((m) => { const mm = Object.assign({}, m); if (n < 0) { const d0 = at; const d1 = at - n - 1; if (m.c0 >= d0 && m.c1 <= d1) { return null; } if (m.c0 > d1) { mm.c0 += n; mm.c1 += n; } else if (m.c1 >= d0) { mm.c1 = Math.max(m.c0, m.c1 - Math.min(m.c1, d1) + Math.max(m.c0, d0) - 1); } } else if (m.c0 >= at) { mm.c0 += n; mm.c1 += n; } else if (m.c1 >= at) { mm.c1 += n; } return mm; }).filter((m) => m && (m.r1 > m.r0 || m.c1 > m.c0));
-        if (sh.freeze && sh.freeze.c > at) { sh.freeze.c = Math.max(at, sh.freeze.c + n); }
-        (sh.images || []).forEach((im) => { if (n < 0 && im.c >= at && im.c < at - n) { im.c = at; im.dx = 0; } else if (im.c >= at) { im.c += n; } });
-        if (sh.filter) { if (sh.filter.c0 >= at) { sh.filter.c0 += n; } sh.filter.c1 += n; }
-        sh.maxC = Math.max(0, sh.maxC + n);
+      /** The filter follows the rows and columns: its range, what each column shows, the rows it hides. */
+      shiftFilter(sh, axis, at, n, place) {
+        const f = sh.filter; if (!f) { return; }
+        if (axis === 'r') {
+          f.hidden = (f.hidden || []).map(place).filter((r) => r != null);
+          const was = {}; Object.keys(f.was || {}).forEach((r) => { const p = place(Number(r)); if (p != null) { was[p] = f.was[r]; } }); f.was = was;
+          // without its header row there is no filter: the rows it hid come back
+          const head = place(f.r0); const span = shiftSpan(f.r0, f.r1, at, n);
+          if (head == null || !span) { this.showFiltered(sh); sh.filter = null; return; }
+          f.r0 = head; f.r1 = span[1];
+          return;
+        }
+        const span = shiftSpan(f.c0, f.c1, at, n);
+        if (!span) { this.showFiltered(sh); sh.filter = null; return; }
+        const cols = {}; let lost = false;
+        Object.keys(f.cols).forEach((c) => { const p = place(Number(c)); if (p == null) { lost = true; } else { cols[p] = f.cols[c]; } });
+        f.c0 = span[0]; f.c1 = span[1]; f.cols = cols;
+        // the column that chose the rows is gone: the ones left choose
+        if (lost) { this.refilter(sh); }
       },
       /** A snapshot of the whole book's cells and page facts, for the undo of a structural change (rows and columns move, every formula may change). */
       snapshotBook() {
-        const model = toFullModel(wb, UIS, this.active);
-        const uis = UIS.map((u) => ({ name: u.name, cols: new Map(u.cols), rows: new Map(u.rows), meta: new Map(Array.from(u.meta.entries()).map(([k, m]) => [k, Object.assign({}, m)])), merges: u.merges.map((m) => Object.assign({}, m)), freeze: u.freeze ? Object.assign({}, u.freeze) : null, grid: u.grid, maxR: u.maxR, maxC: u.maxC, filter: u.filter ? JSON.parse(JSON.stringify(u.filter)) : null, extentR: u.extentR, extentC: u.extentC, images: (u.images || []).map((x) => Object.assign({}, x)) }));
+        const model = wb.toModel();
+        // the sheets themselves are kept, not copies of them: older steps of the undo stack hold on to them
+        const uis = UIS.map((u) => ({ ui: u, was: copySheetUI(u) }));
         const sel = JSON.stringify(this.sel); const active = this.active;
-        return () => { wb = Calc.workbook({ locale: calcLocaleOf(this.bookLang) }); wb.load(model); if (wb.recalc) { wb.recalc(); } UIS = uis.map((u) => Object.assign(newSheetUI(u.name), u, { cols: new Map(u.cols), rows: new Map(u.rows), meta: new Map(Array.from(u.meta.entries()).map(([k, m]) => [k, Object.assign({}, m)])), merges: u.merges.map((m) => Object.assign({}, m)), freeze: u.freeze ? Object.assign({}, u.freeze) : null, images: (u.images || []).map((x) => Object.assign({}, x)) })); this.restoreSel(sel, active); };
+        return () => {
+          UIS = uis.map((x) => Object.assign(x.ui, copySheetUI(x.was)));
+          wb = Calc.workbook({ locale: calcLocaleOf(this.bookLang) }); wb.load(model);
+          this.syncRowState();
+          if (wb.recalc) { wb.recalc(); }
+          this.namesFromEngine();
+          this.restoreSel(sel, active);
+        };
       },
       /** A structural change: done through fn, undone by putting the snapshot back. */
       structural(fn) {
         const before = this.snapshotBook();
-        fn();
+        this.dropCut();
+        try { fn(); } catch (e) {
+          if (!(e && e.code === 'partOfArray')) { throw e; }
+          before();
+          this.notify(this.t('You cannot change only part of an array.'));
+          return;
+        }
+        // the merged cells moved after the engine had spilled its arrays around where they were
+        if (wb.respillAll && UIS.some((u) => u.merges.length)) { wb.respillAll(); }
+        this.namesFromEngine();
         this.touch(); this.afterChange();
         const after = this.snapshotBook();
         this.pushStep({ undo: before, redo: after });
@@ -6233,7 +6522,14 @@
         if (this.book.readOnly) { return; }
         const sh = this.sheet(); const { at, n } = this.selRows();
         if (n > 10000 && n < MAX_ROWS) { this.notify(this.t('Too many rows at once.')); return; }
-        this.structural(() => { wb.deleteRows(sh.name, at, Math.min(n, 10000)); this.shiftMetaRows(sh, at, -Math.min(n, 10000)); this.sel.ranges = [{ r0: at, c0: this.sel.cur.c, r1: at, c1: this.sel.cur.c }]; this.sel.cur = { r: at, c: this.sel.cur.c }; });
+        // the rows in sight go; the ones the filter hides stay (as Calc)
+        const hidden = this.filteredSet(sh); const end = at + Math.min(n, 10000) - 1;
+        const runs = []; for (let r = at; r <= end; r += 1) { if (hidden.has(r)) { continue; } const last = runs[runs.length - 1]; if (last && last[1] === r - 1) { last[1] = r; } else { runs.push([r, r]); } }
+        if (!runs.length) { return; }
+        this.structural(() => {
+          runs.reverse().forEach(([a, b]) => { wb.deleteRows(sh.name, a, b - a + 1); this.shiftMetaRows(sh, a, -(b - a + 1)); });
+          this.sel.ranges = [{ r0: at, c0: this.sel.cur.c, r1: at, c1: this.sel.cur.c }]; this.sel.cur = { r: at, c: this.sel.cur.c };
+        });
       },
       insertCols(after) {
         if (this.book.readOnly) { return; }
@@ -6323,40 +6619,65 @@
       },
       sortSel(dir) {
         if (this.book.readOnly) { return; }
-        const sh = this.sheet(); const g = this.currentRegion(); const col = clamp(this.sel.cur.c, g.c0, g.c1);
-        const start = this.hasHeader(g) ? g.r0 + 1 : g.r0;
-        if (g.r1 <= start) { return; }
-        const rows = []; for (let r = start; r <= g.r1; r += 1) { rows.push(r); }
-        const keyOf = (r) => wb.get(sh.name, r, col);
-        const cmp = (a, b) => {
-          const x = keyOf(a); const y = keyOf(b);
-          // numbers before text, empty last (as Calc)
-          const rank = (v) => (!v.t ? 3 : v.t === 'n' || v.t === 'b' ? 0 : v.t === 's' ? 1 : 2);
-          if (rank(x) !== rank(y)) { return rank(x) - rank(y); }
-          if (x.t === 'n') { return (x.v - y.v) * dir; }
-          return String(x.v).localeCompare(String(y.v), 'ja', { numeric: true, sensitivity: 'base' }) * dir || 0;
-        };
-        const order = rows.slice().sort(cmp);
-        if (order.every((r, i) => r === rows[i])) { return; }
+        const g = this.currentRegion(); const col = clamp(this.sel.cur.c, g.c0, g.c1);
+        this.sortRows(g, [{ col, dir }], this.hasHeader(g) ? g.r0 + 1 : g.r0);
+      },
+      /** Rows of a block written over others of it (from[i] onto to[i]; null empties the row): the contents themselves move, formulas along with their row. */
+      placeRows(sh, g, to, from) {
         this.withStep((rec) => {
-          const states = new Map();
-          order.forEach((src) => { const row = []; for (let c = g.c0; c <= g.c1; c += 1) { row.push(this.cellState(sh, src, c)); } states.set(src, row); });
-          rows.forEach((r) => { for (let c = g.c0; c <= g.c1; c += 1) { rec(sh, r, c); } });
-          rows.forEach((dstR, i) => {
-            const srcR = order[i]; const row = states.get(srcR);
-            row.forEach((st, j) => { const c = g.c0 + j; const input = st.input[0] === '=' ? Calc.shiftFormula(st.input, dstR - srcR, 0) : st.input; this.setInputRaw(sh, dstR, c, input); this.setMeta(sh, dstR, c, { fmt: st.fmt, s: st.s, note: st.note, link: st.link, style: st.style }); });
+          const states = from.map((r) => { if (r == null) { return null; } const row = []; for (let c = g.c0; c <= g.c1; c += 1) { row.push(this.cellState(sh, r, c)); } return row; });
+          const puts = []; const looks = [];
+          to.forEach((r, i) => {
+            for (let c = g.c0; c <= g.c1; c += 1) {
+              rec(sh, r, c);
+              const st = states[i] && states[i][c - g.c0];
+              puts.push({ s: sh.name, r, c, raw: st ? movedRaw(st.raw, r - from[i], 0, g) : null });
+              looks.push([r, c, st ? { fmt: st.fmt, s: st.s, note: st.note, link: st.link, style: st.style } : { fmt: '', s: null, note: '', link: '', style: '' }]);
+            }
           });
-          this.sel.ranges = [g];
+          // an array formula over several rows cannot be taken apart (refused before anything is written)
+          if (puts.some((x) => { const a = wb.arrayAt(x.s, x.r, x.c); return a && !a.spill && a.r1 > a.r0; })) { const e = new Error('part of an array'); e.code = 'partOfArray'; throw e; }
+          this.putRaws(puts);
+          looks.forEach(([r, c, look]) => this.setMeta(sh, r, c, look));
+          // the filter chose rows by what was in them: it chooses again
+          if (sh.filter && sh.filter.r0 <= g.r1 && sh.filter.r1 >= g.r0) { this.stepAlso(this.filterChange(sh, () => this.refilter(sh))); }
         });
       },
       toggleFilter() {
         if (this.book.readOnly) { return; }
         const sh = this.sheet();
-        if (sh.filter) { const hidden = sh.filter.hidden || []; sh.filter = null; hidden.forEach((r) => sh.rows.delete(r)); this.touch(); this.afterChange(); return; }
-        const g = this.currentRegion();
-        if (g.r1 === g.r0) { this.notify(this.t('Put the cursor in a block of data with a header row first.')); return; }
-        sh.filter = { r0: g.r0, c0: g.c0, r1: g.r1, c1: g.c1, cols: {}, hidden: [] };
+        if (!sh.filter) {
+          const g = this.currentRegion();
+          if (g.r1 === g.r0) { this.notify(this.t('Put the cursor in a block of data with a header row first.')); return; }
+          this.pushStep(this.filterChange(sh, () => { sh.filter = { r0: g.r0, c0: g.c0, r1: g.r1, c1: g.c1, cols: {}, hidden: [], was: {} }; }));
+        } else { this.pushStep(this.filterChange(sh, () => { this.showFiltered(sh); sh.filter = null; })); }
         this.touch(); this.afterChange();
+      },
+      /** A change to a sheet's filter (fn), as { undo, redo } for a step: the filter and the heights of the rows it hides. */
+      filterChange(sh, fn) {
+        const take = () => ({ rows: new Map(sh.rows), filter: sh.filter ? JSON.stringify(sh.filter) : '' });
+        const put = (x) => { sh.rows = new Map(x.rows); sh.filter = x.filter ? JSON.parse(x.filter) : null; };
+        const was = take(); fn(); const now = take();
+        return { undo: () => put(was), redo: () => put(now) };
+      },
+      /** The rows the filter hides are shown again, each as high as it was. */
+      showFiltered(sh) {
+        const f = sh.filter; if (!f) { return; }
+        (f.hidden || []).forEach((r) => { if (f.was && f.was[r] != null) { sh.rows.set(r, f.was[r]); } else { sh.rows.delete(r); } });
+        f.hidden = []; f.was = {};
+      },
+      /** Rows that fail a column's list are hidden (height 0), as Calc's AutoFilter hides them. */
+      refilter(sh) {
+        const f = sh.filter; if (!f) { return; }
+        this.showFiltered(sh);
+        const last = Math.max(f.r1, sh.maxR); f.r1 = last;
+        const cols = Object.keys(f.cols).map((c) => [Number(c), new Set(f.cols[c])]);
+        if (!cols.length) { return; }
+        for (let r = f.r0 + 1; r <= last; r += 1) {
+          if (cols.every(([c, list]) => { const g = wb.get(sh.name, r, c); return list.has(g.t ? Calc.format(g.v, g.t, this.fmtAt(sh, r, c, g), 'ja') : ''); })) { continue; }
+          if (sh.rows.has(r)) { f.was[r] = sh.rows.get(r); }
+          sh.rows.set(r, 0); f.hidden.push(r);
+        }
       },
       openFilterPop(c, btn) {
         const sh = this.sheet(); const f = sh.filter; if (!f) { return; }
@@ -6372,25 +6693,10 @@
       applyFilterPop() {
         const sh = this.sheet(); const f = sh.filter; const c = this.filterPop.col;
         if (!f) { this.filterPop.open = false; return; }
-        if (this.filterAllChecked) { delete f.cols[c]; } else { f.cols[c] = Array.from(this.filterPop.checked); }
+        const all = this.filterAllChecked; const list = Array.from(this.filterPop.checked);
         this.filterPop.open = false;
-        this.applyFilterRows();
-      },
-      /** Rows that fail a column's list are hidden (height 0), as Calc's AutoFilter hides them. */
-      applyFilterRows() {
-        const sh = this.sheet(); const f = sh.filter; if (!f) { return; }
-        const before = new Map(sh.rows); const hiddenWas = f.hidden.slice();
-        f.hidden.forEach((r) => sh.rows.delete(r));
-        f.hidden = [];
-        const last = Math.max(f.r1, sh.maxR); f.r1 = last;
-        for (let r = f.r0 + 1; r <= last; r += 1) {
-          let show = true;
-          Object.keys(f.cols).forEach((cc) => { const c = Number(cc); const g = wb.get(sh.name, r, c); const shown = g.t ? Calc.format(g.v, g.t, this.fmtAt(sh, r, c, g), 'ja') : ''; if (!f.cols[cc].includes(shown)) { show = false; } });
-          if (!show) { sh.rows.set(r, 0); f.hidden.push(r); }
-        }
-        const after = new Map(sh.rows); const hiddenNow = f.hidden.slice(); const colsNow = JSON.parse(JSON.stringify(f.cols));
+        this.pushStep(this.filterChange(sh, () => { if (all) { delete f.cols[c]; } else { f.cols[c] = list; } this.refilter(sh); }));
         this.touch(); this.afterChange();
-        this.pushStep({ undo: () => { sh.rows = new Map(before); if (sh.filter) { sh.filter.hidden = hiddenWas; } this.afterChange(); }, redo: () => { sh.rows = new Map(after); if (sh.filter) { sh.filter.hidden = hiddenNow; sh.filter.cols = colsNow; } this.afterChange(); } });
       },
       // ---- find and replace ----
       toggleFind(on) {
@@ -6416,22 +6722,26 @@
       replaceOne() {
         const h = this.find.hits[this.find.index]; if (!h || this.book.readOnly) { return; }
         const sh = this.sheet();
-        this.withStep((rec) => { rec(sh, h.r, h.c); this.setInputRaw(sh, h.r, h.c, this.replacedInput(sh, h.r, h.c)); });
+        this.withStep((rec) => { this.replaceIn(sh, h, rec); });
         this.runFind();
       },
       replaceAll() {
         if (!this.find.hits.length || this.book.readOnly) { return; }
-        const sh = this.sheet(); const hits = this.find.hits.slice();
-        this.withStep((rec) => { hits.forEach((h) => { rec(sh, h.r, h.c); this.setInputRaw(sh, h.r, h.c, this.replacedInput(sh, h.r, h.c)); }); });
-        this.notify(this.t('Replaced {n} cells.', { n: hits.length }));
+        const sh = this.sheet(); const hits = this.find.hits.slice(); let done = 0;
+        this.withStep((rec) => { hits.forEach((h) => { if (this.replaceIn(sh, h, rec)) { done += 1; } }); });
+        this.notify(this.t('Replaced {n} cells.', { n: done }));
         this.runFind();
       },
-      replacedInput(sh, r, c) {
-        const g = wb.get(sh.name, r, c);
-        const input = this.inputOf(g, this.fmtAt(sh, r, c, g));
+      /** What was found, replaced in what the cell is typed as (a date with its year, a percentage with every digit); a cell where that has nothing to replace is left alone. */
+      replaceIn(sh, h, rec) {
+        const g = wb.get(sh.name, h.r, h.c);
+        const input = this.inputOf(g, this.fmtAt(sh, h.r, h.c, g));
         const q = this.find.query; const rep = this.find.replace;
-        if (this.find.caseSensitive) { return input.split(q).join(rep); }
-        return input.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), rep);
+        // the text is put in as it is: $& and $1 in it mean nothing
+        const next = this.find.caseSensitive ? input.split(q).join(rep) : input.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), () => rep);
+        if (next === input) { return false; }
+        rec(sh, h.r, h.c); this.setInputRaw(sh, h.r, h.c, next);
+        return true;
       },
       // ---- sheets ----
       switchSheet(i) {
@@ -6451,7 +6761,7 @@
         this.sheetSel[sh.name] = JSON.parse(JSON.stringify(this.sel));
         if (vp) { this.sheetScroll[sh.name] = { x: vp.scrollLeft, y: vp.scrollTop }; }
       },
-      freshSheetName() { let n = UIS.length + 1; let name = 'Sheet' + n; while (UIS.some((u) => u.name === name)) { n += 1; name = 'Sheet' + n; } return name; },
+      freshSheetName() { let n = UIS.length + 1; let name = 'Sheet' + n; while (UIS.some((u) => sameSheet(u.name, name))) { n += 1; name = 'Sheet' + n; } return name; },
       addSheet(at) {
         if (this.book.readOnly) { return; }
         const name = this.freshSheetName(); const idx = at == null ? UIS.length : at;
@@ -6462,15 +6772,22 @@
         if (!window.confirm(this.t('Delete the sheet “{name}”? Formulas that point into it will show #REF!.', { name: UIS[i].name }))) { return; }
         this.structural(() => { wb.removeSheet(UIS[i].name); UIS.splice(i, 1); this.active = Math.min(i, UIS.length - 1); this.sel = { ranges: [{ r0: 0, c0: 0, r1: 0, c1: 0 }], cur: { r: 0, c: 0 }, anchor: { r: 0, c: 0 } }; });
       },
+      /** Every cell of a sheet as wb.raw() gives it: [{ r, c, raw }]. */
+      rawCells(name) {
+        const out = []; const es = wb.sheet(name);
+        es.cells.forEach((x) => { const raw = wb.raw(name, x.r, x.c); if (raw) { out.push({ r: x.r, c: x.c, raw }); } });
+        return out;
+      },
       duplicateSheet(i) {
         if (this.book.readOnly) { return; }
-        const src = UIS[i]; let name = src.name + ' (2)'; let n = 2; while (UIS.some((u) => u.name === name)) { n += 1; name = src.name + ' (' + n + ')'; }
+        const src = UIS[i]; let name = src.name + ' (2)'; let n = 2; while (UIS.some((u) => sameSheet(u.name, name))) { n += 1; name = src.name + ' (' + n + ')'; }
         this.structural(() => {
+          const cells = this.rawCells(src.name);
           wb.addSheet(name, i + 1);
-          const m = wb.toModel().sheets.find((s) => s.name === src.name);
-          Object.keys(m ? m.cells : {}).forEach((k) => { const p = parseRef(k); const cell = m.cells[k]; wb.setCell(name, p.r, p.c, { f: cell.f, v: cell.v, t: cell.t, fmt: cell.fmt, s: cell.s }); });
-          if (wb.recalc) { wb.recalc(); }
-          const u = newSheetUI(name); u.cols = new Map(src.cols); u.rows = new Map(src.rows); u.meta = new Map(Array.from(src.meta.entries()).map(([k, mm]) => [k, Object.assign({}, mm)])); u.merges = src.merges.map((x) => Object.assign({}, x)); u.freeze = src.freeze ? Object.assign({}, src.freeze) : null; u.grid = src.grid; u.maxR = src.maxR; u.maxC = src.maxC;
+          // the sheet's own names, then its cells as the engine keeps them (array formulas with their range)
+          if (Object.keys(wb.getNames(src.name)).length) { wb.setNames(wb.getNames(src.name), name); }
+          const u = Object.assign(newSheetUI(name), copySheetUI(src), { name });
+          wb.setRaw(cells.map((x) => ({ s: name, r: x.r, c: x.c, raw: x.raw })));
           imageSerial += 1; u.images = (src.images || []).map((x, k) => Object.assign({}, x, { id: 'img' + Date.now().toString(36) + imageSerial + '-' + k }));
           UIS.splice(i + 1, 0, u); this.active = i + 1;
         });
@@ -6497,7 +6814,7 @@
         const i = this.renameSheet.idx; if (i < 0) { return; }
         const name = this.renameSheet.text.trim(); this.renameSheet.idx = -1;
         if (!name || name === UIS[i].name) { return; }
-        if (UIS.some((u, k) => k !== i && u.name === name) || /[\[\]*?:/\\]/.test(name)) { this.notify(this.t('A sheet cannot be called that.')); return; }
+        if (UIS.some((u, k) => k !== i && sameSheet(u.name, name)) || /[\[\]*?:/\\]/.test(name)) { this.notify(this.t('A sheet cannot be called that.')); return; }
         this.structural(() => { const old = UIS[i].name; wb.renameSheet(old, name); UIS[i].name = name; if (this.sheetSel && this.sheetSel[old]) { this.sheetSel[name] = this.sheetSel[old]; } });
       },
       // ---- the cell properties dialog ----
@@ -7088,7 +7405,7 @@
       },
       /** The calculation taken again in the book's language: what was typed as text is read in it (DATEVALUE, TIMEVALUE, VALUE). */
       relocale() {
-        const model = toFullModel(wb, UIS, this.active);
+        const model = wb.toModel();
         wb = Calc.workbook({ locale: calcLocaleOf(this.bookLang) });
         wb.load(model);
         this.syncRowState();
@@ -7384,6 +7701,7 @@
         const was = Object.assign({}, this.bookStyles);
         const next = Object.assign({}, this.bookStyles); next[key] = props;
         this.bookStyles = next;
+        const lastStep = this.history[this.history.length - 1];
         this.withStep((rec) => {
           UIS.forEach((sh) => {
             const keys = []; sh.meta.forEach((m, k) => { if (m.style === key) { keys.push(k); } });
@@ -7397,7 +7715,7 @@
         });
         // the definition goes back and forth with the cells
         const step = this.history[this.history.length - 1];
-        if (step) { const u = step.undo; const rd = step.redo; step.undo = () => { this.bookStyles = was; u(); }; step.redo = () => { this.bookStyles = next; rd(); }; }
+        if (step && step !== lastStep) { const u = step.undo; const rd = step.redo; step.undo = () => { this.bookStyles = was; u(); }; step.redo = () => { this.bookStyles = next; rd(); }; }
         else { this.pushStep({ undo: () => { this.bookStyles = was; this.touch(); }, redo: () => { this.bookStyles = next; this.touch(); } }); }
         this.touch();
         this.stylesOpen = false;
@@ -7767,6 +8085,7 @@
       // ---- names for cells and ranges ----
       openNames() {
         this.menu = '';
+        this.namesFromEngine();
         const sn = this.sheetName();
         const g = this.selRange();
         const abs = (r, c) => '$' + colName(c) + '$' + (r + 1);
@@ -7787,7 +8106,8 @@
       addName() {
         if (this.book.readOnly) { return; }
         const name = String(this.nameForm.name || '').trim(); const range = String(this.nameForm.range || '').trim();
-        if (!/^[A-Za-z_\u3040-\u30ff\u4e00-\u9fff][\w.\u3040-\u30ff\u4e00-\u9fff]{0,99}$/.test(name) || parseRef(name) || /^[A-Za-z]{1,3}\d+$/.test(name)) { this.notify(this.t('A name begins with a letter, holds letters, digits and _, and is not a cell address.'), 5000); return; }
+        if (!nameOk(name)) { this.notify(this.t('A name begins with a letter, holds letters, digits and _, and is not a cell address.'), 5000); return; }
+        this.namesFromEngine();
         const was = this.names;
         const next = Object.assign({}, this.names); next[name] = range;
         this.names = next;
@@ -7798,11 +8118,14 @@
         this.touch();
       },
       removeName(k) {
+        this.namesFromEngine();
         const was = this.names; const next = Object.assign({}, this.names); delete next[k]; this.names = next;
         this.namesToEngine();
         this.pushStep({ undo: () => { this.names = was; this.namesToEngine(); this.touch(); }, redo: () => { this.names = next; this.namesToEngine(); this.touch(); } });
         this.touch();
       },
+      /** The names as the engine holds them: they followed the rows, columns and cells that moved since. */
+      namesFromEngine() { if (wb && typeof wb.getNames === 'function') { this.names = wb.getNames(); } },
       /** The book's names into the engine, and the formulas that use them worked out again. */
       namesToEngine() {
         if (!wb || typeof wb.setNames !== 'function') { return; }
@@ -7938,18 +8261,29 @@
           const sh = this.sheet(); const s = sheets[this.src && this.src.fragment === frag ? (this.src.shown || 0) : 0] || sheets[0]; const cur = this.sel.cur;
           let r1 = cur.r; let c1 = cur.c;
           this.withStep((rec) => {
+            const puts = []; const looks = [];
+            // a formula that reads another sheet of what came in, or a name of it, would read this book's: its value comes instead
+            const others = new Set(sheets.filter((x) => x !== s).map((x) => String(x.name || '').toLowerCase()));
+            const theirs = new Set(Object.keys(Object.assign({}, frag.names, s.names)).map((k) => k.toLowerCase()));
             Object.keys(s.cells || {}).forEach((k) => {
               const p = parseRef(k); if (!p) { return; }
               const r = cur.r + p.r; const c = cur.c + p.c; if (r >= MAX_ROWS || c >= MAX_COLS) { return; }
               const cell = s.cells[k];
               rec(sh, r, c);
-              const input = cell.f ? Calc.shiftFormula(cell.f, cur.r, cur.c) : this.inputOf({ t: cell.t, v: cell.v }, cell.fmt || '');
-              this.setInputRaw(sh, r, c, input);
-              const patch = { fmt: cell.fmt || '', s: isEmptyObj(cell.s) ? null : Object.assign({}, cell.s) };
+              const raw = {};
+              const uses = cell.f ? Calc.formulaUses(cell.f) : null;
+              if (uses && !(uses.sheets.some((x) => others.has(x)) || uses.names.some((x) => theirs.has(x)))) {
+                raw.f = Calc.shiftFormula(Calc.mapSheets(cell.f, (n) => (sameSheet(n, s.name) ? sh.name : null)), cur.r, cur.c);
+                const a = cell.a && !cell.sp ? parseRange(cell.a) : null; if (a) { raw.a = rangeName({ r0: a.r0 + cur.r, c0: a.c0 + cur.c, r1: a.r1 + cur.r, c1: a.c1 + cur.c }); }
+              } else if (cell.t) { raw.v = cell.v; raw.t = cell.t; }
+              puts.push({ s: sh.name, r, c, raw });
+              const patch = { fmt: cell.fmt || '', s: cell.s || null };
               const link = safeLink(cell.link); if (link) { patch.link = link; }
-              this.setMeta(sh, r, c, patch);
+              looks.push([r, c, patch]);
               r1 = Math.max(r1, r); c1 = Math.max(c1, c);
             });
+            this.putRaws(puts);
+            looks.forEach(([r, c, patch]) => this.setMeta(sh, r, c, patch));
             this.sel.ranges = [{ r0: cur.r, c0: cur.c, r1, c1 }];
           });
           this.notify(this.t('Put in at {cell}. Ctrl+Z takes it out again.', { cell: refName(cur.r, cur.c) }));
@@ -7958,23 +8292,39 @@
         }
         const names = [];
         this.structural(() => {
-          let first = -1;
+          // new names first, so that what the sheets say of one another says it of themselves and not of this book's
+          const renamed = new Map();
           sheets.forEach((s) => {
             let name = String(s.name || '').replace(/[[\]*?:/\\']/g, ' ').trim().slice(0, 60) || this.freshSheetName();
             const base = name; let n = 2;
-            while (UIS.some((u) => u.name.toLowerCase() === name.toLowerCase())) { name = base + ' (' + n + ')'; n += 1; }
-            wb.addSheet(name, UIS.length);
+            while (UIS.some((u) => sameSheet(u.name, name)) || names.some((x) => sameSheet(x, name))) { name = base + ' (' + n + ')'; n += 1; }
+            names.push(name); renamed.set(String(s.name || '').toLowerCase(), name);
+          });
+          const here = (f) => Calc.mapSheets(f, (n) => { const to = renamed.get(n.toLowerCase()); return to == null || to === n ? null : to; });
+          const hereNames = (o) => { const out = {}; Object.keys(o || {}).forEach((k) => { if (nameOk(k) && typeof o[k] === 'string') { out[k] = here('=' + o[k].replace(/^=/, '')).slice(1); } }); return out; };
+          const first = UIS.length;
+          const puts = [];
+          names.forEach((name) => wb.addSheet(name, wb.sheetNames().length));
+          // its names come along: into the book, or where the book has another of that name, onto the sheets that came in
+          const mine = wb.getNames(); const has = new Set(Object.keys(mine).map((k) => k.toLowerCase()));
+          const brought = hereNames(frag.names); const apart = {}; const joined = Object.assign({}, mine); let more = false;
+          Object.keys(brought).forEach((k) => { if (has.has(k.toLowerCase())) { apart[k] = brought[k]; } else { joined[k] = brought[k]; more = true; } });
+          if (more) { wb.setNames(joined); }
+          sheets.forEach((s, i) => {
+            const own = Object.assign({}, apart, hereNames(s.names));
+            if (Object.keys(own).length) { wb.setNames(own, names[i]); }
             Object.keys(s.cells || {}).forEach((k) => {
               const p = parseRef(k); const cell = s.cells[k]; if (!p || !cell) { return; }
-              const spec = { t: cell.t, v: cell.v }; if (cell.f) { spec.f = cell.f; }
-              wb.setCell(name, p.r, p.c, spec);
+              const raw = cell.f ? { f: here(cell.f) } : { v: cell.v, t: cell.t };
+              if (cell.f && cell.a && !cell.sp) { raw.a = cell.a; }
+              if (cell.fmt) { raw.fmt = cell.fmt; }
+              puts.push({ s: names[i], r: p.r, c: p.c, raw });
             });
-            const u = uisFromModel({ sheets: [Object.assign({}, s, { name })] })[0];
+            const u = uisFromModel({ sheets: [Object.assign({}, s, { name: names[i] })] })[0];
             u.grid = this.settings.showGrid !== false;
-            UIS.push(u); names.push(name);
-            if (first < 0) { first = UIS.length - 1; }
+            UIS.push(u);
           });
-          if (wb.recalc) { wb.recalc(); }
+          wb.setRaw(puts);
           this.refreshUsed();
           this.active = first;
           this.sel = { ranges: [{ r0: 0, c0: 0, r1: 0, c1: 0 }], cur: { r: 0, c: 0 }, anchor: { r: 0, c: 0 } };
@@ -8051,16 +8401,8 @@
         };
         const order = rows.slice().sort(cmp);
         if (order.every((r, i) => r === rows[i])) { return; }
-        this.withStep((rec) => {
-          const states = new Map();
-          order.forEach((src) => { const row = []; for (let c = g.c0; c <= g.c1; c += 1) { row.push(this.cellState(sh, src, c)); } states.set(src, row); });
-          rows.forEach((r) => { for (let c = g.c0; c <= g.c1; c += 1) { rec(sh, r, c); } });
-          rows.forEach((dstR, i) => {
-            const srcR = order[i]; const row = states.get(srcR);
-            row.forEach((st, j) => { const c = g.c0 + j; const input = st.input[0] === '=' ? Calc.shiftFormula(st.input, dstR - srcR, 0) : st.input; this.setInputRaw(sh, dstR, c, input); this.setMeta(sh, dstR, c, { fmt: st.fmt, s: st.s, note: st.note, link: st.link, style: st.style }); });
-          });
-          this.sel.ranges = [g];
-        });
+        this.placeRows(sh, g, rows, order);
+        this.sel.ranges = [g]; this.syncSel(); this.paint();
       },
       /** Rows of the block that repeat an earlier row are taken out; the rows below close up (as Calc's "Remove duplicates"). */
       removeDuplicates() {
@@ -8075,19 +8417,9 @@
           if (seen.has(key)) { dropped += 1; } else { seen.add(key); keep.push(r); }
         }
         if (!dropped) { this.notify(this.t('No row of {range} repeats another.', { range: rangeName(g) })); return; }
-        this.withStep((rec) => {
-          const states = keep.map((r) => { const row = []; for (let c = g.c0; c <= g.c1; c += 1) { row.push(this.cellState(sh, r, c)); } return row; });
-          for (let r = start; r <= g.r1; r += 1) { for (let c = g.c0; c <= g.c1; c += 1) { rec(sh, r, c); } }
-          for (let i = 0; i < g.r1 - start + 1; i += 1) {
-            const dstR = start + i; const row = states[i];
-            for (let j = 0; j <= g.c1 - g.c0; j += 1) {
-              const c = g.c0 + j;
-              if (row) { const st = row[j]; const srcR = keep[i]; this.setInputRaw(sh, dstR, c, st.input[0] === '=' ? Calc.shiftFormula(st.input, dstR - srcR, 0) : st.input); this.setMeta(sh, dstR, c, { fmt: st.fmt, s: st.s, note: st.note, link: st.link, style: st.style }); }
-              else { wb.setInput(sh.name, dstR, c, ''); this.setMeta(sh, dstR, c, { fmt: '', s: null, note: '', link: '', style: '' }); }
-            }
-          }
-          this.sel.ranges = [{ r0: g.r0, c0: g.c0, r1: start + keep.length - 1, c1: g.c1 }];
-        });
+        const rows = []; for (let r = start; r <= g.r1; r += 1) { rows.push(r); }
+        this.placeRows(sh, g, rows, rows.map((r, i) => (i < keep.length ? keep[i] : null)));
+        this.sel.ranges = [{ r0: g.r0, c0: g.c0, r1: start + keep.length - 1, c1: g.c1 }]; this.syncSel(); this.paint();
         this.notify(this.t('{n} repeated rows were taken out. Ctrl+Z puts them back.', { n: dropped }));
       },
       openSplit() { this.menu = ''; if (this.book.readOnly) { return; } this.splitOpen = true; },
@@ -8124,22 +8456,24 @@
         const r1 = Math.min(g.r1, MAX_ROWS - 1); const c1 = Math.min(g.c1, MAX_COLS - 1);
         const n = how === 'down' ? r1 - g.r0 + 1 : c1 - g.c0 + 1;
         if (n > 1000) { this.notify(this.t('Too many rows at once.')); return; }
-        this.structural(() => {
-          if (how === 'down' && sh.maxR >= g.r0) {
-            if (sh.maxR + n >= MAX_ROWS) { return; }
-            wb.moveRange(sh.name, rangeName({ r0: g.r0, c0: g.c0, r1: sh.maxR, c1 }), refName(g.r0 + n, g.c0));
-            const moved = []; sh.meta.forEach((m, k) => { const r = KR(k); const c = KC(k); if (r >= g.r0 && c >= g.c0 && c <= c1) { moved.push([r, c, m]); } });
-            moved.forEach(([r, c]) => sh.meta.delete(K(r, c))); moved.forEach(([r, c, m]) => sh.meta.set(K(r + n, c), m));
-            sh.maxR += n;
-          } else if (how === 'right' && sh.maxC >= g.c0) {
-            if (sh.maxC + n >= MAX_COLS) { return; }
-            wb.moveRange(sh.name, rangeName({ r0: g.r0, c0: g.c0, r1, c1: sh.maxC }), refName(g.r0, g.c0 + n));
-            const moved = []; sh.meta.forEach((m, k) => { const r = KR(k); const c = KC(k); if (c >= g.c0 && r >= g.r0 && r <= r1) { moved.push([r, c, m]); } });
-            moved.forEach(([r, c]) => sh.meta.delete(K(r, c))); moved.forEach(([r, c, m]) => sh.meta.set(K(r, c + n), m));
-            sh.maxC += n;
-          }
-        });
+        if ((how === 'down' ? sh.maxR : sh.maxC) + n >= (how === 'down' ? MAX_ROWS : MAX_COLS)) { this.notify(this.t('That does not fit on the sheet.')); return; }
+        if (how === 'down' && sh.maxR >= g.r0 && sh.maxR + n >= LIMIT_ROWS) { this.notify(this.rowLimitText()); return; }
+        this.shiftCells(sh, { r0: g.r0, c0: g.c0, r1, c1 }, how);
         this.focusGrid();
+      },
+      /** Cells put in ('down', 'right') or taken out ('up', 'left') at a block; the others of its columns (rows) make room or close the gap, and references follow. */
+      shiftCells(sh, g, how) {
+        const down = how === 'down' || how === 'up'; const adds = how === 'down' || how === 'right';
+        const n = down ? g.r1 - g.r0 + 1 : g.c1 - g.c0 + 1;
+        if (this.filterInWay(sh, g.r0, down ? MAX_ROWS : g.r1)) { return; }
+        const band = down ? [g.c0, g.c1] : [g.r0, g.r1];
+        // merged cells that only partly lie in what moves would be torn apart
+        if (sh.merges.some((m) => (down ? m.r1 >= g.r0 && m.c0 <= g.c1 && m.c1 >= g.c0 && !(m.c0 >= g.c0 && m.c1 <= g.c1) : m.c1 >= g.c0 && m.r0 <= g.r1 && m.r1 >= g.r0 && !(m.r0 >= g.r0 && m.r1 <= g.r1)))) { this.notify(this.t('Merged cells are in the way. Unmerge them first.'), 6000); return; }
+        this.structural(() => {
+          if (adds) { wb.insertCells(sh.name, g, how); } else { wb.deleteCells(sh.name, g, how); }
+          this.shiftMetaAxis(sh, down ? 'r' : 'c', down ? g.r0 : g.c0, adds ? n : -n, band);
+          this.refreshUsed();
+        });
       },
       /** Σ: a SUM over the numbers above the cell, or to its left when there are none above (as Calc's AutoSum). */
       autoSum() {
@@ -8317,7 +8651,7 @@
       insertNow(kind) {
         if (this.book.readOnly || !this.book.id) { return; }
         const sh = this.sheet(); const { r, c } = this.sel.cur; const now = this.nowValue(kind);
-        this.withStep((rec) => { rec(sh, r, c); this.setInputRaw(sh, r, c, String(now.v)); this.setMeta(sh, r, c, { fmt: now.fmt }); });
+        this.withStep((rec) => { rec(sh, r, c); this.putRaw(sh, r, c, { v: now.v, t: 'n' }); this.setMeta(sh, r, c, { fmt: now.fmt }); });
       },
       /** Backspace: Calc's "Delete Contents" -- what to take out of the selected cells (the last choice is kept). */
       openDeleteContents() {
@@ -8333,9 +8667,10 @@
         const all = o.all;
         const g = this.selRange();
         this.withStep((rec) => {
+          const puts = [];
           this.eachSelCell((sh, r, c) => {
             const gg = wb.get(sh.name, r, c); const meta = sh.meta.get(K(r, c));
-            if (!gg.t && !gg.f && !meta) { return; }
+            if (!gg.t && !gg.f && gg.fmt == null && !meta) { return; }
             const fmt = fmtOf(meta, gg);
             const isDate = gg.t === 'n' && !gg.f && !!fmt && (isDateFmt(fmt) || isTimeFmt(fmt));
             let drop = false;
@@ -8345,13 +8680,15 @@
             else if (gg.t === 'n' || gg.t === 'b') { drop = isDate ? o.dates : o.numbers; }
             else if (gg.t === 'e') { drop = o.numbers; }
             const notes = (all || o.notes) && meta && (meta.note || meta.link);
-            const formats = (all || o.formats) && meta && (meta.fmt || meta.s || meta.style);
+            const formats = (all || o.formats) && (gg.fmt != null || (meta && (meta.fmt || meta.s || meta.style)));
             if (!drop && !notes && !formats) { return; }
             rec(sh, r, c);
-            if (drop) { wb.setInput(sh.name, r, c, ''); }
+            const raw = wb.raw(sh.name, r, c) || {};
+            if (drop) { puts.push({ s: sh.name, r, c, raw: formats ? null : { fmt: raw.fmt, s: raw.s } }); } else if (formats) { wb.setCellLook(sh.name, r, c, { fmt: null, s: null }); }
             if (notes) { this.setMeta(sh, r, c, { note: '', link: '' }); }
             if (formats) { this.setMeta(sh, r, c, { fmt: '', s: null, style: '' }); }
           });
+          this.putRaws(puts);
           // the pictures tied to the selected cells go too when objects are ticked
           const sh = this.sheet();
           if ((all || o.objects) && (sh.images || []).some((im) => im.r >= g.r0 && im.r <= g.r1 && im.c >= g.c0 && im.c <= g.c1)) {
@@ -8374,22 +8711,7 @@
         if (how === 'rows') { this.deleteRows(); return; } if (how === 'cols') { this.deleteCols(); return; }
         const sh = this.sheet(); const g = this.selRange(); this.refreshUsed();
         const r1 = Math.min(g.r1, MAX_ROWS - 1); const c1 = Math.min(g.c1, MAX_COLS - 1);
-        const n = how === 'up' ? r1 - g.r0 + 1 : c1 - g.c0 + 1;
-        this.structural(() => {
-          // the cells themselves, then what was below (or right of) them moves into the gap through the engine, so references follow
-          for (let r = g.r0; r <= Math.min(r1, sh.maxR); r += 1) { for (let c = g.c0; c <= Math.min(c1, sh.maxC); c += 1) { wb.setInput(sh.name, r, c, ''); } }
-          const gone = []; sh.meta.forEach((m, k) => { const r = KR(k); const c = KC(k); if (r >= g.r0 && r <= r1 && c >= g.c0 && c <= c1) { gone.push(k); } }); gone.forEach((k) => sh.meta.delete(k));
-          if (how === 'up' && sh.maxR > r1) {
-            wb.moveRange(sh.name, rangeName({ r0: r1 + 1, c0: g.c0, r1: sh.maxR, c1: Math.min(c1, Math.max(sh.maxC, g.c0)) }), refName(g.r0, g.c0));
-            const moved = []; sh.meta.forEach((m, k) => { const r = KR(k); const c = KC(k); if (r > r1 && c >= g.c0 && c <= c1) { moved.push([r, c, m]); } });
-            moved.forEach(([r, c]) => sh.meta.delete(K(r, c))); moved.forEach(([r, c, m]) => sh.meta.set(K(r - n, c), m));
-          } else if (how === 'left' && sh.maxC > c1) {
-            wb.moveRange(sh.name, rangeName({ r0: g.r0, c0: c1 + 1, r1: Math.min(r1, Math.max(sh.maxR, g.r0)), c1: sh.maxC }), refName(g.r0, g.c0));
-            const moved = []; sh.meta.forEach((m, k) => { const r = KR(k); const c = KC(k); if (c > c1 && r >= g.r0 && r <= r1) { moved.push([r, c, m]); } });
-            moved.forEach(([r, c]) => sh.meta.delete(K(r, c))); moved.forEach(([r, c, m]) => sh.meta.set(K(r, c - n), m));
-          }
-          this.refreshUsed();
-        });
+        this.shiftCells(sh, { r0: g.r0, c0: g.c0, r1, c1 }, how);
         this.focusGrid();
       },
       /** A fill seed as the engine's fillSeries reads it: the value, its type, and the format it is shown in (a date's tells it to step as a date). */

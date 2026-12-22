@@ -342,7 +342,7 @@ final class FormulaSyntax {
 		if (str_starts_with($body, '=')) {
 			$body = substr($body, 1);
 		}
-		return '=' . self::walk($body, ',', static fn (array $ref): string => self::xlsxRef($ref), true, static function (string $name): string {
+		return '=' . self::walk($body, ',', static fn (array $ref): string => $ref['bsheet'] === null ? self::xlsxRef($ref) : self::acrossSheets($ref), true, static function (string $name): string {
 			// as LibreOffice 24.2 reads it (FunctionNames, measured): FLOOR is FLOOR.XCL, _xlfn.F.DIST is F.DIST
 			$up = strtoupper($name);
 			if (isset(FunctionNames::OOXML_TO_NATIVE[$up])) {
@@ -430,14 +430,14 @@ final class FormulaSyntax {
 				$i += strlen($m[0]);
 				continue;
 			}
-			if ($ch === "'" || $ch === '$' || ctype_alpha($ch) || $ch === '_' || ctype_digit($ch)) {
+			if ($ch === "'" || $ch === '$' || ctype_alpha($ch) || $ch === '_' || ctype_digit($ch) || ord($ch) >= 0x80) {
 				$tok = self::reference($body, $i);
 				if ($tok !== null) {
 					$out .= $ref($tok['ref']);
 					$i = $tok['end'];
 					continue;
 				}
-				if (preg_match('/\G[A-Za-z_][A-Za-z0-9_.]*/', $body, $m, 0, $i)) {
+				if (preg_match('/\G[\p{L}_][\p{L}\p{N}_.]*/u', $body, $m, 0, $i)) {
 					$word = $m[0];
 					// A function's name, as the file format writes it (a name followed by "("):
 					// the callback sees Excel's prefixes, which tell one function from another.
@@ -479,8 +479,8 @@ final class FormulaSyntax {
 		return $n;
 	}
 
-	/** A sheet name: quoted 'My sheet' ('' for one quote) or a bare identifier; with the optional $ before it. */
-	private const SHEET = '(?:(\$?)(?:\'((?:[^\']|\'\')+)\'|([A-Za-z_][A-Za-z0-9_]*))\s*([!.]))?';
+	/** A sheet name: quoted 'My sheet' ('' for one quote) or a bare identifier, in any script (売上.A1); with the optional $ before it. */
+	private const SHEET = '(?:(\$?)(?:\'((?:[^\']|\'\')+)\'|([\p{L}_][\p{L}\p{N}_]*))\s*([!.]))?';
 	/** A cell: $A$1. */
 	private const CELL = '(\$?)([A-Za-z]{1,3})(\$?)(\d{1,7})';
 
@@ -491,8 +491,33 @@ final class FormulaSyntax {
 	 * @return array{ref: array<string, mixed>, end: int}|null
 	 */
 	private static function reference(string $s, int $i): ?array {
+		// Excel's reference through several sheets, Sheet1:Sheet3!A1:B2 or 'My 1:My 3'!A1 (no sheet's
+		// name can hold a colon): the book writes it Sheet1.A1:Sheet3.B2.
+		if (preg_match('/\G(?:\'((?:[^\':]|\'\')+):((?:[^\':]|\'\')+)\'|([\p{L}_][\p{L}\p{N}_]*):([\p{L}_][\p{L}\p{N}_]*))!/u', $s, $m, PREG_UNMATCHED_AS_NULL, $i)) {
+			$rest = self::reference($s, $i + strlen($m[0]));
+			if ($rest !== null && $rest['ref']['sheet'] === null && $rest['ref']['bsheet'] === null) {
+				$ref = $rest['ref'];
+				// whole columns and rows as the cells they cover: only those are read through several sheets
+				if ($ref['a']['kind'] === 'col') {
+					$ref['a'] += ['rd' => true, 'row' => 1];
+					$ref['b'] += ['rd' => true, 'row' => Cells::MAX_ROWS];
+				} elseif ($ref['a']['kind'] === 'row') {
+					$ref['a'] += ['cd' => true, 'col' => 'A'];
+					$ref['b'] += ['cd' => true, 'col' => Cells::LAST_COL];
+				}
+				$ref['a']['kind'] = 'cell';
+				if ($ref['b'] !== null) {
+					$ref['b']['kind'] = 'cell';
+				}
+				$quoted = $m[1] !== null;
+				$ref = ['sheet' => str_replace("''", "'", $m[1] ?? $m[3]), 'quoted' => $quoted, 'dollar' => false, 'style' => '!',
+					'bsheet' => str_replace("''", "'", $m[2] ?? $m[4]), 'bquoted' => $quoted, 'bdollar' => false,
+					'a' => $ref['a'], 'b' => $ref['b'] ?? $ref['a']];
+				return ['ref' => $ref, 'end' => $rest['end']];
+			}
+		}
 		// A cell or a range of cells.
-		$re = '/\G' . self::SHEET . self::CELL . '(?::' . self::SHEET . self::CELL . ')?/';
+		$re = '/\G' . self::SHEET . self::CELL . '(?::' . self::SHEET . self::CELL . ')?/u';
 		if (preg_match($re, $s, $m, PREG_UNMATCHED_AS_NULL, $i)) {
 			$end = $i + strlen($m[0]);
 			if (self::continues($s, $end)) {
@@ -518,7 +543,7 @@ final class FormulaSyntax {
 			}
 		}
 		// Whole columns A:A, $A:$C.
-		$re = '/\G' . self::SHEET . '(\$?)([A-Za-z]{1,3}):(\$?)([A-Za-z]{1,3})(?![A-Za-z0-9_(])/';
+		$re = '/\G' . self::SHEET . '(\$?)([A-Za-z]{1,3}):(\$?)([A-Za-z]{1,3})(?![\p{L}\p{N}_(])/u';
 		if (preg_match($re, $s, $m, PREG_UNMATCHED_AS_NULL, $i) && Cells::colIndex($m[6]) >= 0 && Cells::colIndex($m[8]) >= 0) {
 			$ref = self::sheetPart($m[1], $m[2], $m[3], $m[4]) + [
 				'a' => ['cd' => $m[5] === '$', 'col' => strtoupper($m[6]), 'kind' => 'col'],
@@ -528,7 +553,7 @@ final class FormulaSyntax {
 			return ['ref' => $ref, 'end' => $i + strlen($m[0])];
 		}
 		// Whole rows 1:1, $2:$5 -- only where a number could not be meant (a colon follows digits).
-		$re = '/\G' . self::SHEET . '(\$?)(\d{1,7}):(\$?)(\d{1,7})(?![0-9.(])/';
+		$re = '/\G' . self::SHEET . '(\$?)(\d{1,7}):(\$?)(\d{1,7})(?![0-9.(])/u';
 		if (preg_match($re, $s, $m, PREG_UNMATCHED_AS_NULL, $i) && ($i === 0 || !preg_match('/[A-Za-z0-9_.$]/', $s[$i - 1]))) {
 			$ref = self::sheetPart($m[1], $m[2], $m[3], $m[4]) + [
 				'a' => ['rd' => $m[5] === '$', 'row' => (int)$m[6], 'kind' => 'row'],
@@ -542,11 +567,8 @@ final class FormulaSyntax {
 
 	/** Whether an identifier goes on after $end (so what was matched is part of a name or a function). */
 	private static function continues(string $s, int $end): bool {
-		if ($end >= strlen($s)) {
-			return false;
-		}
-		$c = $s[$end];
-		return ctype_alnum($c) || $c === '_' || $c === '(' || $c === '.';
+		// S2! and S2. name a sheet that reads like a cell: S2!A:B
+		return preg_match('/\G[\p{L}\p{N}_(.!]/u', $s, $m, 0, $end) === 1;
 	}
 
 	/** @return array{sheet: ?string, dollar: bool, quoted: bool, style: string} */
@@ -560,6 +582,12 @@ final class FormulaSyntax {
 			'quoted' => $quoted !== null,
 			'style' => $mark === '!' ? '!' : '.',
 		];
+	}
+
+	/** Excel's Sheet1:Sheet3!A1:B2 as the book writes it: 'Sheet1'!A1:'Sheet3'!B2. */
+	private static function acrossSheets(array $ref): string {
+		$name = static fn (string $sheet): string => "'" . str_replace("'", "''", $sheet) . "'!";
+		return $name($ref['sheet']) . self::endText($ref['a']) . ':' . $name($ref['bsheet']) . self::endText($ref['b']);
 	}
 
 	/** One end of a reference written out again, as typed. */
@@ -695,7 +723,9 @@ final class FormulaSyntax {
 		$out = $a['sheet'] . $a['cell'];
 		if (isset($parts[1])) {
 			$b = self::odsEnd($parts[1]);
-			if ($b === null) {
+			// [.A:.B] and [.1:.2], whole columns and rows as newer LibreOffice writes them: both ends of one kind
+			$kind = static fn (string $cell): string => preg_match('/^\$?[A-Za-z]{1,3}$/', $cell) ? 'col' : (preg_match('/^\$?\d+$/', $cell) ? 'row' : 'cell');
+			if ($b === null || $kind($a['cell']) !== $kind($b['cell'])) {
 				return $inside;
 			}
 			// [.A1:.A1048576] is a whole column, [.A1:.XFD1] a whole row: typed as A:A and 1:1.
@@ -711,7 +741,7 @@ final class FormulaSyntax {
 	/** @return array{sheet: string, cell: string}|null */
 	private static function odsEnd(string $end): ?array {
 		// $'My sheet'.A1 | $Sheet2.A1 | Sheet2.A1 | .A1 | #REF!
-		if (preg_match('/^(\$?)(?:\'((?:[^\']|\'\')*)\'|([^.\'\s]*))\.(\$?[A-Za-z]{1,3}\$?\d{1,7})$/', trim($end), $m)) {
+		if (preg_match('/^(\$?)(?:\'((?:[^\']|\'\')*)\'|([^.\'\s]*))\.(\$?[A-Za-z]{1,3}\$?\d{1,7}|\$?[A-Za-z]{1,3}|\$?\d{1,7})$/', trim($end), $m)) {
 			if ($m[2] === '' && $m[3] === '') {
 				return ['sheet' => '', 'cell' => $m[4]];
 			}
@@ -747,7 +777,9 @@ final class FormulaSyntax {
 		if ($ref['b'] !== null && $ref['sheet'] !== null && $ref['bsheet'] !== null && $ref['bsheet'] !== $ref['sheet']) {
 			// across sheets, as Excel writes it: Sheet1:Sheet3!A1:B2, quoted as one ('My sheet:Sheet3'!A1)
 			$pair = $ref['sheet'] . ':' . $ref['bsheet'];
-			$plain = self::xlsxSheetName($ref['sheet']) === $ref['sheet'] && self::xlsxSheetName($ref['bsheet']) === $ref['bsheet'];
+			// bare where Excel lets it be (any script's letters): LibreOffice 24.2 does not read a quoted pair
+			$bare = static fn (string $name): bool => preg_match('/^[\p{L}_][\p{L}\p{N}_.]*$/u', $name) === 1 && !preg_match('/^(?:[A-Za-z]{1,3}\d+|[Rr]\d*[Cc]\d*|[Rr]\d*|[Cc]\d*)$/', $name);
+			$plain = $bare($ref['sheet']) && $bare($ref['bsheet']);
 			return ($plain ? $pair : "'" . str_replace("'", "''", $pair) . "'") . '!' . self::endText($ref['a']) . ':' . self::endText($ref['b']);
 		}
 		$out = ($ref['sheet'] === null ? '' : self::xlsxSheetName($ref['sheet']) . '!') . self::endText($ref['a']);

@@ -105,7 +105,8 @@ final class OdsWriter {
 			for ($c = 0; $c < $cols; $c++) {
 				$ref = Cells::ref($r, $c);
 				if (isset($covered[$ref])) {
-					$out .= self::emptyRun($empty) . '<table:covered-table-cell/>';
+					// what a merge covers keeps its content, as Calc writes it
+					$out .= self::emptyRun($empty) . (isset($sheet['cells'][$ref]) ? $this->cell($sheet['cells'][$ref], null, 'covered-table-cell') : '<table:covered-table-cell/>');
 					$empty = 0;
 					continue;
 				}
@@ -153,7 +154,7 @@ final class OdsWriter {
 		return $n === 0 ? '' : '<table:table-cell' . ($n > 1 ? ' table:number-columns-repeated="' . $n . '"' : '') . '/>';
 	}
 
-	private function cell(array $cell, ?array $span): string {
+	private function cell(array $cell, ?array $span, string $tag = 'table-cell'): string {
 		$esc = self::esc(...);
 		$attrs = '';
 		$style = $this->cellStyle($cell);
@@ -203,7 +204,7 @@ final class OdsWriter {
 		foreach ($paras as $p) {
 			$body .= '<text:p>' . self::inline($p) . '</text:p>';
 		}
-		return '<table:table-cell' . $attrs . ($body === '' ? '/>' : '>' . $body . '</table:table-cell>');
+		return '<table:' . $tag . $attrs . ($body === '' ? '/>' : '>' . $body . '</table:' . $tag . '>');
 	}
 
 	/** Text with its spaces kept: runs of spaces and tabs as the format writes them. */

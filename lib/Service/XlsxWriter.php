@@ -192,23 +192,12 @@ final class XlsxWriter {
 			$out .= '</cols>';
 		}
 		$out .= '<sheetData>';
-		$covered = [];
-		foreach ($sheet['merges'] as $m) {
-			[$r1, $c1, $r2, $c2] = Cells::parseRange($m);
-			for ($r = $r1; $r <= $r2; $r++) {
-				for ($c = $c1; $c <= $c2; $c++) {
-					if ($r !== $r1 || $c !== $c1) {
-						$covered[Cells::ref($r, $c)] = true;
-					}
-				}
-			}
-		}
 		for ($r = 0; $r < $rows; $r++) {
 			$cells = '';
 			for ($c = 0; $c < $cols; $c++) {
 				$ref = Cells::ref($r, $c);
 				$cell = $sheet['cells'][$ref] ?? null;
-				if ($cell === null || isset($covered[$ref])) {
+				if ($cell === null) {
 					continue;
 				}
 				$cells .= $this->cell($cell, $ref);

@@ -1141,7 +1141,7 @@
   // reference by reference, leaving everything else as the person wrote it.
 
   const ERR_LIT = /^#(REF!|N\/A|NAME\?|DIV\/0!|VALUE!|NUM!|NULL!|SPILL!|CALC!)/;
-  const SHEET_PART = "(?:(\\$?)([\\p{L}_][\\p{L}\\p{N}_]*)([.!]))?";
+  const SHEET_PART = "(?:(\\$?)([\\p{L}_][\\p{L}\\p{N}_]*|'(?:[^']|'')*')([.!]))?";
   const CELL_PART = "(\\$?)([A-Za-z]{1,3})(\\$?)(\\d{1,7})";
   const REF_RE = new RegExp('^' + SHEET_PART + CELL_PART + '(?![\\p{L}\\p{N}_(])(?::' + SHEET_PART + CELL_PART + '(?![\\p{L}\\p{N}_(]))?', 'u');
   const COLS_RE = new RegExp('^' + SHEET_PART + '(\\$?)([A-Za-z]{1,3}):' + SHEET_PART + '(\\$?)([A-Za-z]{1,3})(?![\\p{L}\\p{N}_(])', 'u');
@@ -1149,7 +1149,11 @@
   const SROWS_RE = new RegExp('^(\\$?)([\\p{L}_][\\p{L}\\p{N}_]*)([.!])(\\$?)(\\d{1,7}):(\\$?)(\\d{1,7})(?![\\d.])', 'u');
   const WORD_RE = /^[\p{L}_][\p{L}\p{N}_.]*/u;
 
-  function mkSheetPart(abs, name, sep, quoted) { return name ? { abs: abs === '$', name, sep, quoted: !!quoted } : null; }
+  function mkSheetPart(abs, name, sep, quoted) {
+    // a quoted name at the second end of a range: Sheet1.A1:'My sheet'.B2
+    if (name && name[0] === "'") { name = name.slice(1, -1).replace(/''/g, "'"); quoted = true; }
+    return name ? { abs: abs === '$', name, sep, quoted: !!quoted } : null;
+  }
   /** The reference token after an already read, quoted sheet name ('My sheet'.A1:B2). */
   function readRefAfterSheet(src, i, sheet) {
     const rest = src.slice(i);
@@ -1163,9 +1167,9 @@
       return tok;
     }
     if ((m = new RegExp('^(\\$?)([A-Za-z]{1,3}):' + SHEET_PART + '(\\$?)([A-Za-z]{1,3})(?![\\p{L}\\p{N}_(])', 'u').exec(rest))) {
-      const c0 = colIndex(m[2]); const c1 = colIndex(m[6]);
+      const c0 = colIndex(m[2]); const c1 = colIndex(m[7]);
       if (c0 >= MAXC || c1 >= MAXC) { return null; }
-      return { t: 'ref', sheet, a: { c: c0, r: -1, cAbs: m[1] === '$', rAbs: false }, b: { c: c1, r: -1, cAbs: m[5] === '$', rAbs: false }, sheetB: mkSheetPart(m[3], m[4], m[5]), kind: 'cols', len: m[0].length };
+      return { t: 'ref', sheet, a: { c: c0, r: -1, cAbs: m[1] === '$', rAbs: false }, b: { c: c1, r: -1, cAbs: m[6] === '$', rAbs: false }, sheetB: mkSheetPart(m[3], m[4], m[5]), kind: 'cols', len: m[0].length };
     }
     if ((m = ROWS_RE.exec(rest))) {
       const r0 = Number(m[2]) - 1; const r1 = Number(m[4]) - 1;
@@ -1200,8 +1204,10 @@
         i = j + 1;
         continue;
       }
-      if (ch === "'") {
-        let j = i + 1;
+      // 'My sheet'.A1, or with the sheet fixed: $'My sheet'.$A$1 (what Calc writes for a name)
+      if (ch === "'" || (ch === '$' && src[i + 1] === "'")) {
+        const fixed = ch === '$';
+        let j = i + (fixed ? 2 : 1);
         let name = '';
         for (;;) {
           if (j >= n) { fail(ERR.PARSE); }
@@ -1211,7 +1217,7 @@
         j++;
         const sep = src[j];
         if (sep !== '.' && sep !== '!') { fail(ERR.PARSE); }
-        const tok = readRefAfterSheet(src, j + 1, { abs: false, name, sep, quoted: true });
+        const tok = readRefAfterSheet(src, j + 1, { abs: fixed, name, sep, quoted: true });
         if (!tok) { fail(ERR.PARSE); }
         push(tok, i, j + 1 + tok.len);
         i = j + 1 + tok.len;
@@ -1241,6 +1247,8 @@
       }
       if (ch === '$' || /[\p{L}_]/u.test(ch)) {
         let m = REF_RE.exec(rest);
+        // S2.A:B and Q1!3:5 name a sheet that reads like a cell address: not the cell S2
+        if (m && m[2] == null && m[11] == null && /^[.!][$\p{L}\p{N}]/u.test(rest.slice(m[0].length))) { m = null; }
         if (m) {
           const a = cellPart(m[4], m[5], m[6], m[7]);
           if (a) {
@@ -1261,6 +1269,15 @@
           const r0 = Number(m[5]) - 1; const r1 = Number(m[7]) - 1;
           if (r0 < MAXR && r1 < MAXR) {
             push({ t: 'ref', sheet: mkSheetPart(m[1], m[2], m[3]), a: { c: -1, r: r0, cAbs: false, rAbs: m[4] === '$' }, b: { c: -1, r: r1, cAbs: false, rAbs: m[6] === '$' }, sheetB: null, kind: 'rows' }, i, i + m[0].length);
+            i += m[0].length;
+            continue;
+          }
+        }
+        // $4:$4, whole rows that stay where they are
+        if (ch === '$' && (m = ROWS_RE.exec(rest))) {
+          const r0 = Number(m[2]) - 1; const r1 = Number(m[4]) - 1;
+          if (r0 >= 0 && r1 >= 0 && r0 < MAXR && r1 < MAXR) {
+            push({ t: 'ref', sheet: null, a: { c: -1, r: r0, cAbs: false, rAbs: true }, b: { c: -1, r: r1, cAbs: false, rAbs: m[3] === '$' }, sheetB: null, kind: 'rows' }, i, i + m[0].length);
             i += m[0].length;
             continue;
           }
@@ -1486,6 +1503,9 @@
     return c < 0 ? -1 : c > 0 ? 1 : 0;
   }
 
+  /** What f() gives, an error it throws included; a reference that is gone (#REF! in the formula, node) still stops it, as in Calc. */
+  const orError = (f, node) => { try { return f(); } catch (e) { if (isErr(e) && node.k !== 'err') { return e; } throw e; } };
+
   // ---- criteria (COUNTIF, SUMIF, …) ---------------------------------------
 
   const wildCache = new Map();
@@ -1534,7 +1554,7 @@
     const rhs = m[2];
     if (rhs === '') {
       if (op === '<>') { return (v) => v != null; }
-      if (op === '=') { return (v) => v == null || v === ''; }
+      if (op === '=') { return m[1] ? (v) => v == null : (v) => v == null || v === ''; } // "=" is for cells with nothing in them
       return () => false;
     }
     const p = parseInput(rhs, L.id);
@@ -1551,7 +1571,8 @@
       const low = rhs.toLowerCase();
       const eq = (v) => {
         if (v == null) { return false; }
-        const t = typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : toText(v);
+        // an error in the range is not the answer's: it only counts where the criterion names it (as Calc)
+        const t = isErr(v) ? v.code : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : toText(v);
         return re ? re.test(t) : t.toLowerCase() === low;
       };
       return op === '=' ? eq : (v) => !eq(v);
@@ -1849,13 +1870,13 @@
     /** An argument as a matrix (a range, an inline array or an expression worked out as an array): { h, w, rows }. */
     matrix(i) { if (!this.has(i)) { return fail(ERR.MISSING); } const v = this.arr(i); if (isErr(v)) { throw v; } return v instanceof ArrayVal ? v : new ArrayVal([[v]]); }
     /** Every value the arguments give: cells opened out (ref: true), inline values as typed (ref: false). */
-    items(from, to) {
+    items(from, to, keepErrors) {
       const out = [];
       const end = to === undefined ? this.nodes.length : to;
       for (let i = from || 0; i < end; i++) {
         const node = this.nodes[i];
         if (node.k === 'empty') { out.push({ v: null, ref: false }); continue; }
-        const v = ev(node, this.ctx);
+        const v = keepErrors ? orError(() => ev(node, this.ctx), node) : ev(node, this.ctx);
         if (v instanceof RefList) { for (const x of v.areas) { eachCell(x, (r, c) => { out.push({ v: this.ctx.cellValue(x.sheet, r, c), ref: true }); }); } continue; }
         if (v instanceof RangeVal) { eachCell(v, (r, c) => { out.push({ v: this.ctx.cellValue(v.sheet, r, c), ref: true }); }); } else if (v instanceof ArrayVal) { v.rows.forEach((row) => row.forEach((x) => out.push({ v: x, ref: true }))); } else { out.push({ v, ref: false }); }
       }
@@ -1901,25 +1922,39 @@
       const rng = A.ref(i, ERR.ARG);
       if (!shape) { shape = rng; }
       if (shape && (rng.r1 - rng.r0 !== shape.r1 - shape.r0 || rng.c1 - rng.c0 !== shape.c1 - shape.c0)) { return fail(ERR.ARG); }
-      pairs.push({ rng, ok: criterion(A.has(i + 1) ? A.val(i + 1) : null, A.L) });
+      const c = A.has(i + 1) ? A.val(i + 1) : '';
+      // an empty cell given as the criterion looks for 0 (as Calc and Excel)
+      pairs.push({ rng, ok: criterion(c == null ? 0 : c, A.L) });
     }
     return pairs;
   }
   function matchingCells(A, sumRange, from, ctx) {
     const pairs = criteriaPairs(A, from, sumRange);
     const out = [];
-    const first = pairs[0].rng;
-    eachCell(first, (r, c) => {
-      const dr = r - first.r0; const dc = c - first.c0;
+    // where a criterion fits no empty cell, only the cells its range really has can match; where all of
+    // them fit one, only what the sum range has can add to the sum
+    const lead = pairs.find((p) => !p.ok(null));
+    const base = lead ? lead.rng : sumRange;
+    eachCell(base, (r, c) => {
+      const dr = r - base.r0; const dc = c - base.c0;
       for (const p of pairs) { if (!p.ok(ctx.cellValue(p.rng.sheet, p.rng.r0 + dr, p.rng.c0 + dc))) { return; } }
       out.push(sumRange ? ctx.cellValue(sumRange.sheet, sumRange.r0 + dr, sumRange.c0 + dc) : true);
     });
     return out;
   }
+  /** How many places of the ranges meet every criterion: COUNTIF, COUNTIFS. Empty cells count where the criteria fit them, those beyond the used part of the sheet too. */
+  function countMatching(A, ctx) {
+    const pairs = criteriaPairs(A, 0, null);
+    if (pairs.some((p) => !p.ok(null))) { return matchingCells(A, null, 0, ctx).length; }
+    const failing = new Set();
+    for (const p of pairs) { eachCell(p.rng, (r, c) => { if (!p.ok(ctx.cellValue(p.rng.sheet, r, c))) { failing.add((r - p.rng.r0) * MAXC + (c - p.rng.c0)); } }); }
+    const g = pairs[0].rng;
+    return (g.r1 - g.r0 + 1) * (g.c1 - g.c0 + 1) - failing.size;
+  }
   /** SUMIF's sum range is only an anchor: it takes the shape of the test range. */
   function anchored(rng, shape) { return new RangeVal(rng.sheet, rng.r0, rng.c0, rng.r0 + (shape.r1 - shape.r0), rng.c0 + (shape.c1 - shape.c0)); }
-  /** The numbers of a sum range (TRUE and FALSE are 1 and 0 there, as in Calc). */
-  const numsOf = (vals) => { const out = []; for (const v of vals) { if (typeof v === 'number') { out.push(v); } else if (typeof v === 'boolean') { out.push(v ? 1 : 0); } } return out; };
+  /** The numbers of a sum range (TRUE and FALSE are 1 and 0 there, as in Calc). An error among the cells that match is the answer. */
+  const numsOf = (vals) => { const out = []; for (const v of vals) { if (isErr(v)) { throw v; } if (typeof v === 'number') { out.push(v); } else if (typeof v === 'boolean') { out.push(v ? 1 : 0); } } return out; };
 
   // math
   def('SUM', 0, -1, (A) => ksum(A.numbers()));
@@ -1994,21 +2029,22 @@
   def('VARP', 1, -1, (A) => variance(A.numbers(0, undefined, true), false));
   def('STDEV', 1, -1, (A) => Math.sqrt(variance(A.numbers(0, undefined, true), true)));
   def('STDEVP', 1, -1, (A) => Math.sqrt(variance(A.numbers(0, undefined, true), false)));
-  def('COUNT', 1, -1, (A) => A.items().filter(({ v, ref }) => (ref ? typeof v === 'number' || typeof v === 'boolean' : (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && parseInput(v, A.L.id).t === 'n')))).length);
+  // an argument that is an error is no number but it is something: COUNT(1/0) is 0, COUNTA(1/0) 1 (as Calc and Excel)
+  def('COUNT', 1, -1, (A) => A.items(0, undefined, true).filter(({ v, ref }) => (ref ? typeof v === 'number' || typeof v === 'boolean' : (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && parseInput(v, A.L.id).t === 'n')))).length);
   def('COUNTA', 1, -1, (A) => {
     if (A.flags) { return A.items().filter(({ v }) => v != null).length; }
     // a formula cell counts without being worked out (Calc only looks whether a cell is empty)
     let n = 0;
     for (const node of A.nodes) {
       if (node.k === 'empty') { continue; }
-      const v = ev(node, A.ctx);
+      const v = orError(() => ev(node, A.ctx), node);
       if (v instanceof RangeVal) { const sh = v.sheet; eachCell(v, (r, c) => { const x = sh.cells.get(r * MAXC + c); if (x && (x.f || x.of || x.t === 's' || x.t === 'n' || x.t === 'b' || x.t === 'e')) { n++; } }); } else if (v instanceof ArrayVal) { v.rows.forEach((row) => row.forEach((x) => { if (x != null) { n++; } })); } else if (v != null) { n++; }
     }
     return n;
   });
   def('COUNTBLANK', 1, 1, (A, ctx) => { const rv = A.ref(0, ERR.ARG); let used = 0; eachCell(rv, (r, c) => { const v = ctx.cellValue(rv.sheet, r, c); if (v != null && v !== '') { used++; } }); return (rv.r1 - rv.r0 + 1) * (rv.c1 - rv.c0 + 1) - used; });
-  def('COUNTIF', 2, 2, (A, ctx) => matchingCells(A, null, 0, ctx).length);
-  def('COUNTIFS', 2, -1, (A, ctx) => matchingCells(A, null, 0, ctx).length);
+  def('COUNTIF', 2, 2, (A, ctx) => countMatching(A, ctx));
+  def('COUNTIFS', 2, -1, (A, ctx) => countMatching(A, ctx));
   def('AVERAGEIF', 2, 3, (A, ctx) => { const test = A.ref(0, ERR.ARG); const avg = A.has(2) ? anchored(A.ref(2, ERR.ARG), test) : test; const n = numsOf(matchingCells(new Args(A.nodes.slice(0, 2), ctx), avg, 0, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
   def('AVERAGEIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
   def('MINIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? Math.min(...n) : 0; });
@@ -6234,6 +6270,26 @@
       return n;
     });
   }
+  /** Every sheet a formula names, by another name: fn(name) → the new one, or null to leave it. */
+  function mapSheets(formula, fn) {
+    return rewrite(formula, (t) => {
+      const a = t.sheet ? fn(t.sheet.name) : null; const b = t.sheetB ? fn(t.sheetB.name) : null;
+      if (a == null && b == null) { return null; }
+      const n = copyTok(t);
+      if (a != null) { n.sheet = { ...t.sheet, name: a, quoted: false }; }
+      if (b != null) { n.sheetB = { ...t.sheetB, name: b, quoted: false }; }
+      return n;
+    });
+  }
+  /** What a formula depends on by name: { sheets, names }, both in lower case. */
+  function formulaUses(formula) {
+    const out = { sheets: [], names: [] };
+    let ast;
+    try { ast = parse(String(formula).replace(/^=/, '')); } catch (e) { if (isErr(e)) { return out; } throw e; }
+    for (const t of ast.info.refs) { for (const p of [t.sheet, t.sheetB]) { if (p) { out.sheets.push(p.name.toLowerCase()); } } }
+    for (const nm of ast.info.names) { out.names.push(String(nm).toLowerCase()); }
+    return out;
+  }
   /** The row or column span of a token on the given axis (whole columns span every row). */
   function span(t, axis) {
     const a = t.a; const b = t.b || t.a;
@@ -6256,6 +6312,8 @@
     return nhi < nlo ? null : [nlo, nhi];
   }
   const sameName = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+  /** A reference through several sheets (Sheet1.A1:Sheet3.A1), read by a formula of the sheet called own. */
+  const isThreeD = (t, own) => !!t.sheetB && !sameName(t.sheetB.name, t.sheet ? t.sheet.name : own == null ? '' : own);
 
   // ---- the workbook -------------------------------------------------------
 
@@ -6296,6 +6354,8 @@
       this.cfCache = new Map();
       this.exprCache = new Map();
       this.names = new Map();      // the book's defined names: lower case → { name, def }
+      this.loading = false;        // while load() puts the cells: the graph is made once every sheet is there
+      this.held = 0;               // inside batch(): what is typed waits for one recalculation
       this.calc = null;            // a document's own calculation settings (regex, caseSensitive) when not Calc's new-document ones
     }
     // -- calculation settings
@@ -6428,9 +6488,16 @@
       const sh = this.sheet(name);
       this.sheets.splice(this.sheets.indexOf(sh), 1);
       this.sheets.splice(Math.max(0, Math.min(this.sheets.length, index)), 0, sh);
+      // a reference through several sheets reads the ones that stand between its two ends
+      return this.rebuild();
     }
     // -- cells
     get(s, r, c) {
+      if (this.held && this.dirty.size) { this.settle(); }
+      return this.peek(s, r, c);
+    }
+    /** get() without waiting for what batch() still has to work out: what a cell holds, not what its formula answers. */
+    peek(s, r, c) {
       const sh = this.sheet(s);
       const cell = sh.cell(r, c);
       if (!cell) { return { v: null, t: '' }; }
@@ -6440,6 +6507,83 @@
       if (cell.fmt != null) { out.fmt = cell.fmt; }
       if (cell.s != null) { out.s = cell.s; }
       return out;
+    }
+    /**
+     * Many cells at once: fn() types and puts cells, and the formulas are worked out
+     * once at its end instead of after every cell. Reading a value with get() while
+     * something is waiting works it out first, so fn sees what it would see without this.
+     */
+    batch(fn) {
+      this.held++;
+      try { fn(); } finally {
+        this.held--;
+        if (!this.held) { this.settle(); }
+      }
+    }
+    settle() { this.flush(true); }
+    /** What a cell holds, as setRaw() puts it back: { f, v, t, fmt, s, a }; null when it holds nothing of its own. */
+    raw(s, r, c) {
+      const cell = this.sheet(s).cell(r, c);
+      if (!cell) { return null; }
+      const own = !cell.of; // what a spill or an array formula put here is the formula's
+      const out = {};
+      if (cell.f) { out.f = cell.f; if (cell.arr && !cell.spill) { out.a = rangeText(cell.arr); } } else if (own && (cell.t || cell.v !== null)) { out.v = cell.v; out.t = cell.t; }
+      if (cell.fmt != null) { out.fmt = cell.fmt; }
+      if (cell.s != null) { out.s = cell.s; }
+      return Object.keys(out).length ? out : null;
+    }
+    /**
+     * Cells put as they were ([{ s, r, c, raw }], raw from raw()): the very value and
+     * type, not what the shown text would be read as. An array formula goes and comes
+     * whole; a cell of one that is not in the list itself is left to it. With
+     * { keep: true } a cell that is part of such an array refuses (part of an array).
+     */
+    setRaw(list, opts) {
+      const items = list.map((x) => ({ sh: this.sheet(x.s), r: x.r, c: x.c, raw: x.raw || {} }));
+      const given = new Set(items.map((x) => x.sh.id + '|' + x.r + '|' + x.c));
+      const whole = (a) => { for (let r = a.arr.r0; r <= a.arr.r1; r++) { for (let c = a.arr.c0; c <= a.arr.c1; c++) { if (!given.has(a.sheet.id + '|' + r + '|' + c)) { return false; } } } return true; };
+      const changed = [];
+      const arrays = [];
+      const gone = new Set(); const left = new Set();
+      for (const x of items) {
+        const cell = x.sh.cell(x.r, x.c);
+        const a = cell ? (cell.arr ? cell : cell.of) : null;
+        if (!a || gone.has(a) || left.has(a)) { continue; }
+        a.sheet = x.sh;
+        if (a.spill || whole(a)) { gone.add(a); } else if (opts && opts.keep) { throw partOfArray(); } else { left.add(a); }
+      }
+      for (const a of gone) { if (a.spill) { this.collapse(a, changed, true); this.markDirty(a); } else { this.unlinkArray(a); } }
+      for (const x of items) {
+        const cell = x.sh.cell(x.r, x.c);
+        const a = cell ? (cell.arr && !cell.spill ? cell : cell.of) : null;
+        if (a && left.has(a)) { this.setCellLook(x.sh, x.r, x.c, x.raw); continue; }
+        const o = x.raw;
+        const spec = { fmt: o.fmt == null ? null : o.fmt, s: o.s == null ? null : o.s };
+        if (o.f) { spec.f = o.f; } else { spec.v = o.v == null ? null : o.v; spec.t = o.t || ''; }
+        this.put(x.sh, x.r, x.c, spec, changed, true);
+        if (o.f && o.a) { const g = rangeOf(o.a); if (g && g.r0 === x.r && g.c0 === x.c) { arrays.push({ sh: x.sh, g }); } }
+      }
+      for (const { sh, g } of arrays) {
+        const anchor = sh.cell(g.r0, g.c0);
+        anchor.arr = g; anchor.spill = false; anchor.want = null; this.spills.delete(anchor);
+        this.linkMembers(sh, anchor);
+        this.dirty.delete(anchor); anchor.dirty = false;
+        this.markDirty(anchor);
+      }
+      return dedupe(changed.concat(this.flush()));
+    }
+    /** A cell's own format and look, its value left alone ({ fmt, s }; null takes them off). */
+    setCellLook(s, r, c, look) {
+      const sh = this.sheet(s);
+      let cell = sh.cell(r, c);
+      const fmt = look.fmt == null ? undefined : look.fmt; const st = look.s == null ? undefined : look.s;
+      if (!cell) { if (fmt === undefined && st === undefined) { return; } cell = newCell(sh, r, c); sh.cells.set(sh.key(r, c), cell); sh.touch(r, c); }
+      const other = cell.fmt !== fmt;
+      cell.fmt = fmt; cell.s = st;
+      // a formula takes its format from the cells it reads: those that read this one look again
+      if (other) { const readers = []; this.dependents(sh, r, c, readers); for (const x of readers) { this.markDirty(x); } }
+      if (!cell.f && !cell.of && !cell.t && cell.v === null && fmt === undefined && st === undefined) { sh.cells.delete(sh.key(r, c)); if (r === sh.maxR || c === sh.maxC) { sh.shrink(); } }
+      if (other) { this.flush(); }
     }
     /** Text as typed: a formula, a number, a date, TRUE/FALSE, text ('… forces text), '' clears. */
     setInput(s, r, c, text) {
@@ -6636,9 +6780,15 @@
       anchor.arr = null;
     }
     /** Refuse a row/column change that would cut through an array formula, as Calc does. */
-    checkArraysAxis(sh, axis, at, n) {
+    checkArraysAxis(sh, axis, at, n, band) {
       for (const cell of sh.cells.values()) {
         if (!cell.arr || cell.spill) { continue; }
+        if (band) {
+          // only the cells of the band move: an array the change reaches has to lie inside it
+          const b0 = axis === 'r' ? cell.arr.c0 : cell.arr.r0; const b1 = axis === 'r' ? cell.arr.c1 : cell.arr.r1;
+          if (b1 < band[0] || b0 > band[1]) { continue; }
+          if ((b0 < band[0] || b1 > band[1]) && (axis === 'r' ? cell.arr.r1 : cell.arr.c1) >= at) { throw partOfArray(); }
+        }
         const lo = axis === 'r' ? cell.arr.r0 : cell.arr.c0; const hi = axis === 'r' ? cell.arr.r1 : cell.arr.c1;
         if (n > 0) { if (lo < at && at <= hi) { throw partOfArray(); } } else {
           const end = at - n - 1;
@@ -6662,9 +6812,11 @@
     put(sh, r, c, spec, changed, live) {
       const key = sh.key(r, c);
       let cell = sh.cells.get(key);
-      const oldV = cell ? cell.v : null; const oldT = cell ? cell.t : '';
+      const oldV = cell ? cell.v : null; const oldT = cell ? cell.t : ''; const oldF = cell ? cell.f : null; const oldFmt = cell ? cell.fmt : undefined;
       const f = spec.f != null && String(spec.f).charAt(0) === '=' && String(spec.f).length > 1 ? String(spec.f) : null;
-      const empty = !f && (spec.v == null || spec.v === '') && spec.t !== 's' && spec.fmt == null && spec.s == null && (!cell || (cell.fmt == null && cell.s == null));
+      const nothing = !f && (spec.v == null || spec.v === '') && spec.t !== 's';
+      const fmtNow = 'fmt' in spec ? spec.fmt : cell && cell.fmt; const sNow = 's' in spec ? spec.s : cell && cell.s;
+      const empty = nothing && fmtNow == null && sNow == null;
       if (cell && cell.f) { this.unregister(cell); }
       if (cell && cell.spill) { if (cell.arr) { this.collapse(cell, changed, live); } cell.spill = false; cell.want = null; this.spills.delete(cell); }
       if (empty) {
@@ -6689,11 +6841,14 @@
         if (spec.v !== undefined && !live) { cell.v = spec.v; cell.t = spec.t || typeOf(spec.v); cell.dirty = false; } else { cell.dirty = false; this.markDirty(cell); }
         if (live && oldV === null && oldT === '') { /* value comes with the flush */ }
       } else {
-        cell.f = null; cell.ast = null; cell.err = null; cell.hint = '';
-        const v = spec.v == null ? null : spec.v;
-        cell.v = v; cell.t = spec.t || typeOf(v);
+        cell.f = null; cell.ast = null; cell.err = null; cell.hint = ''; cell.hintCode = '';
+        // a formatted cell with nothing in it is empty, not a text of no characters (COUNTA, ISBLANK)
+        const v = nothing || spec.v == null ? null : spec.v;
+        cell.v = v; cell.t = v === null ? '' : spec.t || typeOf(v);
         cell.dirty = false;
-        if (v !== oldV || cell.t !== oldT) { changed.push({ sheet: sh.name, r, c }); if (live) { this.propagate(sh, r, c); } }
+        if (v !== oldV || cell.t !== oldT) { changed.push({ sheet: sh.name, r, c }); }
+        // the same value may read differently: a format is taken on by the formulas, SUBTOTAL passes over the formulas of its kind
+        if (live && (v !== oldV || cell.t !== oldT || oldF || oldFmt !== cell.fmt)) { this.propagate(sh, r, c); }
       }
       if (live) { this.watchSpills(sh, r, c, cell); }
     }
@@ -6804,15 +6959,17 @@
     // -- dependency graph
     cellId(sh, r, c) { return sh.id * 34359738368 + r * MAXC + c; }
     register(cell, sh) {
+      if (this.loading) { return; }
       const pre = { cells: [], ranges: [] };
       cell.vol = !!(cell.ast && cell.ast.info.volatile);
       if (cell.vol) { this.volatile.add(cell); } else { this.volatile.delete(cell); }
       if (cell.ast) {
         const refs = cell.ast.info.names.length ? cell.ast.info.refs.concat(this.namesReached(cell, sh)) : cell.ast.info.refs;
         for (const t of refs) {
-          const target = t.sheet ? this.sheetByName(t.sheet.name) : sh;
-          if (!target) { continue; }
+          const first = t.sheet ? this.sheetByName(t.sheet.name) : sh;
+          if (!first) { continue; }
           const [r0, r1] = span(t, 'r'); const [c0, c1] = span(t, 'c');
+          for (const target of this.sheetsOf(t, first, sh)) {
           if (r0 === r1 && c0 === c1) {
             const id = this.cellId(target, r0, c0);
             pre.cells.push(id);
@@ -6823,9 +6980,18 @@
             pre.ranges.push(dep);
             if (c1 - c0 > 32) { target.rdepWide.add(dep); } else { for (let c = c0; c <= c1; c++) { let set = target.rdepCols.get(c); if (!set) { set = new Set(); target.rdepCols.set(c, set); } set.add(dep); } }
           }
+          }
         }
       }
       cell.pre = pre;
+    }
+    /** The sheets a reference reads: one, or for Sheet1.A1:Sheet3.A1 every sheet from the one to the other. */
+    sheetsOf(t, first, sh) {
+      if (!isThreeD(t, sh.name)) { return [first]; }
+      const last = this.sheetByName(t.sheetB.name);
+      if (!last) { return [first]; }
+      const i = this.sheets.indexOf(first); const j = this.sheets.indexOf(last);
+      return this.sheets.slice(Math.min(i, j), Math.max(i, j) + 1);
     }
     /** The references of the names a formula uses, read for its cell. */
     namesReached(cell, sh) {
@@ -6877,10 +7043,11 @@
     sheetOfCell(cell) { if (cell.sheet) { return cell.sheet; } for (const sh of this.sheets) { if (sh.cells.get(sh.key(cell.r, cell.c)) === cell) { cell.sheet = sh; return sh; } } return null; }
     // -- recalculation
     /** Work out every dirty formula (volatile ones too); answers which cells changed value. */
-    flush() {
+    flush(now) {
+      if (this.held && !now) { return []; }
       this.version++;
       const changed = [];
-      for (const cell of this.volatile) { this.markDirty(cell); }
+      if (!this.held) { for (const cell of this.volatile) { this.markDirty(cell); } }
       if (!this.dirty.size) { return changed; }
       this.spillRuns.clear();
       // a spill that grows or shrinks makes the formulas reading those cells dirty while this runs: again until none is
@@ -6894,6 +7061,46 @@
     recalc() {
       for (const sh of this.sheets) { for (const cell of sh.cells.values()) { if (cell.f) { cell.dirty = true; this.dirty.add(cell); } } }
       return this.flush();
+    }
+    /** The formulas whose answer changes by itself (NOW, RAND, OFFSET …) and all that read them. */
+    volatileReach() {
+      const seen = new Set(); const stack = Array.from(this.volatile);
+      while (stack.length) {
+        const x = stack.pop();
+        if (seen.has(x)) { continue; }
+        seen.add(x);
+        const sh = this.sheetOfCell(x); const g = x.arr || { r0: x.r, c0: x.c, r1: x.r, c1: x.c };
+        for (let r = g.r0; r <= g.r1; r++) {
+          for (let c = g.c0; c <= g.c1; c++) {
+            const set = this.rev.get(this.cellId(sh, r, c)); if (set) { for (const d of set) { stack.push(d); } }
+            const col = sh.rdepCols.get(c); if (col) { for (const d of col) { if (r >= d.r0 && r <= d.r1) { stack.push(d.cell); } } }
+            for (const d of sh.rdepWide) { if (r >= d.r0 && r <= d.r1 && c >= d.c0 && c <= d.c1) { stack.push(d.cell); } }
+          }
+        }
+      }
+      return seen;
+    }
+    /**
+     * The formulas whose stored answer (in the model a file was read into) is not what
+     * they come to now: [{ sheet, r, c, was, now }], at most `most` of them, and n, how
+     * many there are. Left out: formulas without a stored answer, and those that change by
+     * themselves. A difference below the fifteenth digit is none.
+     */
+    outdated(model, most) {
+      const own = this.volatileReach(); const list = []; let n = 0;
+      const same = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-13 * Math.max(Math.abs(a), Math.abs(b), 1e-300));
+      for (const ms of (model && model.sheets) || []) {
+        const sh = this.sheetByName(ms.name); if (!sh) { continue; }
+        for (const addr of Object.keys(ms.cells || {})) {
+          const was = ms.cells[addr];
+          if (!was || !was.f || !was.t || was.v == null) { continue; }
+          const p = parseRef(addr); const cell = p && sh.cell(p.r, p.c);
+          if (!cell || !cell.f || own.has(cell) || same(cell.v, was.v)) { continue; }
+          n++;
+          if (list.length < (most || 10)) { list.push({ sheet: sh.name, r: p.r, c: p.c, was: was.v, now: cell.v }); }
+        }
+      }
+      return { n, list };
     }
     /** Rebuild the graph and work everything out again (after sheets or rows moved). */
     rebuild() {
@@ -7062,7 +7269,7 @@
         if (sh === skipSheet) { continue; }
         for (const cell of sh.cells.values()) {
           if (!cell.f) { continue; }
-          const nf = rewrite(cell.f, (t) => fn(t, sh));
+          const nf = rewrite(cell.f, (t) => fn(t, sh, cell));
           if (nf !== cell.f) { cell.f = nf; cell.ast = null; cell.err = null; }
         }
       }
@@ -7071,77 +7278,127 @@
       names(this.names, null);
       for (const sh of this.sheets) { if (sh !== skipSheet) { names(sh.names, sh); } }
     }
-    /** Insert (n > 0) or delete (n < 0) rows (axis 'r') or columns (axis 'c') of a sheet at `at`. */
-    shiftAxis(s, axis, at, n) {
+    /**
+     * Insert (n > 0) or delete (n < 0) rows (axis 'r') or columns (axis 'c') of a sheet at `at`.
+     * With band ([lo, hi]) only the cells of those columns (rows) move, as "Insert Cells" and
+     * "Delete Cells" do: references that lie inside the band grow, shrink and follow, the others
+     * stay (LibreOffice 24.2, tests/edit_lo_test.mjs). A reference through several sheets stays
+     * as it is: the change is on one of them only.
+     */
+    shiftAxis(s, axis, at, n, band) {
       const sh = this.sheet(s);
-      this.checkArraysAxis(sh, axis, at, n);
-      this.collapseSheet(sh);
       const other = axis === 'r' ? 'c' : 'r';
+      const inBand = (cell) => !band || (cell[other] >= band[0] && cell[other] <= band[1]);
+      this.checkArraysAxis(sh, axis, at, n, band);
+      this.collapseSheet(sh);
       this.rewriteAll((t, formulaSheet) => {
         const target = t.sheet ? this.sheetByName(t.sheet.name) : formulaSheet;
-        if (!target || target !== sh) { return null; }
+        if (!target || target !== sh || isThreeD(t, formulaSheet && formulaSheet.name)) { return null; }
+        if (band) { const [b0, b1] = span(t, other); if (b0 < band[0] || b1 > band[1]) { return null; } }
         const whole = axis === 'r' ? t.kind === 'cols' : t.kind === 'rows';
         const [lo, hi] = span(t, axis);
         const nw = adjustSpan(lo, hi, at, n, whole);
         if (!nw) { return ERR.REF; }
         if (nw[0] === lo && nw[1] === hi) { return null; }
+        const limit = (axis === 'r' ? MAXR : MAXC) - 1;
+        if (nw[0] > limit) { return ERR.REF; }
         const nt = copyTok(t);
         const a = nt.a; const b = nt.b || nt.a;
         const first = axis === 'r' ? (a.r <= b.r ? a : b) : (a.c <= b.c ? a : b);
         const second = first === a ? b : a;
-        if (axis === 'r') { first.r = nw[0]; second.r = nw[1]; if (!nt.b) { a.r = nw[0]; } } else { first.c = nw[0]; second.c = nw[1]; if (!nt.b) { a.c = nw[0]; } }
+        const end = Math.min(nw[1], limit);
+        if (axis === 'r') { first.r = nw[0]; second.r = end; if (!nt.b) { a.r = nw[0]; } } else { first.c = nw[0]; second.c = end; if (!nt.b) { a.c = nw[0]; } }
         return nt;
       });
       const moved = new Map();
       for (const cell of sh.cells.values()) {
-        const pos = axis === 'r' ? cell.r : cell.c;
+        const pos = cell[axis];
         let np = pos;
-        if (n > 0) { if (pos >= at) { np = pos + n; } } else { if (pos >= at && pos < at - n) { continue; } if (pos >= at - n) { np = pos + n; } }
+        if (inBand(cell)) { if (n > 0) { if (pos >= at) { np = pos + n; } } else { if (pos >= at && pos < at - n) { continue; } if (pos >= at - n) { np = pos + n; } } }
         if (axis === 'r') { cell.r = np; } else { cell.c = np; }
-        if ((axis === 'r' ? cell.r : cell.c) >= (axis === 'r' ? MAXR : MAXC)) { continue; }
+        if (np >= (axis === 'r' ? MAXR : MAXC)) { continue; }
         moved.set(sh.key(cell.r, cell.c), cell);
       }
       sh.cells = moved;
       sh.shrink();
       this.refitArrays(sh);
-      void other;
       return this.rebuild();
     }
     insertRows(s, at, n) { return this.shiftAxis(s, 'r', at, Math.max(1, n || 1)); }
     deleteRows(s, at, n) { return this.shiftAxis(s, 'r', at, -Math.max(1, n || 1)); }
     insertCols(s, at, n) { return this.shiftAxis(s, 'c', at, Math.max(1, n || 1)); }
     deleteCols(s, at, n) { return this.shiftAxis(s, 'c', at, -Math.max(1, n || 1)); }
-    /** Cut and paste a block: references to the moved cells follow them; cells pasted over are gone (#REF!). */
-    moveRange(s, srcRange, dstTopLeft) {
+    /** "Insert Cells": empty cells at the range, the ones there moved 'down' or 'right'. */
+    insertCells(s, range, dir) {
+      const g = rangeOf(range);
+      return dir === 'right' ? this.shiftAxis(s, 'c', g.c0, g.c1 - g.c0 + 1, [g.r0, g.r1]) : this.shiftAxis(s, 'r', g.r0, g.r1 - g.r0 + 1, [g.c0, g.c1]);
+    }
+    /** "Delete Cells": the range goes, the cells below move 'up' or the ones to the right 'left'. */
+    deleteCells(s, range, dir) {
+      const g = rangeOf(range);
+      return dir === 'left' ? this.shiftAxis(s, 'c', g.c0, -(g.c1 - g.c0 + 1), [g.r0, g.r1]) : this.shiftAxis(s, 'r', g.r0, -(g.r1 - g.r0 + 1), [g.c0, g.c1]);
+    }
+    /**
+     * Cut and paste a block, on its sheet or onto another (dstSheet), as Calc does (24.2,
+     * tests/edit_lo_test.mjs): references wholly inside it follow it, wherever they are written,
+     * with their $ as they were; the moved formulas still read what they read; a reference to a
+     * cell that is pasted over stays and reads what is there now.
+     */
+    moveRange(s, srcRange, dstTopLeft, dstSheet) {
       const sh = this.sheet(s);
+      const to = dstSheet == null ? sh : this.sheet(dstSheet);
       const src = rangeOf(srcRange); const dst = parseRef(dstTopLeft);
       if (!src || !dst) { throw new Error('CalcBaseCalc: bad range'); }
       const dr = dst.r - src.r0; const dc = dst.c - src.c0;
-      if (!dr && !dc) { return []; }
+      if (!dr && !dc && to === sh) { return []; }
       const inSrc = (r, c) => r >= src.r0 && r <= src.r1 && c >= src.c0 && c <= src.c1;
-      const inDst = (r, c) => r >= src.r0 + dr && r <= src.r1 + dr && c >= src.c0 + dc && c <= src.c1 + dc;
       const dstG = { r0: src.r0 + dr, c0: src.c0 + dc, r1: src.r1 + dr, c1: src.c1 + dc };
-      this.collapseSheet(sh);
+      const inDst = (r, c) => r >= dstG.r0 && r <= dstG.r1 && c >= dstG.c0 && c <= dstG.c1;
       const within = (a, g) => a.arr.r0 >= g.r0 && a.arr.r1 <= g.r1 && a.arr.c0 >= g.c0 && a.arr.c1 <= g.c1;
-      const inSrcArrays = this.arraysTouching(sh, src);
+      const inSrcArrays = this.arraysTouching(sh, src).filter((a) => !a.spill);
       for (const a of inSrcArrays) { if (!within(a, src)) { throw partOfArray(); } }
-      for (const a of this.arraysTouching(sh, dstG)) { if (inSrcArrays.indexOf(a) < 0 && !within(a, dstG)) { throw partOfArray(); } if (inSrcArrays.indexOf(a) < 0) { this.unlinkArray(a); } }
-      this.rewriteAll((t, formulaSheet) => {
-        const target = t.sheet ? this.sheetByName(t.sheet.name) : formulaSheet;
-        if (target !== sh || t.kind === 'cols' || t.kind === 'rows') { return null; }
-        const a = t.a; const b = t.b || t.a;
-        const r0 = Math.min(a.r, b.r); const r1 = Math.max(a.r, b.r); const c0 = Math.min(a.c, b.c); const c1 = Math.max(a.c, b.c);
-        if (inSrc(r0, c0) && inSrc(r1, c1)) { const nt = copyTok(t); nt.a.r += dr; nt.a.c += dc; if (nt.b) { nt.b.r += dr; nt.b.c += dc; } return nt; }
-        if (inDst(r0, c0) && inDst(r1, c1) && !inSrc(r0, c0)) { return ERR.REF; }
-        return null;
-      });
-      const moved = new Map();
-      for (const cell of sh.cells.values()) {
-        if (inSrc(cell.r, cell.c)) { cell.r += dr; cell.c += dc; if (cell.r < 0 || cell.c < 0 || cell.r >= MAXR || cell.c >= MAXC) { continue; } moved.set(sh.key(cell.r, cell.c), cell); } else if (!inDst(cell.r, cell.c)) { moved.set(sh.key(cell.r, cell.c), cell); }
+      const over = this.arraysTouching(to, dstG).filter((a) => !a.spill && inSrcArrays.indexOf(a) < 0);
+      for (const a of over) { if (!within(a, dstG)) { throw partOfArray(); } }
+      this.collapseSheet(sh); if (to !== sh) { this.collapseSheet(to); }
+      for (const a of over) { this.unlinkArray(a); }
+      // a name only the source sheet has goes along when a formula that uses it leaves the sheet
+      if (to !== sh) {
+        for (const cell of sh.cells.values()) {
+          if (!cell.f || !cell.ast || !inSrc(cell.r, cell.c)) { continue; }
+          for (const nm of cell.ast.info.names) { const k = String(nm).toLowerCase(); const e = sh.names.get(k); if (e && !to.names.has(k)) { to.names.set(k, { name: e.name, def: rewrite('=' + e.def, (t) => { if (t.sheet) { return null; } const nt = copyTok(t); nt.sheet = mkSheetPart('', sh.name, '.'); return nt; }).slice(1) }); } }
+        }
       }
-      sh.cells = moved;
-      sh.shrink();
-      this.refitArrays(sh);
+      this.rewriteAll((t, formulaSheet, cell) => {
+        const leaves = !!cell && to !== sh && formulaSheet === sh && inSrc(cell.r, cell.c);
+        const home = leaves ? to : formulaSheet;
+        const target = t.sheet ? this.sheetByName(t.sheet.name) : formulaSheet;
+        if (!target) { return null; }
+        if (isThreeD(t, formulaSheet && formulaSheet.name)) { if (leaves && !t.sheet) { const nt = copyTok(t); nt.sheet = mkSheetPart('', sh.name, '.'); return nt; } return null; }
+        const [r0, r1] = span(t, 'r'); const [c0, c1] = span(t, 'c');
+        // whole columns (rows) go with a block of whole columns (rows) moved sideways (up or down)
+        const follows = target === sh && inSrc(r0, c0) && inSrc(r1, c1) && !(t.kind === 'cols' && dr) && !(t.kind === 'rows' && dc);
+        const now = follows ? to : target;
+        if (!follows && !(leaves && !t.sheet && now !== home)) { return null; }
+        const nt = copyTok(t);
+        if (follows) { for (const p of [nt.a, nt.b]) { if (p) { if (p.r >= 0) { p.r += dr; } if (p.c >= 0) { p.c += dc; } } } }
+        if (t.sheet) { nt.sheet = sameName(t.sheet.name, now.name) ? t.sheet : { ...t.sheet, name: now.name, quoted: false }; } else if (now !== home) { nt.sheet = mkSheetPart('', now.name, '.'); }
+        if (nt.sheetB) { nt.sheetB = nt.sheet ? { ...nt.sheetB, name: nt.sheet.name, quoted: false } : null; }
+        return nt;
+      });
+      const going = [];
+      const stay = new Map();
+      for (const cell of sh.cells.values()) {
+        if (inSrc(cell.r, cell.c)) { going.push(cell); } else if (!(to === sh && inDst(cell.r, cell.c))) { stay.set(sh.key(cell.r, cell.c), cell); }
+      }
+      sh.cells = stay;
+      if (to !== sh) { const kept = new Map(); for (const cell of to.cells.values()) { if (!inDst(cell.r, cell.c)) { kept.set(to.key(cell.r, cell.c), cell); } } to.cells = kept; }
+      for (const cell of going) {
+        cell.r += dr; cell.c += dc; cell.sheet = to;
+        if (cell.r < 0 || cell.c < 0 || cell.r >= MAXR || cell.c >= MAXC) { continue; }
+        to.cells.set(to.key(cell.r, cell.c), cell);
+      }
+      sh.shrink(); this.refitArrays(sh);
+      if (to !== sh) { to.shrink(); this.refitArrays(to); }
       return this.rebuild();
     }
     // -- the model (§3)
@@ -7155,6 +7412,8 @@
       const takeNames = (obj, map) => { for (const k of Object.keys(obj && typeof obj === 'object' ? obj : {})) { if (validName(k) && typeof obj[k] === 'string') { map.set(k.toLowerCase(), { name: k, def: obj[k].replace(/^=/, '') }); } } };
       takeNames(m.names, this.names);
       const arrays = [];
+      this.spills = new Set(); this.held = 0;
+      this.loading = true;
       (m.sheets && m.sheets.length ? m.sheets : [{ name: 'Sheet1', cells: {} }]).forEach((ms, i) => {
         const nm = ms.name || 'Sheet' + (i + 1);
         const sh = new Sheet(this, nm, this.nextId++);
@@ -7170,11 +7429,18 @@
           if (c.f && c.a) { const g = rangeOf(c.a); if (g && g.r0 === ref.r && g.c0 === ref.c) { arrays.push({ sh, g, d: !!c.sp }); } }
         }
       });
+      this.loading = false;
+      // the graph, now that every sheet a formula may point to is there
+      for (const sh of this.sheets) { for (const cell of sh.cells.values()) { if (cell.f) { this.register(cell, sh); } } }
       for (const { sh, g, d } of arrays) { const anchor = sh.cell(g.r0, g.c0); if (anchor && anchor.f) { anchor.arr = g; anchor.spill = d; this.linkMembers(sh, anchor); } }
       // a formula that spills is worked out again: where it spills depends on what is around it
       for (const sh of this.sheets) { for (const cell of sh.cells.values()) { if (cell.spill) { cell.v = undefined; } } }
       this.active = m.active || 0;
       for (const sh of this.sheets) { for (const cell of sh.cells.values()) { if (cell.f) { cell.sheet = sh; if (cell.v === undefined) { cell.dirty = true; this.dirty.add(cell); } } } }
+      // what reads a formula that has no stored answer is worked out again with it
+      const waiting = Array.from(this.dirty);
+      for (const cell of waiting) { cell.dirty = false; } this.dirty.clear();
+      for (const cell of waiting) { this.markDirty(cell); }
       return this.flush();
     }
     toModel() {
@@ -7651,7 +7917,7 @@
   const functions = () => FUNCS.map((f) => ({ name: f.name, args: f.syntax.replace(/^[A-Z0-9.]+\((.*)\)$/, '$1'), description: f.about, group: f.group }));
 
   const api = {
-    workbook, shiftFormula, parseInput, format, formatInfo, colName, parseRef, refName, functions, fillSeries, cfMatch, validate,
+    workbook, shiftFormula, mapSheets, formulaUses, validName, parseInput, format, formatInfo, colName, parseRef, refName, functions, fillSeries, cfMatch, validate,
     compute, formatAs, literal, ERR, FUNCS, general,
     MAXR, MAXC,
     /** The book being shown limits General to so many decimals (its calc.decimals), or not (null). */
