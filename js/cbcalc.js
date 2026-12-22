@@ -2520,24 +2520,50 @@
       const w = A.arr(weekendIdx);
       if (w instanceof ArrayVal) { const flat = w.rows.flat(); if (flat.length !== 7) { return fail(ERR.PARAM); } weekend = flat.map((x) => toNum(x) !== 0); } else { return fail(ERR.PARAM); }
     }
-    return (serial) => weekend[dayOfWeek(serial)] || holidays.has(Math.floor(serial));
+    return workCalendar(weekend, holidays);
+  }
+  const DAY_END = 4294967295; // as far as Calc counts days
+  /**
+   * Counting working days a week at a time, so that an end or a number of days typed with zeros too many answers
+   * at once: weekend is a flag per weekday (Sunday first), holidays a set of day numbers.
+   */
+  function workCalendar(weekend, holidays) {
+    const inWeek = weekend.filter((x) => !x).length;
+    const hol = [...holidays].filter((d) => !weekend[dayOfWeek(d)]).sort((a, b) => a - b); // each a working day lost
+    const plain = (from, to) => { // days from … to that are not at a weekend, holidays or not
+      const weeks = Math.floor((to - from + 1) / 7); let n = weeks * inWeek;
+      for (let d = from + weeks * 7; d <= to; d++) { if (!weekend[dayOfWeek(d)]) { n++; } }
+      return n;
+    };
+    return {
+      /** The working days from … to, both counted (from ≤ to). */
+      count(from, to) {
+        if (Math.abs(from) > DAY_END || Math.abs(to) > DAY_END) { return fail(ERR.ARG); }
+        return plain(from, to) - hol.filter((d) => d >= from && d <= to).length;
+      },
+      /** The day n working days after d (before it when n < 0). */
+      move(d, n) {
+        if (Math.abs(d) > DAY_END || Math.abs(n) > DAY_END) { return fail(ERR.ARG); }
+        const step = n < 0 ? -1 : 1; let left = Math.abs(n);
+        const go = (k) => { const weeks = Math.floor((k - 1) / inWeek); d += step * 7 * weeks; for (let i = k - weeks * inWeek; i > 0;) { d += step; if (!weekend[dayOfWeek(d)]) { i--; } } };
+        // every holiday passed on the way asks for one day more
+        const ahead = hol.filter((h) => (step > 0 ? h > d : h < d)); if (step < 0) { ahead.reverse(); }
+        let i = 0;
+        while (left > 0) { go(left); left = 0; while (i < ahead.length && (step > 0 ? ahead[i] <= d : ahead[i] >= d)) { i++; left++; } }
+        return Math.abs(d) > DAY_END ? fail(ERR.ARG) : d;
+      },
+    };
   }
   def('NETWORKDAYS', 2, 4, (A) => {
     let s = Math.floor(dateArg(A, 0)); let e = Math.floor(dateArg(A, 1));
-    const off = offDays(A, 2, 3);
+    const cal = offDays(A, 2, 3);
     const sign = e < s ? -1 : 1;
     if (e < s) { [s, e] = [e, s]; }
-    let n = 0;
-    for (let d = s; d <= e; d++) { if (!off(d)) { n++; } }
-    return sign * n;
+    return sign * cal.count(s, e) || 0;
   });
   def('WORKDAY', 2, 3, (A) => {
-    let d = Math.floor(dateArg(A, 0)); let n = Math.trunc(A.num(1));
-    const off = offDays(A, 2, 99);
-    const step = n < 0 ? -1 : 1;
-    n = Math.abs(n);
-    while (n > 0) { d += step; if (!off(d)) { n--; } }
-    return d;
+    const d = Math.floor(dateArg(A, 0)); const n = Math.trunc(A.num(1));
+    return offDays(A, 2, 99).move(d, n);
   });
   def('DATEVALUE', 1, 1, (A) => { const v = A.val(0); if (typeof v !== 'string') { return fail(ERR.ARG); } const p = parseInput(v, A.L.id); if (p.t !== 'n' || !p.fmt || !/[yd]/.test(p.fmt)) { return fail(ERR.ARG); } return Math.floor(p.v); });
   def('TIMEVALUE', 1, 1, (A) => { const v = A.val(0); if (typeof v !== 'string') { return fail(ERR.ARG); } const p = parseInput(v, A.L.id); if (p.t !== 'n' || !p.fmt || !/[hs]/.test(p.fmt)) { return fail(ERR.ARG); } return (secondsOfDay(p.v) % 86400) / 86400; });
@@ -4518,23 +4544,20 @@
     let d1 = Math.floor(dateArg(A, 0)); let d2 = Math.floor(dateArg(A, 1));
     if (d1 + NULLDAYS < 0 || d2 + NULLDAYS < 0) { return fail(ERR.ARG); }
     const rev = d1 > d2; if (rev) { [d1, d2] = [d2, d1]; }
-    let n = 0; for (let d = d1; d <= d2; d++) { if (!mask[dayOfWeek(d)] && !hol.has(d)) { n++; } }
-    return rev ? -n : n;
+    const n = workCalendar(mask, hol).count(d1, d2);
+    return rev && n ? -n : n;
   });
   fx('WORKDAY.INTL', 2, 4, 'start; days; weekend; holidays', 'The date some working days away, with a chosen weekend.', (A) => {
     const mask = weekendMask(A, 2, true); const hol = holidaySet(A, 3);
-    let days = Math.floor(approxValue(A.num(1))); let d = Math.floor(dateArg(A, 0));
+    const days = Math.floor(approxValue(A.num(1))); const d = Math.floor(dateArg(A, 0));
     if (d + NULLDAYS < 0) { return fail(ERR.ARG); }
     if (!days) { return d; }
-    const step = days > 0 ? 1 : -1;
-    while (days) { do { d += step; } while (mask[dayOfWeek(d)]); if (!hol.has(d)) { days -= step; } }
-    return d;
+    return workCalendar(mask, hol).move(d, days);
   });
   fx('NETWORKDAYS_EXCEL2003', 2, 3, 'start; end; holidays', 'The working days between two dates (Excel 2003 rules).', (A) => {
     const hol = holidaySet(A, 2); const s = dayArg(A, 0); const e = dayArg(A, 1);
-    let n = 0;
-    if (s <= e) { for (let d = s; d <= e; d++) { const w = dayOfWeek(d); if (w !== 0 && w !== 6 && !hol.has(d)) { n++; } } } else { for (let d = s; d >= e; d--) { const w = dayOfWeek(d); if (w !== 0 && w !== 6 && !hol.has(d)) { n--; } } }
-    return n;
+    const n = workCalendar([true, false, false, false, false, false, true], hol).count(Math.min(s, e), Math.max(s, e));
+    return s > e && n ? -n : n;
   });
   const basisArg = (A, i) => { const b = A.has(i) ? int32(A.num(i)) : 0; if (b < 0 || b > 4) { return fail(ERR.ARG); } return b; };
   /** YEARFRAC as the Analysis add-in counts it (GetYearFrac). */
