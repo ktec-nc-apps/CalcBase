@@ -1532,19 +1532,21 @@
     if (typeof c === 'boolean') { c = c ? 1 : 0; }
     if (typeof c === 'number') { return (v) => (typeof v === 'number' || typeof v === 'boolean') && approxEqual(toNum(v), c); }
     const s = c == null ? '' : String(c);
-    const m = /^(<>|>=|<=|=|>|<)?\s*(.*)$/s.exec(s);
+    const m = /^(<>|>=|<=|=|>|<)?(.*)$/s.exec(s); // spaces belong to the text looked for; a number is read past them
     const op = m[1] || '=';
     const rhs = m[2];
     if (rhs === '') {
       if (op === '<>') { return (v) => v != null; }
       if (op === '=') { return m[1] ? (v) => v == null : (v) => v == null || v === ''; } // "=" is for cells with nothing in them
-      return () => false;
     }
     const p = parseInput(rhs, L.id);
     if (p.t === 'n' || p.t === 'b') {
       const n = p.t === 'b' ? (p.v ? 1 : 0) : p.v;
+      const low = rhs.toLowerCase();
       return (v) => {
         if (typeof v === 'boolean') { v = v ? 1 : 0; }
+        // a cell holding the very text of the criterion ("001", "1-2") is the same as it, though the text reads as a number too
+        if (typeof v === 'string' && (op === '=' || op === '<>')) { return (v.toLowerCase() === low) === (op === '='); }
         if (typeof v !== 'number') { return op === '<>'; }
         return { '=': approxEqual(v, n), '<>': !approxEqual(v, n), '>': v > n, '<': v < n, '>=': v >= n || approxEqual(v, n), '<=': v <= n || approxEqual(v, n) }[op];
       };
@@ -1560,9 +1562,10 @@
       };
       return op === '=' ? eq : (v) => !eq(v);
     }
+    const LC = { ...L, caseless: true }; // criteria never tell ABC from abc
     return (v) => {
       if (typeof v !== 'string') { return false; }
-      const d = compare(v, rhs, L);
+      const d = compare(v, rhs, LC);
       return { '>': d > 0, '<': d < 0, '>=': d >= 0, '<=': d <= 0 }[op];
     };
   }
@@ -1916,8 +1919,9 @@
       const rng = A.ref(i, ERR.ARG);
       if (!shape) { shape = rng; }
       if (shape && (rng.r1 - rng.r0 !== shape.r1 - shape.r0 || rng.c1 - rng.c0 !== shape.c1 - shape.c0)) { return fail(ERR.ARG); }
-      const c = A.has(i + 1) ? A.val(i + 1) : '';
-      // an empty cell given as the criterion looks for 0 (as Calc and Excel)
+      if (i + 1 >= A.n) { return fail(ERR.MISSING); }
+      const c = A.has(i + 1) ? A.val(i + 1) : null;
+      // an empty cell given as the criterion, or nothing between the separators, looks for 0 (as Calc and Excel)
       pairs.push({ rng, ok: criterion(c == null ? 0 : c, A.L) });
     }
     return pairs;
