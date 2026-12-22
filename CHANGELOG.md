@@ -3,11 +3,21 @@
 All notable changes to CalcBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.1.5] — 2026-12-23
 
-Calculation: the functions were checked against exact arithmetic, and what was wrong was put right. Some results in existing books will change. (計算の誤りの修正です。関数を厳密な計算と照合し、誤りを直しました。既存のブックで、結果の一部が変わります。)
+Fixes for wrong results. **Please update.** The functions were checked one by one against exact arithmetic and LibreOffice, and recalculation, copying and undo were checked step by step. Some results in existing books will change to the right ones; when a book is opened whose stored results were out of date, CalcBase says so. (計算の誤りの修正です。**必ず更新してください。** 関数を一つずつ、厳密な計算と LibreOffice の結果に照らして確かめ、再計算・コピー・元に戻す操作も 1 手順ずつ確かめました。既存のブックの結果の一部が、正しい値に変わります。古い計算結果が保存されていたブックは、開いたときにお知らせします。)
 
-### Fixed
+### Fixed: recalculation and editing
+- A total follows changes on another sheet from the moment the book is opened. When the sheet with the total stood before the sheet it adds up, it kept the old value, and that value could be saved. (別のシートの変更が、ブックを開いた直後から合計に反映されるようにしました。合計のシートが参照先のシートより前にあると、古い合計のまま保存されることがありました。)
+- Undo, copy, sort, fill and replace keep the value itself, not the text shown: the year of a date, seconds, the decimals of a percentage and leading zeros are no longer lost. (元に戻す・コピー・並べ替え・フィル・置換で、日付の年、秒、% の端数、先頭の 0 が失われないようにしました。)
+- Rows hidden by a filter are left alone when you delete, clear, copy, fill or format. The filter is saved with the book. (フィルターで隠れた行を、削除・消去・コピー・フィル・書式の対象にしないようにしました。フィルターはブックに保存されます。)
+- References follow inserted, deleted, moved and cut cells as in LibreOffice, also across sheets, and undo puts all of them back. (セルの挿入・削除・移動・切り取りで、参照が LibreOffice と同じように追従します。別のシートへの切り取りでも同じです。元に戻すと、すべての式が戻ります。)
+- Whole-column totals of sheets whose names need quotes or look like a cell (`'My sheet'`, `S2`), references through several sheets, and `$4:$4` are worked out correctly. (引用符が要る名前や `S2` のような名前のシートの列全体の合計、複数のシートにまたがる参照、`$4:$4` を正しく計算します。)
+- Values under merged cells are kept in the file, and merged ranges shrink correctly when rows or columns inside them are deleted. (結合セルに隠れた値をファイルに残します。途中の行・列を削除しても、結合の範囲が正しく縮みます。)
+- Clearing, sorting and filling thousands of cells is much faster. (数千のセルの消去・並べ替え・フィルが、大幅に速くなりました。)
+- Security fix. (セキュリティの修正。)
+
+### Fixed: functions
 - `COUNTIF`, `SUMIF` and the like find texts that look like numbers ("001"), and one error cell no longer spoils the whole result. (`COUNTIF`・`SUMIF` などが、「001」のような数字の文字列に一致するようになりました。範囲にエラーのセルがあっても、集計できます。)
 - `MOD`, `QUOTIENT`, `INT` and the rounding functions work on the decimal digits you see: `=MOD(4.35;0.05)` is 0. (`MOD`・`QUOTIENT`・`INT` と丸めの関数が、見えているとおりの小数で計算します。)
 - An argument left empty counts as 0, not as the default: `=VLOOKUP(x;range;2;)` is an exact match. (「;」だけを書いて省略した引数を、既定値ではなく 0 として扱います。)
