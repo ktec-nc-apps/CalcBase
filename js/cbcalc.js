@@ -2658,7 +2658,7 @@
     }
     if (found !== null && found > -1) { return found; }
     // no rate, or one below −100 %: looked for among the rates above it
-    const other = rateBetween((r) => { let f = 0; for (let i = vals.length - 1; i >= 0; i--) { f = f / (1 + r) + vals[i]; } return f; }, guess);
+    const other = vals.every((v) => v >= 0) || vals.every((v) => v <= 0) ? null : rateBetween((r) => { let f = 0; for (let i = vals.length - 1; i >= 0; i--) { f = f / (1 + r) + vals[i]; } return f; }, guess);
     return other !== null ? other : found !== null ? found : fail(ERR.CONV);
   });
   def('NPER', 3, 5, (A) => {
@@ -3195,9 +3195,9 @@
     const lx = x > 0.5 ? Math.log1p(-y) : xlog(x); const ly = y > 0.5 ? Math.log1p(-x) : xlog(y);
     if (b === 1) { return { p: a * lx < -0.7 ? xpow(x, a) : xexp(a * lx), q: -Math.expm1(a * lx) }; }
     if (a === 1) { return { p: -Math.expm1(b * ly), q: b * ly < -0.7 ? xpow(y, b) : xexp(b * ly) }; }
-    if (!swapped && x > a / (a + b)) { const r = betaBoth(y, x, b, a, true); return { p: r.q, q: r.p }; }
     if (x <= y) { twoProd(a, x); const h = DDH; const l = DDL; twoProd(b, x); ddAdd(h, l, DDH, DDL); ddAdd(a, 0, -DDH, -DDL); } else { twoProd(a, y); const h = DDH; const l = DDL; twoProd(b, y); ddAdd(h, l, DDH, DDL); ddAdd(DDH, DDL, -b, 0); }
     const lam = Math.max(0, DDH + DDL); // a − (a + b) x
+    if (!swapped && DDH + DDL < 0) { const r = betaBoth(y, x, b, a, true); return { p: r.q, q: r.p }; }
     if (Math.min(a, b) >= 1e9) {
       // the normal distribution and Temme's correction: what is left out is below 1E-14
       const n = a + b; const sd = Math.sqrt(a / n * (b / n));
@@ -3277,6 +3277,9 @@
   /** The t-distribution: what lies between −t and t as mid, what lies outside as out. */
   function tBoth(t, df) {
     t = Math.abs(t);
+    if (df > 1e12 && t < 1e3) { // the normal distribution and the first term of the difference
+      const out = erfc(t * Math.SQRT1_2) + phi(t) * t * (t * t + 1) / 2 / df; return { out, mid: 1 - out };
+    }
     if (t > 1e150) { const x = df / t / t; return { mid: 1, out: xpow(x, df / 2) / (df / 2 * getBeta(df / 2, 0.5)) }; }
     const d = df + t * t; const r = betaBoth(df / d, t * t / d, df / 2, 0.5);
     return { out: r.p, mid: r.q };
@@ -3713,7 +3716,7 @@
   // combinatorics and gamma
   GRP = 'Mathematical';
   fx('COMBIN', 2, 2, 'count; count chosen', 'The number of combinations without repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (k < 0 || n < 0 || k > n) { return fail(ERR.ARG); } return binomKoeff(n, k); });
-  fx('COMBINA', 2, 2, 'count; count chosen', 'The number of combinations with repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (k < 0 || n < 0) { return fail(ERR.ARG); } return binomKoeff(n + k - 1, k); });
+  fx('COMBINA', 2, 2, 'count; count chosen', 'The number of combinations with repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (k < 0 || n < 0) { return fail(ERR.ARG); } return n === 0 ? (k === 0 ? 1 : 0) : k < n ? risingProduct(n, k, true) : risingProduct(k + 1, n - 1, true); });
   GRP = 'Statistical';
   fx('PERMUT', 2, 2, 'count; count chosen', 'The number of permutations without repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (n < 0 || k < 0 || k > n) { return fail(ERR.ARG); } return k === 0 ? 1 : risingProduct(n - k + 1, k, false); });
   fx('PERMUTATIONA', 2, 2, 'count; count chosen', 'The number of permutations with repetition.', (A) => { const n = approxFloor(A.num(0)); const k = approxFloor(A.num(1)); if (n < 0 || k < 0) { return fail(ERR.ARG); } return xpow(n, k); });
@@ -4097,7 +4100,7 @@
     const list = [];
     for (let i = 0; i < A.n; i++) { // a single cell reads as a number, in a range only numbers count
       const v = A.has(i) ? A.raw(i) : null;
-      if (v instanceof RangeVal && v.single) { const x = deref(v, A.ctx); if (x != null) { list.push(toNum(x, A.L)); } } else if (v !== '') { addinList(A, i, i + 1).forEach((x) => list.push(x)); }
+      if (v instanceof RangeVal && v.single) { const x = deref(v, A.ctx); if (x != null && (x !== '' || i === 0)) { list.push(toNum(x, A.L)); } } else if (v !== '' || i === 0) { addinList(A, i, i + 1).forEach((x) => list.push(x)); }
     }
     let z = 0; let r = 1;
     for (const d of list) { const n = approxFloor(d); if (n < 0) { return fail(ERR.ARG); } z += n; }
