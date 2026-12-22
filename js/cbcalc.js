@@ -1855,6 +1855,8 @@
     constructor(nodes, ctx) { this.nodes = nodes; this.ctx = ctx; this.L = ctx.L; }
     get n() { return this.nodes.length; }
     has(i) { return i < this.nodes.length && this.nodes[i].k !== 'empty'; }
+    /** Whether an argument has a place in the formula: with nothing in it, LEFT("abc";) and VLOOKUP(x;range;2;), it is 0 (FALSE, ""), not the default. */
+    given(i) { return i < this.nodes.length; }
     raw(i) { if (i >= this.nodes.length) { return fail(ERR.MISSING); } return ev(this.nodes[i], this.ctx); }
     val(i) { if (i >= this.nodes.length) { return fail(ERR.MISSING); } const v = ev(this.nodes[i], this.ctx); if (this.ctx.arr && isMulti(v)) { throw new Lift(this.nodes[i]); } return deref(v, this.ctx); }
     num(i, def) { if (!this.has(i)) { if (def !== undefined) { return def; } if (i < this.nodes.length) { return 0; } return fail(ERR.MISSING); } return toNum(this.val(i), this.L); }
@@ -1950,6 +1952,7 @@
     return (g.r1 - g.r0 + 1) * (g.c1 - g.c0 + 1) - failing.size;
   }
   /** SUMIF's sum range is only an anchor: it takes the shape of the test range. */
+  const rangeGiven = (A, i) => (A.has(i) ? A.ref(i, ERR.ARG) : fail(ERR.PARAM)); // SUMIF(range; criterion;) is refused, as in Calc
   function anchored(rng, shape) { return new RangeVal(rng.sheet, rng.r0, rng.c0, rng.r0 + (shape.r1 - shape.r0), rng.c0 + (shape.c1 - shape.c0)); }
   /** The numbers of a sum range (TRUE and FALSE are 1 and 0 there, as in Calc). An error among the cells that match is the answer. */
   const numsOf = (vals) => { const out = []; for (const v of vals) { if (isErr(v)) { throw v; } if (typeof v === 'number') { out.push(v); } else if (typeof v === 'boolean') { out.push(v ? 1 : 0); } } return out; };
@@ -1964,7 +1967,7 @@
   def('EXP', 1, 1, (A) => checkFinite(xexp(A.num(0))));
   def('LN', 1, 1, (A) => { const n = A.num(0); return n <= 0 ? fail(ERR.ARG) : xlog(n); });
   def('LOG10', 1, 1, (A) => { const n = A.num(0); return n <= 0 ? fail(ERR.ARG) : xlog10(n); });
-  def('LOG', 1, 2, (A) => { const n = A.num(0); const b = A.has(1) ? A.num(1) : 10; if (n <= 0 || b <= 0 || b === 1) { return fail(ERR.ARG); } return b === 10 ? xlog10(n) : xlog(n) / xlog(b); });
+  def('LOG', 1, 2, (A) => { const n = A.num(0); const b = A.given(1) ? A.num(1) : 10; if (n <= 0 || b <= 0 || b === 1) { return fail(ERR.ARG); } return b === 10 ? xlog10(n) : xlog(n) / xlog(b); });
   def('PI', 0, 0, () => Math.PI);
   def('INT', 1, 1, (A) => { const n = A.num(0); const r = Math.round(n); return approxEqual(n, r) ? r : Math.floor(n); });
   def('ROUND', 1, 2, (A) => roundHalfAway(A.num(0), A.has(1) ? intArg(A.num(1)) : 0));
@@ -1993,12 +1996,21 @@
   def('CEILING', 1, 3, (A) => ceilFloor(A, true));
   def('FLOOR', 1, 3, (A) => ceilFloor(A, false));
   def('MROUND', 2, 2, (A) => { const n = A.num(0); const m = A.num(1); if (m === 0) { return 0; } return roundHalfAway(n / m, 0) * m; });
-  def('GCD', 1, -1, (A) => { const ns = A.numbers().map(Math.trunc); if (ns.some((x) => x < 0)) { return fail(ERR.ARG); } return ns.reduce((a, b) => { while (b) { [a, b] = [b, a % b]; } return a; }, 0); });
-  def('LCM', 1, -1, (A) => { const ns = A.numbers().map(Math.trunc); if (ns.some((x) => x < 0)) { return fail(ERR.ARG); } if (ns.some((x) => x === 0)) { return 0; } const g = (a, b) => { while (b) { [a, b] = [b, a % b]; } return a; }; return ns.reduce((a, b) => a / g(a, b) * b, 1); });
+  /** The whole numbers of GCD and LCM: a text or a single cell reads as a number (GCD("24"; 36) is 12), in a range only numbers count. */
+  function wholeNumbers(A) {
+    const out = [];
+    for (let i = 0; i < A.n; i++) {
+      const v = A.has(i) ? A.raw(i) : 0;
+      if (v instanceof RefList || v instanceof ArrayVal || (v instanceof RangeVal && !v.single)) { A.numbers(i, i + 1).forEach((x) => out.push(x)); } else { const x = deref(v, A.ctx); out.push(x == null ? 0 : toNum(x, A.L)); }
+    }
+    return out.map(Math.trunc);
+  }
+  def('GCD', 1, -1, (A) => { const ns = wholeNumbers(A); if (ns.some((x) => x < 0)) { return fail(ERR.ARG); } return ns.reduce((a, b) => { while (b) { [a, b] = [b, a % b]; } return a; }, 0); });
+  def('LCM', 1, -1, (A) => { const ns = wholeNumbers(A); if (ns.some((x) => x < 0)) { return fail(ERR.ARG); } if (ns.some((x) => x === 0)) { return 0; } const g = (a, b) => { while (b) { [a, b] = [b, a % b]; } return a; }; return ns.reduce((a, b) => a / g(a, b) * b, 1); });
   def('FACT', 1, 1, (A) => { const n = A.num(0); if (n < 0) { return fail(ERR.ARG); } return fakultaet(n); });
   def('RAND', 0, 0, () => Math.random());
   def('RANDBETWEEN', 2, 2, (A) => { const lo = Math.ceil(A.num(0)); const hi = Math.floor(A.num(1)); if (A.num(0) > A.num(1)) { return fail(ERR.ARG); } return lo + Math.floor(Math.random() * Math.max(0, hi - lo + 1)); });
-  def('SUMIF', 2, 3, (A, ctx) => { const test = A.ref(0, ERR.ARG); const sum = A.has(2) ? anchored(A.ref(2, ERR.ARG), test) : test; return ksum(numsOf(matchingCells(new Args(A.nodes.slice(0, 2), ctx), sum, 0, ctx))); });
+  def('SUMIF', 2, 3, (A, ctx) => { const test = A.ref(0, ERR.ARG); const sum = A.given(2) ? anchored(rangeGiven(A, 2), test) : test; return ksum(numsOf(matchingCells(new Args(A.nodes.slice(0, 2), ctx), sum, 0, ctx))); });
   def('SUMIFS', 3, -1, (A, ctx) => ksum(numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx))));
   def('SUMPRODUCT', 1, -1, (A) => {
     const arrs = [];
@@ -2028,13 +2040,13 @@
   def('STDEV', 1, -1, (A) => Math.sqrt(variance(A.numbers(0, undefined, true), true)));
   def('STDEVP', 1, -1, (A) => Math.sqrt(variance(A.numbers(0, undefined, true), false)));
   // an argument that is an error is no number but it is something: COUNT(1/0) is 0, COUNTA(1/0) 1 (as Calc and Excel)
-  def('COUNT', 1, -1, (A) => A.items(0, undefined, true).filter(({ v, ref }) => (ref ? typeof v === 'number' || typeof v === 'boolean' : (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && parseInput(v, A.L.id).t === 'n')))).length);
+  def('COUNT', 1, -1, (A) => A.items(0, undefined, true).filter(({ v, ref }) => (ref ? typeof v === 'number' || typeof v === 'boolean' : (v == null || typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && parseInput(v, A.L.id).t === 'n')))).length);
   def('COUNTA', 1, -1, (A) => {
-    if (A.flags) { return A.items().filter(({ v }) => v != null).length; }
+    if (A.flags) { return A.items().filter(({ v, ref }) => v != null || !ref).length; }
     // a formula cell counts without being worked out (Calc only looks whether a cell is empty)
     let n = 0;
     for (const node of A.nodes) {
-      if (node.k === 'empty') { continue; }
+      if (node.k === 'empty') { n++; continue; } // COUNTA(1;;2) is 3
       const v = orError(() => ev(node, A.ctx), node);
       if (v instanceof RangeVal) { const sh = v.sheet; eachCell(v, (r, c) => { const x = sh.cells.get(r * MAXC + c); if (x && (x.f || x.of || x.t === 's' || x.t === 'n' || x.t === 'b' || x.t === 'e')) { n++; } }); } else if (v instanceof ArrayVal) { v.rows.forEach((row) => row.forEach((x) => { if (x != null) { n++; } })); } else if (v != null) { n++; }
     }
@@ -2043,7 +2055,7 @@
   def('COUNTBLANK', 1, 1, (A, ctx) => { const rv = A.ref(0, ERR.ARG); let used = 0; eachCell(rv, (r, c) => { const v = ctx.cellValue(rv.sheet, r, c); if (v != null && v !== '') { used++; } }); return (rv.r1 - rv.r0 + 1) * (rv.c1 - rv.c0 + 1) - used; });
   def('COUNTIF', 2, 2, (A, ctx) => countMatching(A, ctx));
   def('COUNTIFS', 2, -1, (A, ctx) => countMatching(A, ctx));
-  def('AVERAGEIF', 2, 3, (A, ctx) => { const test = A.ref(0, ERR.ARG); const avg = A.has(2) ? anchored(A.ref(2, ERR.ARG), test) : test; const n = numsOf(matchingCells(new Args(A.nodes.slice(0, 2), ctx), avg, 0, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
+  def('AVERAGEIF', 2, 3, (A, ctx) => { const test = A.ref(0, ERR.ARG); const avg = A.given(2) ? anchored(rangeGiven(A, 2), test) : test; const n = numsOf(matchingCells(new Args(A.nodes.slice(0, 2), ctx), avg, 0, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
   def('AVERAGEIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
   def('MINIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? minOf(n) : 0; });
   def('MAXIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? maxOf(n) : 0; });
@@ -2057,7 +2069,7 @@
   def('FALSE', 0, 0, () => false);
   def('IF', 1, 3, (A, ctx) => (A.bool(0) ? (A.n > 1 ? (A.has(1) ? A.raw(1) : 0) : true) : (A.n > 2 ? (A.has(2) ? A.raw(2) : 0) : (ctx.over ? EMPTY_PATH : false))));
   def('IFS', 2, -1, (A) => { for (let i = 0; i + 1 < A.n; i += 2) { if (A.bool(i)) { return A.raw(i + 1); } } return fail(ERR.NA); });
-  def('SWITCH', 3, -1, (A) => { const ok = lookupMatcher(typeof A.val(0) === 'string' ? A.val(0).replace(/[*?~]/g, '~$&') : A.val(0), A.L); let i = 1; for (; i + 1 < A.n; i += 2) { if (ok(A.val(i))) { return A.raw(i + 1); } } return i < A.n ? A.raw(i) : fail(ERR.NA); });
+  def('SWITCH', 3, -1, (A) => { const q = A.has(0) ? A.val(0) : 0; const ok = lookupMatcher(typeof q === 'string' ? q.replace(/[*?~]/g, '~$&') : q == null ? '' : q, A.L); let i = 1; for (; i + 1 < A.n; i += 2) { const v = A.has(i) ? A.val(i) : null; if (ok(v == null ? (typeof q === 'number' || typeof q === 'boolean' ? 0 : '') : v)) { return A.raw(i + 1); } } return i < A.n ? A.raw(i) : fail(ERR.NA); });
   def('CHOOSE', 2, -1, (A) => { const i = Math.trunc(A.num(0)); if (i < 1 || i >= A.n) { return fail(ERR.ARG); } return A.raw(i); });
   const catchErr = (f, onErr) => { try { const v = f(); if (isErr(v)) { return onErr(v); } return v; } catch (e) { if (isErr(e)) { return onErr(e); } throw e; } };
   def('IFERROR', 2, 2, (A) => catchErr(() => { const v = A.val(0); return v == null ? 0 : v; }, () => A.raw(1)));
@@ -2085,19 +2097,32 @@
   const chars = (s) => Array.from(s);
   def('CONCATENATE', 0, -1, (A) => { let s = ''; for (let i = 0; i < A.n; i++) { s += toText(A.val(i)); } return s; });
   def('CONCAT', 1, -1, (A) => A.items().map(({ v }) => (isErr(v) ? fail(v.code) : v == null ? '' : toText(v))).join(''));
+  /** Every place of a range row by row, the empty ones included. */
+  function wholeRange(rv, ctx, fn) {
+    if ((rv.r1 - rv.r0 + 1) * (rv.c1 - rv.c0 + 1) > 4194304) { return fail(ERR.ARG); }
+    for (let r = rv.r0; r <= rv.r1; r++) { for (let c = rv.c0; c <= rv.c1; c++) { fn(ctx.cellValue(rv.sheet, r, c)); } }
+  }
   def('TEXTJOIN', 3, -1, (A) => {
     const delims = []; const d = A.raw(0);
-    if (d instanceof RangeVal || d instanceof ArrayVal) { new Args([A.nodes[0]], A.ctx).items().forEach(({ v }) => delims.push(toText(v))); } else { delims.push(toText(deref(d, A.ctx))); }
-    const skip = A.bool(1, true);
+    const text = (v) => (isErr(v) ? fail(v.code) : v == null ? '' : toText(v));
+    // the empty cells of a range have their place too: ";" and two empty cells are three separators
+    if (d instanceof RangeVal) { wholeRange(d, A.ctx, (v) => delims.push(text(v))); } else if (d instanceof ArrayVal) { d.rows.forEach((row) => row.forEach((v) => delims.push(text(v)))); } else { delims.push(text(deref(d, A.ctx))); }
+    const skip = A.bool(1, false);
     const parts = [];
-    A.items(2).forEach(({ v }) => { if (isErr(v)) { throw v; } const s = v == null ? '' : toText(v); if (skip && s === '') { return; } parts.push(s); });
+    const add = (v) => { const s = text(v); if (skip && s === '') { return; } parts.push(s); };
+    for (let i = 2; i < A.n; i++) {
+      const v = !skip && A.has(i) ? A.raw(i) : null;
+      if (v instanceof RangeVal) { wholeRange(v, A.ctx, add); } else { A.items(i, i + 1).forEach((it) => add(it.v)); }
+    }
     let out = '';
     parts.forEach((p, i) => { out += (i ? delims[(i - 1) % delims.length] : '') + p; });
     return out;
   });
   def('LEN', 1, 1, (A) => chars(A.str(0)).length);
-  def('LEFT', 1, 2, (A) => { const n = A.has(1) ? Math.trunc(A.num(1)) : 1; if (n < 0) { return fail(ERR.ARG); } return chars(A.str(0)).slice(0, n).join(''); });
-  def('RIGHT', 1, 2, (A) => { const n = A.has(1) ? Math.trunc(A.num(1)) : 1; if (n < 0) { return fail(ERR.ARG); } const s = chars(A.str(0)); return n > 0 ? s.slice(-n).join('') : ''; });
+  /** The number of characters of LEFT and RIGHT: 1 when not said, 0 when its place is empty. */
+  const charCount = (A) => { const n = A.given(1) ? A.num(1) : 1; return n < 0 ? fail(ERR.ARG) : Math.trunc(n); };
+  def('LEFT', 1, 2, (A) => { const n = charCount(A); return chars(A.str(0)).slice(0, n).join(''); });
+  def('RIGHT', 1, 2, (A) => { const n = charCount(A); const s = chars(A.str(0)); return n > 0 ? s.slice(-n).join('') : ''; });
   def('MID', 3, 3, (A) => { const s = Math.trunc(A.num(1)); const n = Math.trunc(A.num(2)); if (s < 1 || n < 0) { return fail(ERR.ARG); } return chars(A.str(0)).slice(s - 1, s - 1 + n).join(''); });
   def('UPPER', 1, 1, (A) => A.str(0).toUpperCase());
   def('LOWER', 1, 1, (A) => A.str(0).toLowerCase());
@@ -2111,14 +2136,14 @@
   def('UNICHAR', 1, 1, (A) => { const n = Math.trunc(A.num(0)); if (n < 0 || n > 0x10FFFF) { return fail(ERR.ARG); } return String.fromCodePoint(n); });
   def('UNICODE', 1, 1, (A) => { const s = A.str(0); if (!s) { return fail(ERR.PARAM); } return s.codePointAt(0); });
   def('FIND', 2, 3, (A) => {
-    const what = A.str(0); const where = chars(A.str(1)); const start = A.has(2) ? Math.trunc(A.num(2)) : 1;
+    const what = A.str(0); const where = chars(A.str(1)); const start = A.given(2) ? Math.trunc(A.num(2)) : 1;
     if (what === '' || start < 1 || start > where.length) { return fail(ERR.VALUE); }
     const idx = where.slice(start - 1).join('').indexOf(what);
     if (idx < 0) { return fail(ERR.VALUE); }
     return start + chars(where.slice(start - 1).join('').slice(0, idx)).length;
   });
   def('SEARCH', 2, 3, (A) => {
-    const what = A.str(0); const where = chars(A.str(1)); const start = A.has(2) ? Math.trunc(A.num(2)) : 1;
+    const what = A.str(0); const where = chars(A.str(1)); const start = A.given(2) ? Math.trunc(A.num(2)) : 1;
     if (start < 1) { return fail(ERR.ARG); }
     if (what === '' || start > where.length) { return fail(ERR.VALUE); }
     const hay = where.slice(start - 1);
@@ -2137,10 +2162,10 @@
   });
   def('SUBSTITUTE', 3, 4, (A) => {
     const text = A.str(0); const old = A.str(1); const neu = A.str(2);
+    const k = A.given(3) ? Math.trunc(A.num(3)) : 0;
+    if (A.given(3) && k < 1) { return fail(ERR.ARG); }
     if (old === '') { return text; }
-    if (!A.has(3)) { return text.split(old).join(neu); }
-    const k = Math.trunc(A.num(3));
-    if (k < 1) { return fail(ERR.ARG); }
+    if (!A.given(3)) { return text.split(old).join(neu); }
     let idx = -1; let count = 0;
     for (;;) { idx = text.indexOf(old, idx + 1); if (idx < 0) { return text; } count++; if (count === k) { return text.slice(0, idx) + neu + text.slice(idx + old.length); } }
   });
@@ -2153,10 +2178,10 @@
     if (typeof v === 'string') { const p = parseInput(v, A.L.id); if (p.t !== 'n' && p.t !== 'b') { return out(v, 's'); } return out(p.v, p.t); }
     return out(v == null ? 0 : v, typeof v === 'boolean' ? 'b' : 'n');
   });
-  def('VALUE', 1, 1, (A) => { const v = A.val(0); if (typeof v === 'number') { return v; } if (typeof v === 'boolean') { return v ? 1 : 0; } const p = parseInput(v == null ? '' : String(v), A.L.id); return p.t === 'n' ? p.v : p.t === 'b' ? (p.v ? 1 : 0) : fail(ERR.ARG); });
+  def('VALUE', 1, 1, (A) => { const v = A.val(0); if (v == null) { return 0; } if (typeof v === 'number') { return v; } if (typeof v === 'boolean') { return v ? 1 : 0; } const p = parseInput(String(v), A.L.id); return p.t === 'n' ? p.v : p.t === 'b' ? (p.v ? 1 : 0) : fail(ERR.ARG); });
   def('FIXED', 1, 3, (A) => { const d = A.has(1) ? Math.trunc(A.num(1)) : 2; const noCommas = A.bool(2, false); const n = roundHalfAway(A.num(0), d); return format(n, 'n', (noCommas ? '0' : '#,##0') + (d > 0 ? '.' + '0'.repeat(d) : ''), A.L.id); });
   // two decimals unless told otherwise, and in Japanese the full-width yen sign (Calc ja-JP measured: DOLLAR(255) is ￥255.00, DOLLAR(-5) -￥5.00)
-  def('DOLLAR', 1, 2, (A) => { const d = A.has(1) ? Math.trunc(A.num(1)) : 2; const n = roundHalfAway(A.num(0), d); const code = '"' + (A.L.id === 'ja' ? '￥' : A.L.currency) + '"#,##0' + (d > 0 ? '.' + '0'.repeat(d) : ''); return format(n, 'n', code, A.L.id); });
+  def('DOLLAR', 1, 2, (A) => { const d = A.given(1) ? Math.trunc(A.num(1)) : 2; const n = roundHalfAway(A.num(0), d); const code = '"' + (A.L.id === 'ja' ? '￥' : A.L.currency) + '"#,##0' + (d > 0 ? '.' + '0'.repeat(d) : ''); return format(n, 'n', code, A.L.id); });
   def('T', 1, 1, (A) => { const v = A.val(0); return typeof v === 'string' ? v : ''; });
   def('N', 1, 1, (A) => { const v = A.val(0); return typeof v === 'number' ? v : typeof v === 'boolean' ? (v ? 1 : 0) : 0; });
 
@@ -2217,7 +2242,7 @@
   }
   function exactFind(list, q, L) { const ok = lookupMatcher(q, L); for (let i = 0; i < list.length; i++) { if (ok(list[i])) { return i; } } return -1; }
   function hvlookup(A, ctx, byRow) {
-    const q = A.val(0); const rng = lookupArea(A, 1); const idx = Math.trunc(A.num(2)); const sorted = A.has(3) ? A.bool(3) : true;
+    const q = A.val(0); const rng = lookupArea(A, 1); const idx = Math.trunc(A.num(2)); const sorted = A.given(3) ? A.bool(3) : true;
     const size = byRow ? areaH(rng) : areaW(rng);
     if (idx < 1 || idx > size) { return fail(ERR.ARG); }
     if (q == null) { return fail(ERR.NA); }
@@ -2239,11 +2264,12 @@
     const keys = vector(rng, ctx, byRow, 0);
     const pos = approxFind(keys, q, ctx.L);
     if (pos < 0) { return fail(ERR.NA); }
+    if (A.given(2) && !A.has(2)) { return fail(ERR.NA); }
     if (A.has(2)) { const res = lookupArea(A, 2); const resByRow = areaW(res) - 1 > areaH(res) - 1; return shownEmpty(resByRow ? areaAt(res, 0, pos) : areaAt(res, pos, 0)); }
     return shownEmpty(byRow ? areaAt(rng, areaH(rng) - 1, pos) : areaAt(rng, pos, areaW(rng) - 1));
   });
   def('MATCH', 2, 3, (A, ctx) => {
-    const q = A.val(0); const rng = lookupArea(A, 1); const type = A.has(2) ? A.num(2) : 1;
+    const q = A.val(0); const rng = lookupArea(A, 1); const type = A.given(2) ? A.num(2) : 1;
     if (areaH(rng) > 1 && areaW(rng) > 1) { return fail(ERR.PARAM); }
     const keys = vector(rng, ctx, areaW(rng) > 1, 0);
     const pos = type === 0 ? exactFind(keys, q, ctx.L) : approxFind(keys, q, ctx.L, type < 0);
@@ -2374,14 +2400,14 @@
   def('MINUTE', 1, 1, (A) => timeParts(dateArg(A, 0)).m);
   def('SECOND', 1, 1, (A) => timeParts(dateArg(A, 0)).s);
   def('WEEKDAY', 1, 2, (A) => {
-    const d = dayOfWeek(dateArg(A, 0)); const type = A.has(1) ? Math.trunc(A.num(1)) : 1;
+    const d = dayOfWeek(dateArg(A, 0)); const type = A.given(1) ? Math.trunc(A.num(1)) : 1;
     if (type === 1) { return d + 1; }
     if (type === 2 || type === 11) { return ((d + 6) % 7) + 1; }
     if (type === 3) { return (d + 6) % 7; }
     if (type >= 12 && type <= 17) { const start = (type - 10) % 7; return ((d - start + 7) % 7) + 1; }
     return fail(ERR.ARG);
   });
-  def('WEEKNUM', 1, 2, (A) => weekNum(dateArg(A, 0), A.has(1) ? Math.trunc(A.num(1)) : 1));
+  def('WEEKNUM', 1, 2, (A) => weekNum(dateArg(A, 0), A.given(1) ? Math.trunc(A.num(1)) : 1));
   def('DAYS', 2, 2, (A) => Math.floor(dateArg(A, 0)) - Math.floor(dateArg(A, 1)));
   def('DATEDIF', 3, 3, (A) => {
     const d1 = Math.floor(dateArg(A, 0)); const d2 = Math.floor(dateArg(A, 1)); const unit = A.str(2).toUpperCase();
@@ -2438,7 +2464,9 @@
 
   // information
   const cellOf = (A, i) => { const v = A.raw(i); if (v instanceof RangeVal) { return v; } return null; };
-  def('ISBLANK', 1, 1, (A) => { const rv = cellOf(A, 0); return !!rv && rv.single && A.ctx.cellValue(rv.sheet, rv.r0, rv.c0) == null; });
+  /** The cell an argument points at; for ISBLANK and ISFORMULA an error is not one (they answer FALSE, as in Calc and Excel). */
+  const cellOrNone = (A) => { try { return cellOf(A, 0); } catch (e) { if (isErr(e)) { return null; } throw e; } };
+  def('ISBLANK', 1, 1, (A) => { const rv = cellOrNone(A); return !!rv && rv.single && A.ctx.cellValue(rv.sheet, rv.r0, rv.c0) == null; });
   const isType = (A, test) => catchErr(() => test(A.val(0)), () => false);
   def('ISNUMBER', 1, 1, (A) => isType(A, (v) => typeof v === 'number' || typeof v === 'boolean'));
   def('ISTEXT', 1, 1, (A) => isType(A, (v) => typeof v === 'string'));
@@ -2446,7 +2474,7 @@
   def('ISERROR', 1, 1, (A) => catchErr(() => { A.val(0); return false; }, () => true));
   def('ISERR', 1, 1, (A) => catchErr(() => { A.val(0); return false; }, (e) => e.code !== ERR.NA));
   def('ISNA', 1, 1, (A) => catchErr(() => { A.val(0); return false; }, (e) => e.code === ERR.NA));
-  def('ISFORMULA', 1, 1, (A) => { const rv = cellOf(A, 0); if (!rv) { return false; } const cell = rv.sheet.cells.get(rv.r0 * MAXC + rv.c0); return !!(cell && (cell.f || cell.of)); });
+  def('ISFORMULA', 1, 1, (A) => { const rv = cellOrNone(A); if (!rv) { return false; } const cell = rv.sheet.cells.get(rv.r0 * MAXC + rv.c0); return !!(cell && (cell.f || cell.of)); });
   def('NA', 0, 0, () => fail(ERR.NA));
   def('TYPE', 1, 1, (A) => { if (A.nodes[0].k === 'array') { return 64; } const rv = catchErr(() => cellOf(A, 0), () => null); if (rv) { if (!rv.single) { return fail(ERR.VALUE); } const cell = rv.sheet.cells.get(rv.r0 * MAXC + rv.c0); if (cell && cell.f) { return 8; } } return catchErr(() => { const v = A.val(0); return typeof v === 'string' ? 2 : 1; }, () => 16); });
 
@@ -2456,7 +2484,7 @@
   def('PMT', 3, 5, (A) => { const n = A.num(1); if (n === 0) { return fail(ERR.NUM); } return checkFinite(pmtOf(A.num(0), n, A.num(2), A.num(3, 0), A.num(4, 0) ? 1 : 0)); });
   def('FV', 3, 5, (A) => checkFinite(fvOf(A.num(0), A.num(1), A.num(2), A.num(3, 0), A.num(4, 0) ? 1 : 0)));
   def('PV', 3, 5, (A) => { const r = A.num(0); const n = A.num(1); const pmt = A.num(2); const fv = A.num(3, 0); const type = A.num(4, 0) ? 1 : 0; if (r === 0) { return -(fv + pmt * n); } return checkFinite(-(fv + pmt * (1 + r * type) * (xpow(1 + r, n) - 1) / r) / xpow(1 + r, n)); });
-  def('NPV', 2, -1, (A) => { const r = A.num(0); const k = new KSum(); let i = 1; A.items(1).forEach(({ v }) => { if (typeof v === 'number') { k.add(v / xpow(1 + r, i)); i++; } else if (isErr(v)) { throw v; } }); return k.value; });
+  def('NPV', 2, -1, (A) => { const r = A.num(0); const k = new KSum(); let i = 1; A.items(1).forEach(({ v, ref }) => { if (isErr(v)) { throw v; } if (v == null && !ref) { v = 0; } if (typeof v === 'number' || typeof v === 'boolean') { k.add(numOf(v) / xpow(1 + r, i)); i++; } else if (!ref && typeof v === 'string') { return fail(ERR.PARAM); } }); return k.value; });
   def('IRR', 1, 2, (A) => {
     const vals = A.items(0, 1).map(({ v }) => v).filter((v) => typeof v === 'number');
     let x = A.has(1) ? A.num(1) : 0.1;
@@ -3360,7 +3388,7 @@
   fx('MODE.SNGL', 1, -1, 'number 1; number 2; …', 'The most frequent number (the first one found).', (A) => modeMS(A, true));
   fx('MODE.MULT', 1, -1, 'number 1; number 2; …', 'The most frequent numbers, as a column.', (A) => modeMS(A, false));
   fx('PROB', 3, 4, 'data; probabilities; start; end', 'The probability that values lie between two limits.', (A) => {
-    const up0 = A.num(2); const lo0 = A.n >= 4 && A.has(3) ? A.num(3) : up0;
+    const up0 = A.num(2); const lo0 = A.given(3) ? A.num(3) : up0;
     const hi = Math.max(up0, lo0); const lo = Math.min(up0, lo0);
     const W = A.matrix(0); const P = A.matrix(1);
     if (W.h !== P.h || W.w !== P.w || !W.h || !W.w) { return fail(ERR.NA); }
@@ -4994,7 +5022,7 @@
   fx('CURRENT', 0, 0, '', 'The value of the formula worked out so far (=1+2+CURRENT() is 6).', (A, ctx) => { const v = ctx.cur; if (v == null) { return 0; } if (isErr(v)) { throw v; } return v; });
   fx('AREAS', 1, 1, 'reference', 'The number of areas in a reference.', (A) => { const v = A.raw(0); if (v instanceof RefList) { return v.areas.length; } if (!(v instanceof RangeVal)) { if (isErr(v)) { throw v; } return fail(ERR.PARAM); } return 1; });
   fx('STYLE', 1, 3, 'style; time; style 2', 'Applies a cell style (in CalcBase: answers 0, the style is set with the toolbar).', () => 0);
-  fx('HYPERLINK', 1, 2, 'URL; cell text', 'A link: the cell shows the text (or the URL).', (A) => (A.n === 2 && A.has(1) ? A.val(1) : A.str(0)));
+  fx('HYPERLINK', 1, 2, 'URL; cell text', 'A link: the cell shows the text (or the URL).', (A) => (A.given(1) ? (A.has(1) ? A.val(1) : 0) : A.str(0)));
 
   // engineering (LibreOffice's Analysis add-in)
   GRP = 'Engineering';
