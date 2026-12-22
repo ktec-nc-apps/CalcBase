@@ -4715,8 +4715,8 @@
   fx('SYD', 4, 4, 'cost; salvage; life; period', 'Sum-of-years’ digits depreciation for a period.', (A) => { const c = A.num(0); const s = A.num(1); const l = A.num(2); const p = A.num(3); return ((c - s) * (l - p + 1)) / ((l * (l + 1)) / 2); });
   function ddb(cost, salvage, life, period, factor) {
     let rate = factor / life; let old;
-    if (rate >= 1) { rate = 1; old = period === 1 ? cost : 0; } else { old = cost * xpow(1 - rate, period - 1); }
-    const nw = cost * xpow(1 - rate, period);
+    if (rate >= 1) { rate = 1; old = period === 1 ? cost : 0; } else { old = cost * growth(-rate, period - 1).g; }
+    const nw = cost * growth(-rate, period).g;
     const d = nw < salvage ? old - salvage : old - nw;
     return d < 0 ? 0 : d;
   }
@@ -4734,8 +4734,21 @@
     if (p > l) { d = -new LSum(sum.get()).add(-c).get() * rate * (12 - months) / 12; }
     return d;
   });
+  /** What the declining balance alone writes off in the periods after `from` up to `to` (whole numbers), as one sum. */
+  function ddbSpan(cost, salvage, life, factor, from, to) {
+    const rate = Math.min(1, factor / life);
+    const written = (n) => (n <= 0 ? 0 : Math.min(cost - salvage, rate === 1 ? cost : -cost * growth(-rate, n).m));
+    return Math.max(0, written(to) - written(from));
+  }
   function interVDB(cost, salvage, life, life1, period, factor) {
     const v = new LSum(0); const intEnd = approxCeil(period); const loopEnd = intEnd;
+    if (loopEnd > 100000) {
+      // the straight line takes over once and for all: the period where it does is found by halving, the rest are sums
+      const rest = (i) => cost - salvage - ddbSpan(cost, salvage, life, factor, 0, i - 1);
+      let lo = 0; let hi = loopEnd + 1;
+      while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (rest(mid) / (life1 - (mid - 1)) > ddb(cost, salvage, life, mid, factor)) { hi = mid; } else { lo = mid; } }
+      return ddbSpan(cost, salvage, life, factor, 0, hi - 1) + (hi > loopEnd ? 0 : (loopEnd - hi + 1) * (rest(hi) / (life1 - (hi - 1))));
+    }
     let sln = 0; let rest = cost - salvage; let nowSln = false;
     for (let i = 1; i <= loopEnd; i++) {
       let term;
@@ -4752,6 +4765,7 @@
     const is = approxFloor(start); const ie = approxCeil(end);
     if (noSwitch) {
       const v = new LSum(0);
+      if (ie - is > 100000) { return v.add(ddbSpan(cost, salvage, life, factor, is, ie)).add(-ddb(cost, salvage, life, is + 1, factor) * (start - is)).add(-ddb(cost, salvage, life, ie, factor) * (ie - end)).get(); }
       for (let i = is + 1; i <= ie; i++) { let t = ddb(cost, salvage, life, i, factor); if (i === is + 1) { t *= Math.min(end, is + 1) - start; } else if (i === ie) { t *= end + 1 - ie; } v.add(t); }
       return v.get();
     }
@@ -5348,12 +5362,20 @@
   fx('ERF', 1, 2, 'lower limit; upper limit', 'The error function (from 0, or between two limits).', (A) => { const ll = A.num(0); const v = A.has(1) ? erf(A.num(1)) - erf(ll) : erf(ll); return isFinite(v) ? v : fail(ERR.ARG); });
   fx('ERFC', 1, 1, 'lower limit', 'The complementary error function.', (A) => erfc(A.num(0)));
   // Bessel functions (Deuflhard and Hohmann's adjoint summation for J and Y, the series for I, polynomials for K)
+  /** J and Y of an order far below x (Hankel's expansion); the quarter turns of the order are taken exactly. */
+  function besselFar(x, n) {
+    const s = Math.sin(x); const c = Math.cos(x); const turn = [[c + s, s - c], [s - c, -c - s], [-c - s, c - s], [c - s, c + s]][n % 4];
+    const m = 4 * n * n; const e = 8 * x;
+    const P = 1 - (m - 1) * (m - 9) / (2 * e * e) * (1 - (m - 25) * (m - 49) / (12 * e * e)); const Q = (m - 1) / e * (1 - (m - 9) * (m - 25) / (6 * e * e));
+    const f = Math.sqrt(1 / Math.PI / x);
+    return { j: f * (P * turn[0] - Q * turn[1]), y: f * (P * turn[1] + Q * turn[0]) };
+  }
   function besselJ(x, N) {
     if (N < 0) { return fail(ERR.ARG); }
     if (x === 0) { return N === 0 ? 1 : 0; }
     const sign = N % 2 === 1 && x < 0 ? -1 : 1; const X = Math.abs(x);
     const maxIt = 9000000; const est = X * 1.5 + N; const asym = xpow(X, 0.4) > N;
-    if (est > maxIt) { if (!asym) { return fail(ERR.CONV); } return sign * Math.sqrt(2 / Math.PI / X) * Math.cos(X - N * Math.PI / 2 - Math.PI / 4); }
+    if (est > maxIt) { if (!asym) { return fail(ERR.CONV); } return sign * besselFar(X, N).j; }
     const eps = 1e-15; let found = false; let k = 0; let u; let mBar; let gBar; let gdu; let g = 0; let du = 0; let fBar = -1;
     if (N === 0) { u = 1; gdu = 0; gBar = -2 / X; du = gdu / gBar; u = u + du; g = -1 / gBar; fBar = fBar * g; k = 2; } else {
       u = 0;
@@ -5367,17 +5389,33 @@
   function besselI(x, n) {
     if (n < 0) { return fail(ERR.ARG); }
     const xh = x / 2; let t = 1;
-    for (let k = 1; k <= n; ++k) { t = t / k * xh; }
+    if (n > 1000 || Math.abs(xh) > 700) { const m = Math.abs(xh); t = m === 0 ? 0 : xexp(m - stirlingRest(n) - deviance(n, m)) / Math.sqrt(2 * Math.PI * n); if (x < 0 && n % 2 === 1) { t = -t; } } else { for (let k = 1; k <= n; ++k) { t = t / k * xh; } }
     let r = t;
-    if (t !== 0) { let k = 1; do { t = t * xh / k * xh / (k + n); r += t; k++; } while (Math.abs(t) > Math.abs(r) * 1e-15 && k < 2000); }
+    if (t !== 0) { let k = 1; do { t = t * xh / k * xh / (k + n); r += t; k++; } while (Math.abs(t) > Math.abs(r) * 1e-17 && k < 2000000); }
     return r;
   }
-  function besselK0(x) { if (x <= 2) { const h = x * 0.5; const y = h * h; return -xlog(h) * besselI(x, 0) + (-0.57721566 + y * (0.42278420 + y * (0.23069756 + y * (0.3488590e-1 + y * (0.262698e-2 + y * (0.10750e-3 + y * 0.74e-5)))))); } const y = 2 / x; return xexp(-x) / Math.sqrt(x) * (1.25331414 + y * (-0.7832358e-1 + y * (0.2189568e-1 + y * (-0.1062446e-1 + y * (0.587872e-2 + y * (-0.251540e-2 + y * 0.53208e-3)))))); }
-  function besselK1(x) { if (x <= 2) { const h = x * 0.5; const y = h * h; return xlog(h) * besselI(x, 1) + (1 + y * (0.15443144 + y * (-0.67278579 + y * (-0.18156897 + y * (-0.1919402e-1 + y * (-0.110404e-2 + y * -0.4686e-4)))))) / x; } const y = 2 / x; return xexp(-x) / Math.sqrt(x) * (1.25331414 + y * (0.23498619 + y * (-0.3655620e-1 + y * (0.1504268e-1 + y * (-0.780353e-2 + y * (0.325614e-2 + y * -0.68245e-3)))))); }
-  function besselK(x, n) { if (n === 0) { return besselK0(x); } if (n === 1) { return besselK1(x); } const tox = 2 / x; let km = besselK0(x); let k = besselK1(x); for (let i = 1; i < n; i++) { const kp = km + i * tox * k; km = k; k = kp; } return k; }
+  /**
+   * K of any order: half the integral of exp(nt − x cosh t), from the largest value outwards. The plain sum of equally
+   * wide steps is exact to the last digits for such a curve, and nothing is subtracted.
+   */
+  function besselK(x, n) {
+    const top = Math.asinh(n / x); const peak = Math.hypot(n, x); // t of the largest value, and x cosh t there
+    const h = Math.min(0.125, 0.7 / Math.sqrt(peak));
+    const s = new LSum(1);
+    for (const way of [1, -1]) {
+      for (let i = 1; i < 100000; i++) {
+        const d = way * i * h; const sh = Math.sinh(d / 2);
+        const away = Math.abs(d) < 0.1 ? d * d * d / 6 * (1 + d * d / 20 * (1 + d * d / 42 * (1 + d * d / 72))) : Math.sinh(d) - d;
+        const v = Math.exp(-peak * 2 * sh * sh - n * away);
+        s.add(v); if (v < 1e-18 * s.get()) { break; }
+      }
+    }
+    // exp(n·top − peak), written with n·asinh(n/x)
+    return h / 2 * s.get() * xexp(n === 0 ? -x : n * top - peak);
+  }
   function besselY0(x) {
     if (x <= 0 || Math.abs(x) > 9223372036854775808 * 4) { return fail(ERR.ARG); }
-    if (x > 5.0e+6) { return Math.sqrt(1 / Math.PI / x) * (Math.sin(x) - Math.cos(x)); }
+    if (x > 5.0e+6) { return besselFar(x, 0).y; }
     const eps = 1e-15; const EG = 0.57721566490153286060;
     let alpha = xlog(x / 2) + EG; let u = alpha; let k = 1; let gdu = 0; let gBar = -2 / x; let du = gdu / gBar; let g = -1 / gBar; let fBar = -1 * g; let sa = 1; let found = false;
     k = k + 1;
@@ -5387,7 +5425,7 @@
   }
   function besselY1(x) {
     if (x <= 0 || Math.abs(x) > 9223372036854775808 * 4) { return fail(ERR.ARG); }
-    if (x > 5.0e+6) { return -Math.sqrt(1 / Math.PI / x) * (Math.sin(x) + Math.cos(x)); }
+    if (x > 5.0e+6) { return besselFar(x, 1).y; }
     const eps = 1e-15; const EG = 0.57721566490153286060;
     let alpha = 1 / x; let fBar = -1; let u = alpha; let k = 1;
     alpha = 1 - EG - xlog(x / 2);
@@ -5397,7 +5435,7 @@
     if (!found) { return fail(ERR.CONV); }
     return -u * 2 / Math.PI;
   }
-  function besselY(x, n) { if (n === 0) { return besselY0(x); } if (n === 1) { return besselY1(x); } const tox = 2 / x; let ym = besselY0(x); let y = besselY1(x); for (let i = 1; i < n; i++) { const yp = i * tox * y - ym; ym = y; y = yp; } return y; }
+  function besselY(x, n) { if (n === 0) { return besselY0(x); } if (n === 1) { return besselY1(x); } const tox = 2 / x; let ym = besselY0(x); let y = besselY1(x); for (let i = 1; i < n && isFinite(y); i++) { if (i > 20000000) { return fail(ERR.CONV); } const yp = i * tox * y - ym; ym = y; y = yp; } return y; }
   fx('BESSELJ', 2, 2, 'x; order', 'The Bessel function of the first kind J.', (A) => fin(besselJ(A.num(0), int32(A.num(1)))));
   fx('BESSELI', 2, 2, 'x; order', 'The modified Bessel function I.', (A) => fin(besselI(A.num(0), int32(A.num(1)))));
   fx('BESSELK', 2, 2, 'x; order', 'The modified Bessel function K.', (A) => { const x = A.num(0); const n = int32(A.num(1)); if (n < 0 || x <= 0) { return fail(ERR.ARG); } return fin(besselK(x, n)); });
@@ -5457,14 +5495,15 @@
     cos: (z) => { arcOkC(z.r); return z.i ? { r: Math.cos(z.r) * Math.cosh(z.i), i: -(Math.sin(z.r) * Math.sinh(z.i)), c: z.c } : { r: Math.cos(z.r), i: 0, c: z.c }; },
     exp: (z) => { const e = xexp(z.r); return { r: e * Math.cos(z.i), i: e * Math.sin(z.i), c: z.c }; },
     ln: (z) => { if (z.r === 0 && z.i === 0) { return fail(ERR.ARG); } const a = cxAbs(z); let i = Math.acos(z.r / a); if (z.i < 0) { i = -i; } return { r: xlog(a), i, c: z.c }; },
-    tan: (z) => { if (z.i) { arcOkC(2 * z.r); const s = 1 / (Math.cos(2 * z.r) + Math.cosh(2 * z.i)); return { r: Math.sin(2 * z.r) * s, i: Math.sinh(2 * z.i) * s, c: z.c }; } arcOkC(z.r); return { r: Math.tan(z.r), i: 0, c: z.c }; },
-    sec: (z) => { if (z.i) { arcOkC(2 * z.r); const s = 1 / (Math.cosh(2 * z.i) + Math.cos(2 * z.r)); return { r: 2 * Math.cos(z.r) * Math.cosh(z.i) * s, i: 2 * Math.sin(z.r) * Math.sinh(z.i) * s, c: z.c }; } arcOkC(z.r); return { r: 1 / Math.cos(z.r), i: 0, c: z.c }; },
-    csc: (z) => { if (z.i) { arcOkC(2 * z.r); const s = 1 / (Math.cosh(2 * z.i) - Math.cos(2 * z.r)); return { r: 2 * Math.sin(z.r) * Math.cosh(z.i) * s, i: -2 * Math.cos(z.r) * Math.sinh(z.i) * s, c: z.c }; } arcOkC(z.r); return { r: 1 / Math.sin(z.r), i: 0, c: z.c }; },
-    cot: (z) => { if (z.i) { arcOkC(2 * z.r); const s = 1 / (Math.cosh(2 * z.i) - Math.cos(2 * z.r)); return { r: Math.sin(2 * z.r) * s, i: -(Math.sinh(2 * z.i) * s), c: z.c }; } arcOkC(z.r); return { r: 1 / Math.tan(z.r), i: 0, c: z.c }; },
+    // each divided through by cosh², so that nothing overflows and nothing is subtracted
+    tan: (z) => { arcOkC(z.r); if (!z.i) { return { r: Math.tan(z.r), i: 0, c: z.c }; } const s = Math.sin(z.r); const c = Math.cos(z.r); const u = 1 / Math.cosh(z.i); const t = Math.tanh(z.i); const q = c * u * (c * u) + t * t; return { r: s * u * (c * u) / q, i: t / q, c: z.c }; },
+    sec: (z) => { arcOkC(z.r); if (!z.i) { return { r: 1 / Math.cos(z.r), i: 0, c: z.c }; } const s = Math.sin(z.r); const c = Math.cos(z.r); const u = 1 / Math.cosh(z.i); const t = Math.tanh(z.i); const q = c * u * (c * u) + t * t; return { r: c * u / q, i: s * t * u / q, c: z.c }; },
+    csc: (z) => { arcOkC(z.r); if (!z.i) { return { r: 1 / Math.sin(z.r), i: 0, c: z.c }; } const s = Math.sin(z.r); const c = Math.cos(z.r); const u = 1 / Math.cosh(z.i); const t = Math.tanh(z.i); const q = s * u * (s * u) + t * t; return { r: s * u / q, i: -c * t * u / q, c: z.c }; },
+    cot: (z) => { arcOkC(z.r); if (!z.i) { return { r: 1 / Math.tan(z.r), i: 0, c: z.c }; } const s = Math.sin(z.r); const c = Math.cos(z.r); const u = 1 / Math.cosh(z.i); const t = Math.tanh(z.i); const q = s * u * (s * u) + t * t; return { r: s * u * (c * u) / q, i: -t / q, c: z.c }; },
     sinh: (z) => { arcOkC(z.r); return z.i ? { r: Math.sinh(z.r) * Math.cos(z.i), i: Math.cosh(z.r) * Math.sin(z.i), c: z.c } : { r: Math.sinh(z.r), i: 0, c: z.c }; },
     cosh: (z) => { arcOkC(z.r); return z.i ? { r: Math.cosh(z.r) * Math.cos(z.i), i: Math.sinh(z.r) * Math.sin(z.i), c: z.c } : { r: Math.cosh(z.r), i: 0, c: z.c }; },
-    sech: (z) => { if (z.i) { arcOkC(2 * z.r); const s = 1 / (Math.cosh(2 * z.r) + Math.cos(2 * z.i)); return { r: 2 * Math.cosh(z.r) * Math.cos(z.i) * s, i: -(2 * Math.sinh(z.r) * Math.sin(z.i) * s), c: z.c }; } arcOkC(z.r); return { r: 1 / Math.cosh(z.r), i: 0, c: z.c }; },
-    csch: (z) => { if (z.i) { arcOkC(2 * z.r); const s = 1 / (Math.cosh(2 * z.r) - Math.cos(2 * z.i)); return { r: 2 * Math.sinh(z.r) * Math.cos(z.i) * s, i: -(2 * Math.cosh(z.r) * Math.sin(z.i) * s), c: z.c }; } arcOkC(z.r); return { r: 1 / Math.sinh(z.r), i: 0, c: z.c }; },
+    sech: (z) => { arcOkC(z.r); if (!z.i) { return { r: 1 / Math.cosh(z.r), i: 0, c: z.c }; } const s = Math.sin(z.i); const c = Math.cos(z.i); const u = 1 / Math.cosh(z.r); const t = Math.tanh(z.r); const q = t * t + c * u * (c * u); return { r: c * u / q, i: -t * s * u / q, c: z.c }; },
+    csch: (z) => { arcOkC(z.r); if (!z.i) { return { r: 1 / Math.sinh(z.r), i: 0, c: z.c }; } const s = Math.sin(z.i); const c = Math.cos(z.i); const u = 1 / Math.cosh(z.r); const t = Math.tanh(z.r); const q = t * t + s * u * (s * u); return { r: t * c * u / q, i: -s * u / q, c: z.c }; },
   };
   fx('COMPLEX', 2, 3, 'real part; imaginary part; suffix', 'A complex number as text from its parts.', (A) => { const r = A.num(0); const i = A.num(1); let c = 'i'; if (A.has(2)) { const s = A.str(2); if (s !== 'i' && s !== '' && s !== 'j') { return fail(ERR.ARG); } c = s === 'j' ? 'j' : 'i'; } return cxText({ r, i, c }); });
   fx('IMREAL', 1, 1, 'complex number', 'The real part of a complex number.', (A) => cxArg(A, 0).r);
@@ -5491,7 +5530,68 @@
   fx('IMLOG2', 1, 1, 'complex number', 'The base-2 logarithm of a complex number.', (A) => { const z = CX.ln(cxArg(A, 0)); return cxText({ r: z.r * Math.LOG2E, i: z.i * Math.LOG2E, c: z.c }); });
   [['IMSIN', 'sin', 'sine'], ['IMCOS', 'cos', 'cosine'], ['IMTAN', 'tan', 'tangent'], ['IMSEC', 'sec', 'secant'], ['IMCSC', 'csc', 'cosecant'], ['IMCOT', 'cot', 'cotangent'], ['IMSINH', 'sinh', 'hyperbolic sine'], ['IMCOSH', 'cosh', 'hyperbolic cosine'], ['IMSECH', 'sech', 'hyperbolic secant'], ['IMCSCH', 'csch', 'hyperbolic cosecant']].forEach(([name, f, what]) => fx(name, 1, 1, 'complex number', 'The ' + what + ' of a complex number.', (A) => cxText(CX[f](cxArg(A, 0)))));
   // CONVERT: LibreOffice's table of units (name, factor to the class's base, class, prefixes allowed, offset for temperatures)
-  const UNITS = [["g",1.0000000000000000E00,0,1],["sg",6.8522050005347800E-05,0,0],["lbm",2.2046229146913400E-03,0,0],["u",6.0221370000000000E23,0,1],["ozm",3.5273971800362700E-02,0,0],["stone",1.574730e-04,0,0],["ton",1.102311e-06,0,0],["grain",1.543236E01,0,0],["pweight",7.054792E-01,0,0],["hweight",1.968413E-05,0,0],["shweight",2.204623E-05,0,0],["brton",9.842065E-07,0,0],["cwt",2.2046226218487758E-05,0,0],["shweight",2.2046226218487758E-05,0,0],["uk_cwt",1.9684130552221213E-05,0,0],["lcwt",1.9684130552221213E-05,0,0],["hweight",1.9684130552221213E-05,0,0],["uk_ton",9.8420652761106063E-07,0,0],["LTON",9.8420652761106063E-07,0,0],["m",1.0000000000000000E00,1,1],["mi",6.2137119223733397E-04,1,0],["Nmi",5.3995680345572354E-04,1,0],["in",3.9370078740157480E01,1,0],["ft",3.2808398950131234E00,1,0],["yd",1.0936132983377078E00,1,0],["ang",1.0000000000000000E10,1,1],["Pica",2.8346456692913386E03,1,0],["picapt",2.8346456692913386E03,1,0],["pica",2.36220472441E02,1,0],["ell",8.748906E-01,1,0],["parsec",3.240779E-17,1,1],["pc",3.240779E-17,1,1],["lightyear",1.0570234557732930E-16,1,1],["ly",1.0570234557732930E-16,1,1],["survey_mi",6.2136994949494949E-04,1,0],["yr",3.1688087814028950E-08,2,0],["day",1.1574074074074074E-05,2,0],["d",1.1574074074074074E-05,2,0],["hr",2.7777777777777778E-04,2,0],["mn",1.6666666666666667E-02,2,0],["min",1.6666666666666667E-02,2,0],["sec",1.0000000000000000E00,2,1],["s",1.0000000000000000E00,2,1],["Pa",1.0000000000000000E00,3,1],["atm",9.8692329999819300E-06,3,1],["at",9.8692329999819300E-06,3,1],["mmHg",7.5006170799862700E-03,3,1],["Torr",7.5006380000000000E-03,3,0],["psi",1.4503770000000000E-04,3,0],["N",1.0000000000000000E00,4,1],["dyn",1.0000000000000000E05,4,1],["dy",1.0000000000000000E05,4,1],["lbf",2.24808923655339E-01,4,0],["pond",1.019716E02,4,1],["J",1.0000000000000000E00,5,1],["e",1.0000000000000000E07,5,1],["c",2.3900624947346700E-01,5,1],["cal",2.3884619064201700E-01,5,1],["eV",6.2414570000000000E18,5,1],["ev",6.2414570000000000E18,5,1],["HPh",3.7250611111111111E-07,5,0],["hh",3.7250611111111111E-07,5,0],["Wh",2.7777777777777778E-04,5,1],["wh",2.7777777777777778E-04,5,1],["flb",2.37304222192651E01,5,0],["BTU",9.4781506734901500E-04,5,0],["btu",9.4781506734901500E-04,5,0],["W",1.0000000000000000E00,6,1],["w",1.0000000000000000E00,6,1],["HP",1.341022E-03,6,0],["h",1.341022E-03,6,0],["PS",1.359622E-03,6,0],["T",1.0000000000000000E00,7,1],["ga",1.0000000000000000E04,7,1],["C",1.0000000000000000E00,8,0,-2.7315000000000000E02],["cel",1.0000000000000000E00,8,0,-2.7315000000000000E02],["F",1.8000000000000000E00,8,0,-2.5537222222222222E02],["fah",1.8000000000000000E00,8,0,-2.5537222222222222E02],["K",1.0000000000000000E00,8,1,+0.0000000000000000E00],["kel",1.0000000000000000E00,8,1,+0.0000000000000000E00],["Reau",8.0000000000000000E-01,8,0,-2.7315000000000000E02],["Rank",1.8000000000000000E00,8,0,+0.0000000000000000E00],["tsp",2.0288413621105798E02,9,0],["tbs",6.7628045403685994E01,9,0],["oz",3.3814022701842997E01,9,0],["cup",4.2267528377303746E00,9,0],["pt",2.1133764188651873E00,9,0],["us_pt",2.1133764188651873E00,9,0],["uk_pt",1.7597539863927023E00,9,0],["qt",1.0566882094325937E00,9,0],["gal",2.6417205235814842E-01,9,0],["l",1.0000000000000000E00,9,1],["L",1.0000000000000000E00,9,1],["lt",1.0000000000000000E00,9,1],["m3",1.0000000000000000E-03,9,1],["mi3",2.3991275857892772E-13,9,0],["Nmi3",1.5742621468581148E-13,9,0],["in3",6.1023744094732284E01,9,0],["ft3",3.5314666721488590E-02,9,0],["yd3",1.3079506193143922E-03,9,0],["ang3",1.0000000000000000E27,9,1],["Pica3",2.2776990435870636E07,9,0],["picapt3",2.2776990435870636E07,9,0],["pica3",1.31811287245E04,9,0],["barrel",6.2898107704321051E-03,9,0],["bushel",2.837759E-02,9,0],["regton",3.531467E-04,9,0],["GRT",3.531467E-04,9,0],["Schooner",2.3529411764705882E00,9,0],["Middy",3.5087719298245614E00,9,0],["Glass",5.0000000000000000E00,9,0],["Sixpack",0.5,9,0],["Humpen",2.0,9,0],["ly3",1.1810108125623799E-51,9,0],["MTON",1.4125866688595436E00,9,0],["tspm",2.0000000000000000E02,9,0],["uk_gal",2.1996924829908779E-01,9,0],["uk_qt",8.7987699319635115E-01,9,0],["m2",1.0000000000000000E00,10,1],["mi2",3.8610215854244585E-07,10,0],["Nmi2",2.9155334959812286E-07,10,0],["in2",1.5500031000062000E03,10,0],["ft2",1.0763910416709722E01,10,0],["yd2",1.1959900463010803E00,10,0],["ang2",1.0000000000000000E20,10,1],["Pica2",8.0352160704321409E06,10,0],["picapt2",8.0352160704321409E06,10,0],["pica2",5.58001116002232E04,10,0],["Morgen",4.0000000000000000E-04,10,0],["ar",1.000000E-02,10,1],["acre",2.471053815E-04,10,0],["uk_acre",2.4710538146716534E-04,10,0],["us_acre",2.4710439304662790E-04,10,0],["ly2",1.1172985860549147E-32,10,0],["ha",1.000000E-04,10,0],["m/s",1.0000000000000000E00,11,1],["m/sec",1.0000000000000000E00,11,1],["m/h",3.6000000000000000E03,11,1],["m/hr",3.6000000000000000E03,11,1],["mph",2.2369362920544023E00,11,0],["kn",1.9438444924406048E00,11,0],["admkn",1.9438446603753486E00,11,0],["ludicrous speed",2.0494886343432328E-14,11,0],["ridiculous speed",4.0156958471424288E-06,11,0],["bit",1.00E00,12,1],["byte",1.25E-01,12,1]];
+  /**
+   * The units of CONVERT: names, size in the class's base unit, class, whether SI prefixes go with it, and for a
+   * temperature what is added first. Sizes are the definitions (international foot and pound, SI 2019, CODATA 2022 for
+   * u), written as products so that nothing is rounded before the end.
+   */
+  const UNITS = [
+    ['g', '1', 0, 1], ['sg', '453.59237*9.80665/0.3048', 0, 0], ['lbm', '453.59237', 0, 0], ['u', '1.66053906892e-24', 0, 1],
+    ['ozm', '453.59237/16', 0, 0], ['stone', '14*453.59237', 0, 0], ['ton', '2000*453.59237', 0, 0], ['grain', '453.59237/7000', 0, 0],
+    ['pweight', '24*453.59237/7000', 0, 0], ['cwt|shweight', '100*453.59237', 0, 0], ['hweight|uk_cwt|lcwt', '112*453.59237', 0, 0],
+    ['brton|uk_ton|LTON', '2240*453.59237', 0, 0], ['m', '1', 1, 1], ['mi', '1609.344', 1, 0], ['Nmi', '1852', 1, 0], ['in', '0.0254', 1, 0],
+    ['ft', '0.3048', 1, 0], ['yd', '0.9144', 1, 0], ['ang', '1e-10', 1, 1], ['Pica|Picapt|picapt', '0.0254/72', 1, 0], ['pica', '0.0254/6', 1, 0],
+    ['ell', '45*0.0254', 1, 0], ['parsec|pc', '648000*149597870700/3.14159265358979323846264338327950288', 1, 1],
+    ['lightyear|ly', '9460730472580800', 1, 1], ['survey_mi', '5280*1200/3937', 1, 0], ['yr', '31557600', 2, 0], ['day|d', '86400', 2, 0],
+    ['hr', '3600', 2, 0], ['mn|min', '60', 2, 0], ['sec|s', '1', 2, 1], ['Pa', '1', 3, 1], ['atm|at', '101325', 3, 1],
+    ['mmHg', '133.322387415', 3, 1], ['Torr', '101325/760', 3, 0], ['psi', '0.45359237*9.80665/0.0254^2', 3, 0], ['N', '1', 4, 1],
+    ['dyn|dy', '1e-5', 4, 1], ['lbf', '0.45359237*9.80665', 4, 0], ['pond', '0.00980665', 4, 1], ['J', '1', 5, 1], ['e', '1e-7', 5, 1],
+    ['c', '4.184', 5, 1], ['cal', '4.1868', 5, 1], ['eV|ev', '1.602176634e-19', 5, 1], ['HPh|hh', '550*0.3048*0.45359237*9.80665*3600', 5, 0],
+    ['Wh|wh', '3600', 5, 1], ['flb', '0.3048*0.45359237*9.80665', 5, 0], ['BTU|btu', '1055.05585262', 5, 0], ['W|w', '1', 6, 1],
+    ['HP|h', '550*0.3048*0.45359237*9.80665', 6, 0], ['PS', '75*9.80665', 6, 0], ['T', '1', 7, 1], ['ga', '1e-4', 7, 1],
+    ['C|cel', '1', 8, 0, '273.15'], ['F|fah', '1/1.8', 8, 0, '459.67'], ['K|kel', '1', 8, 1, '0'], ['Reau', '1.25', 8, 0, '218.52'],
+    ['Rank', '1/1.8', 8, 0, '0'], ['tsp', '231*0.0254^3*1000/768', 9, 0], ['tbs', '231*0.0254^3*1000/256', 9, 0],
+    ['oz', '231*0.0254^3*1000/128', 9, 0], ['cup', '231*0.0254^3*1000/16', 9, 0], ['pt|us_pt', '231*0.0254^3*1000/8', 9, 0],
+    ['uk_pt', '4.54609/8', 9, 0], ['qt', '231*0.0254^3*1000/4', 9, 0], ['gal', '231*0.0254^3*1000', 9, 0], ['l|L|lt', '1', 9, 1],
+    ['m3', '1000', 9, 1], ['mi3', '1609.344^3*1000', 9, 0], ['Nmi3', '1852^3*1000', 9, 0], ['in3', '0.0254^3*1000', 9, 0],
+    ['ft3', '0.3048^3*1000', 9, 0], ['yd3', '0.9144^3*1000', 9, 0], ['ang3', '1e-27', 9, 1], ['Pica3|Picapt3|picapt3', '0.0254^3*1000/72^3', 9, 0],
+    ['pica3', '0.0254^3*1000/6^3', 9, 0], ['barrel', '42*231*0.0254^3*1000', 9, 0], ['bushel', '2150.42*0.0254^3*1000', 9, 0],
+    ['regton|GRT', '100*0.3048^3*1000', 9, 0], ['Schooner', '0.425', 9, 0], ['Middy', '0.285', 9, 0], ['Glass', '0.2', 9, 0], ['Sixpack', '2', 9, 0],
+    ['Humpen', '0.5', 9, 0], ['ly3', '9460730472580800^3*1000', 9, 0], ['MTON', '40*0.3048^3*1000', 9, 0], ['tspm', '0.005', 9, 0],
+    ['uk_gal', '4.54609', 9, 0], ['uk_qt', '4.54609/4', 9, 0], ['m2', '1', 10, 1], ['mi2', '1609.344^2', 10, 0], ['Nmi2', '1852^2', 10, 0],
+    ['in2', '0.0254^2', 10, 0], ['ft2', '0.3048^2', 10, 0], ['yd2', '0.9144^2', 10, 0], ['ang2', '1e-20', 10, 1],
+    ['Pica2|Picapt2|picapt2', '0.0254^2/72^2', 10, 0], ['pica2', '0.0254^2/6^2', 10, 0], ['Morgen', '2500', 10, 0], ['ar', '100', 10, 1],
+    ['acre|uk_acre', '43560*0.3048^2', 10, 0], ['us_acre', '43560*1200^2/3937^2', 10, 0], ['ly2', '9460730472580800^2', 10, 0],
+    ['ha', '10000', 10, 0], ['m/s|m/sec', '1', 11, 1], ['m/h|m/hr', '1/3600', 11, 1], ['mph', '1609.344/3600', 11, 0], ['kn', '1852/3600', 11, 0],
+    ['admkn', '6080*0.3048/3600', 11, 0], ['ludicrous speed', '1/2.0494886343432328E-14', 11, 0],
+    ['ridiculous speed', '1/4.0156958471424288E-06', 11, 0], ['bit', '1', 12, 1], ['byte', '8', 12, 1],
+  ].flatMap((u) => u[0].split('|').map((n) => [n, u[1], u[2], u[3], u[4]]));
+  /** A decimal number as a fraction of whole numbers [n, d]. */
+  function decFraction(t) {
+    const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(t);
+    const n = BigInt(m[1] + m[2] + (m[3] || '')); const e = (+m[4] || 0) - (m[3] || '').length;
+    return e >= 0 ? [n * 10n ** BigInt(e), 1n] : [n, 10n ** BigInt(-e)];
+  }
+  function unitSize(u) {
+    if (typeof u[1] !== 'string') { return u[1]; }
+    let n = 1n; let d = 1n;
+    for (const m of ('*' + u[1]).matchAll(/([*/])([\d.]+(?:e[+-]?\d+)?)(?:\^(\d))?/gi)) {
+      let [a, b] = decFraction(m[2]); const k = BigInt(m[3] || 1); a **= k; b **= k;
+      if (m[1] === '*') { n *= a; d *= b; } else { n *= b; d *= a; }
+    }
+    u[1] = [n, d]; return u[1];
+  }
+  /** n / d as the nearest number. */
+  function fractionToNumber(n, d) {
+    if (n === 0n) { return 0; }
+    const neg = n < 0n; if (neg) { n = -n; }
+    const bits = (x) => x.toString(16).length * 4;
+    const k = Math.max(-2000, Math.min(1100, 70 - bits(n) + bits(d)));
+    if (k >= 0) { n <<= BigInt(k); } else { d <<= BigInt(-k); }
+    let q = n / d; if (q * d !== n) { q |= 1n; }
+    let v = Number(q); for (let e = -k; e !== 0;) { const s = Math.max(-1000, Math.min(1000, e)); v *= 2 ** s; e -= s; }
+    return neg ? -v : v;
+  }
   /** How a unit name matches a table entry: 0 exactly, a power of ten with an SI prefix (squared/cubed for areas and volumes), binary prefixes for information, or null. */
   function unitLevel(u, ref) {
     let s = ref;
@@ -5527,16 +5627,16 @@
       if (!sf && !st) { break; }
     }
     if (!pf || !pt || pf[2] !== pt[2]) { return fail(ERR.ARG); }
-    let v;
-    if (pf.length === 5) {
-      let x = lf ? pow10Exp(f, lf) : f; x /= pf[1]; x -= pf[4];
-      x += pt[4]; x *= pt[1]; v = lt ? pow10Exp(x, -lt) : x;
-    } else {
-      const binF = lf > 0 && lf % 10 === 0; const binT = lt > 0 && lt % 10 === 0;
-      if (pf[2] === 12 && (binF || binT)) {
-        if (binF && binT) { v = f * (pt[1] / pf[1]); const d = lf - lt; if (d) { v *= xpow(2, d); } } else if (binF) { v = f * ((pt[1] / pf[1]) * (xpow(2, lf) / xpow(10, lt))); } else { v = f * ((pt[1] / pf[1]) * (xpow(10, lf) / xpow(2, lt))); }
-      } else { v = f * (pt[1] / pf[1]); const d = lf - lt; if (d) { v = pow10Exp(v, d); } }
-    }
+    // all in whole numbers, rounded once at the end: 1 in is 2.54 cm, 98.6 °F is 37 °C
+    let [n, d] = decFraction(String(f)); const [fn, fd] = unitSize(pf); const [tn, td] = unitSize(pt);
+    const scale = (l, up) => { if (l === 0) { return; } const b = pf[2] === 12 && l > 0 && l % 10 === 0 ? 2n ** BigInt(l) : 10n ** BigInt(Math.abs(l)); if ((l > 0) === up) { n *= b; } else { d *= b; } };
+    const plus = (o, sign) => { const [a, b] = decFraction(o); n = n * b + sign * a * d; d *= b; };
+    scale(lf, true);
+    if (pf[4]) { plus(pf[4], 1n); }
+    n *= fn * td; d *= fd * tn;
+    if (pt[4]) { plus(pt[4], -1n); }
+    scale(lt, false);
+    const v = fractionToNumber(n, d);
     return fin(v);
   });
 
