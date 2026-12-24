@@ -169,4 +169,11 @@ foreach ([
 	check("xlsx: $what", $got !== null && ($got['sheets'][0]['freeze'] ?? null) === $want, json_encode($got['sheets'][0]['freeze'] ?? null));
 }
 
+echo "--- one width for many columns ---\n";
+// <col min="1" max="100">, a value in CV (the 100th): LibreOffice gives CV that width too, and CW the default
+$m = XlsxFormat::import(new ZipReader($changed(static fn (string $x): string => str_replace('<c r="D1"', '<c r="CV1"><v>5</v></c><c r="D1"', (string)preg_replace('#<cols>.*</cols>#s', '<cols><col min="1" max="100" width="4" customWidth="1"/><col min="102" max="16384" width="9" customWidth="1"/></cols>', $x)))));
+$cols = $m['sheets'][0]['cols'];
+check('xlsx: every column in use has it, beyond the 65th too', count(array_unique([$cols['A'] ?? 0, $cols['BM'] ?? 0, $cols['BN'] ?? 0, $cols['CV'] ?? 0])) === 1 && $cols['A'] < 40, json_encode([$cols['A'] ?? 0, $cols['BM'] ?? 0, $cols['BN'] ?? 0, $cols['CV'] ?? 0]));
+check('xlsx: a range to the end of the sheet is not written out to the end', !isset($cols['CW']) && isset($cols['CX']) && count($cols) < 200, (string)count($cols));
+
 finish();

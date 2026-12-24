@@ -517,6 +517,7 @@ final class XlsxFormat {
 		$sheet = ['name' => mb_substr($name, 0, 64), 'cells' => [], 'cols' => [], 'rows' => [], 'merges' => []];
 		$shared = [];
 		$spans = [];
+		$ranges = [];
 		$first = [0, 0];
 		$defaultChars = null;
 		$baseChars = 8.0;
@@ -534,16 +535,11 @@ final class XlsxFormat {
 						}
 						break;
 					case 'col':
-						$min = (int)$reader->getAttribute('min');
-						$max = min((int)$reader->getAttribute('max'), $min + 64);
 						$width = $reader->getAttribute('width');
 						// A hidden column keeps its width, as Calc keeps it (the model has no
 						// "hidden" for a column yet; its width at least is not lost).
 						if (is_numeric($width) && (float)$width > 0) {
-							$px = self::pxOfChars((float)$width, $digitMm);
-							for ($c = $min; $c >= 1 && $c <= $max && $c <= Cells::MAX_COLS; $c++) {
-								$sheet['cols'][Cells::colName($c - 1)] = $px;
-							}
+							$ranges[] = [(int)$reader->getAttribute('min'), (int)$reader->getAttribute('max'), self::pxOfChars((float)$width, $digitMm)];
 						}
 						break;
 					case 'pane':
@@ -615,6 +611,13 @@ final class XlsxFormat {
 			? self::pxOfChars($defaultChars, $digitMm)
 			: max(1, (int)round($baseChars * $digitMm / 25.4 * 96 + self::BASE_WIDTH_PADDING_PX));
 		[, $used] = Cells::extent($sheet['cells'], $sheet['merges']);
+		// The widths the file gives: every column in use, and of a range that goes on
+		// beyond them (often to the last column of the sheet) the first ones only.
+		foreach ($ranges as [$min, $max, $width]) {
+			for ($c = $min; $c >= 1 && $c <= $max && $c <= Cells::MAX_COLS && ($c <= $used || $c <= $min + 64); $c++) {
+				$sheet['cols'][Cells::colName($c - 1)] = $width;
+			}
+		}
 		for ($c = 0; $c < $used; $c++) {
 			$sheet['cols'][Cells::colName($c)] ??= $px;
 		}
