@@ -83,10 +83,11 @@ $fields = [
 	['key' => 'memo', 'label' => 'Memo', 'type' => 'text', 'secret' => true],
 	['key' => 'pw', 'label' => 'Password', 'type' => 'password', 'secret' => false],
 	['key' => 'photo', 'label' => 'Photo', 'type' => 'file', 'secret' => false],
+	['key' => 'likes', 'label' => 'Likes', 'type' => 'checkbox', 'secret' => false],
 ];
 $records = [
-	['id' => 1, 'data' => ['name' => 'Yamada', 'price' => '1200', 'since' => '2026-10-05', 'site' => 'https://example.com', 'mail' => 'y@example.com', 'tel' => '0982-00-0000', 'memo' => 'TOP SECRET MEMO', 'pw' => 'hunter2', 'photo' => '77']],
-	['id' => 2, 'data' => ['name' => 'Sato', 'price' => 'n/a', 'since' => '', 'site' => 'not a url', 'memo' => 'rbenc1:AAAA', 'pw' => 'rbenc1:BBBB', 'photo' => '']],
+	['id' => 1, 'data' => ['name' => 'Yamada', 'price' => '1200', 'since' => '2026-10-05', 'site' => 'https://example.com', 'mail' => 'y@example.com', 'tel' => '0982-00-0000', 'memo' => 'TOP SECRET MEMO', 'pw' => 'hunter2', 'photo' => '77', 'likes' => 'Tea, Coffee']],
+	['id' => 2, 'data' => ['name' => 'Sato', 'price' => 'n/a', 'since' => '', 'site' => 'not a url', 'memo' => 'rbenc1:AAAA', 'pw' => 'rbenc1:BBBB', 'photo' => '', 'likes' => 'on']],
 ];
 for ($i = 3; $i <= 2500; $i++) {
 	$records[] = ['id' => $i, 'data' => ['name' => 'Person ' . $i]];
@@ -113,7 +114,7 @@ $fragmentOk('RegiBase', $f, 'regibase');
 $cells = (array)($f['sheets'][0]['cells'] ?? []);
 $json = json_encode($f);
 check('the sheet is named after the collection', ($f['sheets'][0]['name'] ?? '') === 'Customers' && ($f['source']['name'] ?? '') === 'Customers');
-check('the header is the labels of the readable fields, bold', ($cells['A1']['v'] ?? '') === 'Name' && ($cells['A1']['s']['b'] ?? 0) === 1 && ($cells['G1']['v'] ?? '') === 'Photo' && !isset($cells['H1']), json_encode(array_map(static fn ($k) => $cells[$k]['v'] ?? null, ['A1', 'B1', 'C1', 'D1', 'E1', 'F1', 'G1', 'H1'])));
+check('the header is the labels of the readable fields, bold', ($cells['A1']['v'] ?? '') === 'Name' && ($cells['A1']['s']['b'] ?? 0) === 1 && ($cells['G1']['v'] ?? '') === 'Photo' && ($cells['H1']['v'] ?? '') === 'Likes' && !isset($cells['I1']), json_encode(array_map(static fn ($k) => $cells[$k]['v'] ?? null, ['A1', 'B1', 'C1', 'D1', 'E1', 'F1', 'G1', 'H1'])));
 check('the secret field and the password field are not in the sheet at all', !str_contains($json, 'TOP SECRET') && !str_contains($json, 'hunter2') && !str_contains($json, 'Memo') && !str_contains($json, 'Password'), $json);
 check('an encrypted value is not in it either', !str_contains($json, 'rbenc1'));
 check('a number field is a number', ($cells['B2'] ?? null) == ['v' => 1200, 't' => 'n'], json_encode($cells['B2'] ?? null));
@@ -123,6 +124,7 @@ check('a URL is a link', ($cells['D2']['link'] ?? '') === 'https://example.com' 
 check('an e-mail is a mailto link', ($cells['E2']['link'] ?? '') === 'mailto:y@example.com', json_encode($cells['E2'] ?? null));
 check('a phone number stays text with its leading zero', ($cells['F2'] ?? null) == ['v' => '0982-00-0000', 't' => 's'], json_encode($cells['F2'] ?? null));
 check('an attachment is its file name', ($cells['G2']['v'] ?? '') === 'photo.jpg', json_encode($cells['G2'] ?? null));
+check('a field of several choices is the choices ticked, not TRUE or FALSE', ($cells['H2'] ?? null) == ['v' => 'Tea, Coffee', 't' => 's'] && ($cells['H3'] ?? null) == ['v' => 'on', 't' => 's'], json_encode([$cells['H2'] ?? null, $cells['H3'] ?? null]));
 check('no more than the row limit of records', isset($cells['A' . (Connectors::ROW_LIMIT + 1)]) && !isset($cells['A' . (Connectors::ROW_LIMIT + 2)]));
 $e = null;
 try {

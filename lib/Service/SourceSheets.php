@@ -129,11 +129,11 @@ class SourceSheets {
 					$cell['link'] = 'mailto:' . $value;
 				}
 				return $cell;
-			case 'checkbox':
 			case 'boolean':
 				return ['v' => in_array(strtolower($value), ['1', 'true', 'yes', 'on'], true), 't' => 'b'];
 			default:
 				// Text stays text, whatever it looks like: a phone number keeps its leading zero.
+				// (A checkbox field too: it holds the choices ticked, "A, B", as RegiBase shows them.)
 				return TextValues::text($value);
 		}
 	}
