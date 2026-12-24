@@ -59,6 +59,17 @@ function unit() {
       eq('two texts compared as in Calc' + (calc ? ', not case-sensitive' : ''), pairs.filter((x) => said(x) !== x[calc ? 3 : 2]).map((x) => x[0] + '|' + x[1] + ' ' + said(x)).join(', '), '');
     }
   }
+  // Typed arrays in any formula, not in array formulas only: OR(A1={"x";"y"}) took the first value of an array for all.
+  {
+    const { cells, cases } = JSON.parse(readFileSync(join(here, 'array-cases.json'), 'utf8')); const wb = C.workbook({ locale: 'ja' });
+    for (const [k, v] of Object.entries(cells)) { if (v !== '') { wb.setCell(0, Number(k.slice(1)) - 1, k.charCodeAt(0) - 65, { v, t: typeof v === 'number' ? 'n' : 's' }); } }
+    const said = (f) => { wb.setCell(0, 20, 0, { f: '=' + f }); const v = wb.sheets[0].cell(20, 0).v; return v == null ? '' : v === true ? '1' : v === false ? '0' : isError(v) ? v.code : typeof v === 'number' ? String(Number(v.toPrecision(12))) : String(v); };
+    const isError = (v) => v !== null && typeof v === 'object';
+    eq('typed arrays (' + cases.length + ' formulas)', cases.filter(([f, x]) => said(f) !== x && !(x !== '' && Math.abs(Number(said(f)) - Number(x)) <= Math.abs(Number(x)) * 1e-11)).slice(0, 5).map(([f, x]) => f + ' ' + said(f) + ', not ' + x).join('; '), '');
+    // the ways they are used most, and whole rows and columns by INDEX
+    const known = { 'OR(G1={"b";"a"})': '1', 'SUM(COUNTIF(G1:G8;{"a";"b"}))': '4', 'SUM(SUMIF(G1:G8;{"東京";"大阪"};H1:H8))': '90', 'SUM(LEN("banana")-LEN(SUBSTITUTE("banana";{"a";"b"};"")))': '4', 'VLOOKUP("b";CHOOSE({1;2};G1:G8;H1:H8);2;0)': '20', 'SUM(LARGE(H1:H8;{1;2;3}))': '210', 'SUM(INDEX(F1:H4;2))': '21', 'SUM(INDEX({1;2|3;4};2))': '7', 'SUM(INDEX({1;2|3;4};0;2))': '6', 'INDEX(F1:H4;2)': '1', 'COLUMNS(INDEX(F1:H4;2))': '3', 'SUMPRODUCT((H1:H3=H1:H4)*1)': '#VALUE!', 'SUM({1;2}*{3;4})': '11' };
+    eq('typed arrays: the usual formulas', Object.keys(known).filter((f) => said(f) !== known[f]).map((f) => f + ' ' + said(f)).join('; '), '');
+  }
   // The server writes a formula from FormulaBase as one only when it names functions of this list: one left behind made
   // 7 % of FormulaBase's own formulas (all with SIN, COS, COMBIN …) come in as numbers that no longer follow their variables.
   {

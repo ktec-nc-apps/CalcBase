@@ -1737,7 +1737,7 @@
     if (v instanceof RefList) { if (v.areas.length === 1) { return deref(v.areas[0], ctx); } return fail(ERR.VALUE); }
     if (v instanceof RangeVal) {
       let x;
-      if (v.single) { x = ctx.cellValue(v.sheet, v.r0, v.c0); } else if (v.c0 === v.c1 && ctx.at.r >= v.r0 && ctx.at.r <= v.r1 && v.sheet === ctx.sheet) { x = ctx.cellValue(v.sheet, ctx.at.r, v.c0); } else if (v.r0 === v.r1 && ctx.at.c >= v.c0 && ctx.at.c <= v.c1 && v.sheet === ctx.sheet) { x = ctx.cellValue(v.sheet, v.r0, ctx.at.c); } else { return fail(ERR.VALUE); }
+      if (v.single || v.first) { x = ctx.cellValue(v.sheet, v.r0, v.c0); } else if (v.c0 === v.c1 && ctx.at.r >= v.r0 && ctx.at.r <= v.r1 && v.sheet === ctx.sheet) { x = ctx.cellValue(v.sheet, ctx.at.r, v.c0); } else if (v.r0 === v.r1 && ctx.at.c >= v.c0 && ctx.at.c <= v.c1 && v.sheet === ctx.sheet) { x = ctx.cellValue(v.sheet, v.r0, ctx.at.c); } else { return fail(ERR.VALUE); }
       if (isErr(x)) { throw x; }
       return x;
     }
@@ -1747,6 +1747,12 @@
   }
   /** More than one value: what an array formula iterates over instead of intersecting. */
   const isMulti = (v) => (v instanceof RangeVal ? !v.single : v instanceof ArrayVal ? v.h * v.w > 1 : false);
+  /**
+   * What operators and functions go through value by value: in an array formula every range and array; in any other
+   * formula the arrays only (typed ones as in OR(A1={"x";"y"}), and those functions answer with), a range is
+   * intersected. As in Calc and Excel; the cell shows the first value.
+   */
+  const goesThrough = (v, ctx) => (v instanceof ArrayVal ? v.h * v.w > 1 : ctx.arr && isMulti(v));
   function resolveRef(tok, ctx) {
     const sh = tok.sheet ? ctx.wb.sheetByName(tok.sheet.name) : ctx.sheet;
     if (!sh) { return fail(ERR.REF); }
@@ -1768,9 +1774,9 @@
   /** An error raised while an argument was worked out, kept until a function reads that argument. */
   class Thrown { constructor(e) { this.e = e; } }
   /**
-   * A scalar argument of a function met several values inside an array
-   * formula: the function is then called once per element (Calc's implicit
-   * iteration, its "jump matrix").
+   * A scalar argument of a function met several values (goesThrough): the
+   * function is then called once per element (Calc's implicit iteration, its
+   * "jump matrix").
    */
   class Lift { constructor(node) { this.node = node; } }
   function ev(n, ctx) {
@@ -1789,18 +1795,20 @@
         }
         return new RefList(areas);
       }
-      case 'neg': if (ctx.arr) { const a = ev(n.a, ctx); if (isMulti(a)) { return mapA(toArray(a, ctx), (x) => -toNum(x, ctx.L)); } return -toNum(deref(a, ctx), ctx.L); } return -toNum(deref(ev(n.a, ctx), ctx), ctx.L);
-      case 'pct': if (ctx.arr) { const a = ev(n.a, ctx); if (isMulti(a)) { return mapA(toArray(a, ctx), (x) => toNum(x, ctx.L) / 100); } return toNum(deref(a, ctx), ctx.L) / 100; } return toNum(deref(ev(n.a, ctx), ctx), ctx.L) / 100;
+      case 'neg': { const a = ev(n.a, ctx); return goesThrough(a, ctx) ? mapA(toArray(a, ctx), (x) => -toNum(x, ctx.L)) : -toNum(deref(a, ctx), ctx.L); }
+      case 'pct': { const a = ev(n.a, ctx); return goesThrough(a, ctx) ? mapA(toArray(a, ctx), (x) => toNum(x, ctx.L) / 100) : toNum(deref(a, ctx), ctx.L) / 100; }
       case 'fn': return callFn(n, ctx);
       case 'bin': {
         if (ctx.arr) {
           const a = ev(n.a, ctx); const b = ev(n.b, ctx);
-          if (isMulti(a) || isMulti(b)) { return zip(isMulti(a) ? toArray(a, ctx) : deref(a, ctx), isMulti(b) ? toArray(b, ctx) : deref(b, ctx), (x, y) => binop(n.op, x, y, ctx.L)); }
+          if (isMulti(a) || isMulti(b)) { return zip(isMulti(a) ? toArray(a, ctx) : deref(a, ctx), isMulti(b) ? toArray(b, ctx) : deref(b, ctx), (x, y) => binop(n.op, x, y, ctx.L), COMPARES.has(n.op)); }
           return binop(n.op, deref(a, ctx), deref(b, ctx), ctx.L);
         }
-        const left = deref(ev(n.a, ctx), ctx);
+        const a = ev(n.a, ctx); const left = goesThrough(a, ctx) ? a : deref(a, ctx);
         ctx.cur = left; // what CURRENT() answers: the formula worked out so far (Calc's =1+2+CURRENT() is 6)
-        return binop(n.op, left, deref(ev(n.b, ctx), ctx), ctx.L);
+        const b = ev(n.b, ctx); const right = goesThrough(b, ctx) ? b : deref(b, ctx);
+        if (left instanceof ArrayVal || right instanceof ArrayVal) { return zip(left, right, (x, y) => binop(n.op, x, y, ctx.L), COMPARES.has(n.op)); }
+        return binop(n.op, left, right, ctx.L);
       }
       default: return fail(ERR.PARSE);
     }
@@ -1833,7 +1841,7 @@
     if (!f) { return fail(ERR.NAME); }
     const ar = ARITY[n.name];
     if (ar) { const cnt = n.args.length; if (cnt < ar[0]) { return fail(ERR.MISSING); } if (ar[1] >= 0 && cnt > ar[1]) { return fail(ERR.PAIR); } }
-    try { return f(new Args(n.args, ctx), ctx); } catch (e) { if (e instanceof Lift && ctx.arr) { return liftCall(n, f, ctx, e.node); } throw asCalcError(e); }
+    try { return f(new Args(n.args, ctx), ctx); } catch (e) { if (e instanceof Lift) { return liftCall(n, f, ctx, e.node); } throw asCalcError(e); }
   }
   /**
    * What a function throws when JavaScript itself refuses (a text or an array too long to make, a value that is
@@ -1915,6 +1923,7 @@
     }
     return fail(ERR.VALUE);
   }
+  const COMPARES = new Set(['=', '<>', '<', '>', '<=', '>=']);
   function binop(op, a, b, L) {
     switch (op) {
       case '+': return approxAdd(toNum(a, L), toNum(b, L));
@@ -1968,15 +1977,19 @@
   }
   const mapA = (a, f) => (a instanceof ArrayVal ? new ArrayVal(a.rows.map((row) => row.map((x) => safe(() => f(x))))) : safe(() => f(a)));
   function safe(f) { try { return f(); } catch (e) { if (isErr(e)) { return e; } throw e; } }
-  /** Two arrays element by element, as Calc's operators: the smaller extent wins, a single row or column is repeated. */
-  function zip(a, b, f) {
+  /**
+   * Two arrays element by element, as Calc's operators: a single row or column is repeated; of two extents the
+   * smaller wins, in comparisons (all) the larger, with #VALUE! where one of the two has no element.
+   */
+  function zip(a, b, f, all) {
     const aa = a instanceof ArrayVal; const bb = b instanceof ArrayVal;
     if (!aa && !bb) { return f(a, b); }
-    const ext = (x, y) => (x === 1 ? y : y === 1 ? x : Math.min(x, y));
+    const ext = (x, y) => (x === 1 ? y : y === 1 ? x : all ? Math.max(x, y) : Math.min(x, y));
+    const out = (v, r, c) => (v.h > 1 && r >= v.h) || (v.w > 1 && c >= v.w);
     const h = aa && bb ? ext(a.h, b.h) : aa ? a.h : b.h;
     const w = aa && bb ? ext(a.w, b.w) : aa ? a.w : b.w;
     const rows = [];
-    for (let r = 0; r < h; r++) { const row = []; for (let c = 0; c < w; c++) { row.push(safe(() => f(aa ? elemAt(a, r, c) : a, bb ? elemAt(b, r, c) : b))); } rows.push(row); }
+    for (let r = 0; r < h; r++) { const row = []; for (let c = 0; c < w; c++) { row.push(all && ((aa && out(a, r, c)) || (bb && out(b, r, c))) ? new CalcError(ERR.VALUE) : safe(() => f(aa ? elemAt(a, r, c) : a, bb ? elemAt(b, r, c) : b))); } rows.push(row); }
     return new ArrayVal(rows);
   }
 
@@ -1988,7 +2001,7 @@
     /** Whether an argument has a place in the formula: with nothing in it, LEFT("abc";) and VLOOKUP(x;range;2;), it is 0 (FALSE, ""), not the default. */
     given(i) { return i < this.nodes.length; }
     raw(i) { if (i >= this.nodes.length) { return fail(ERR.MISSING); } return ev(this.nodes[i], this.ctx); }
-    val(i) { if (i >= this.nodes.length) { return fail(ERR.MISSING); } const v = ev(this.nodes[i], this.ctx); if (this.ctx.arr && isMulti(v)) { throw new Lift(this.nodes[i]); } return deref(v, this.ctx); }
+    val(i) { if (i >= this.nodes.length) { return fail(ERR.MISSING); } const v = ev(this.nodes[i], this.ctx); if (goesThrough(v, this.ctx)) { throw new Lift(this.nodes[i]); } return deref(v, this.ctx); }
     num(i, def) { if (!this.has(i)) { if (def !== undefined) { return def; } if (i < this.nodes.length) { return 0; } return fail(ERR.MISSING); } return toNum(this.val(i), this.L); }
     int(i, def) { const v = this.num(i, def); return Math.trunc(v); }
     str(i, def) { if (!this.has(i)) { if (def !== undefined) { return def; } if (i < this.nodes.length) { return ''; } return fail(ERR.MISSING); } return toText(this.val(i)); }
@@ -2659,12 +2672,24 @@
     const row = A.has(1) ? Math.trunc(A.num(1)) : 0;
     const col = A.has(2) ? Math.trunc(A.num(2)) : 0;
     if (row < 0 || col < 0) { return fail(ERR.ARG); }
-    if (base instanceof ArrayVal) { let r = row || 1; let c = col || 1; if (base.h === 1 && row > 0 && !A.has(2)) { c = row; r = 1; } if (r > base.h || c > base.w) { return fail(ERR.REF); } return base.rows[r - 1][c - 1]; }
+    if (base instanceof ArrayVal) {
+      let r = row; let c = col;
+      if (base.h === 1 && row > 0 && !A.has(2)) { c = row; r = 1; }
+      if (r > base.h || c > base.w) { return fail(ERR.REF); }
+      if (r && c) { return base.rows[r - 1][c - 1]; }
+      // a row or a column that is 0 or not given: all of them
+      const rows = r ? [base.rows[r - 1]] : base.rows;
+      return new ArrayVal(rows.map((x) => (c ? [x[c - 1]] : x.slice())));
+    }
     if (!(base instanceof RangeVal)) { if (isErr(base)) { throw base; } return row <= 1 && col <= 1 ? base : fail(ERR.REF); }
     const h = base.r1 - base.r0 + 1; const w = base.c1 - base.c0 + 1;
     let r = row; let c = col;
-    if (h === 1 && col === 0 && row > 0 && !A.has(2)) { c = row; r = 1; } else if (row > 0 && A.n < 3) { c = 1; }
+    if (h === 1 && col === 0 && row > 0 && !A.has(2)) { c = row; r = 1; }
     if (r > h || c > w) { return fail(ERR.REF); }
+    if (r && !c && w > 1 && A.n < 3) {
+      // INDEX(A1:C9;2) is the whole row (SUM adds all of it); where one value is wanted, its first
+      const whole = new RangeVal(base.sheet, base.r0 + r - 1, base.c0, base.r0 + r - 1, base.c1); whole.first = true; return whole;
+    }
     return new RangeVal(base.sheet, r ? base.r0 + r - 1 : base.r0, c ? base.c0 + c - 1 : base.c0, r ? base.r0 + r - 1 : base.r1, c ? base.c0 + c - 1 : base.c1);
   });
   def('OFFSET', 2, 5, (A) => {
