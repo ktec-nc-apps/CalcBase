@@ -315,19 +315,35 @@ class Connectors {
 		return $out;
 	}
 
+	/** The time zone this person's clock shows (what Nextcloud keeps for them); UTC when it cannot be told. */
+	public function timeZone(): \DateTimeZone {
+		try {
+			return $this->get(\OCP\IDateTimeZone::class)->getTimeZone();
+		} catch (\Throwable) {
+			return new \DateTimeZone('UTC');
+		}
+	}
+
 	/**
-	 * Events in a range, flattened and sorted, ready to become rows.
+	 * Events in a range, flattened and sorted, ready to become rows. The range is of
+	 * this person's days, the last one included; times are as their clock shows them.
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function events(string $userId, string $from, string $to, string $calendarKey = ''): array {
+		$zone = $this->timeZone();
 		// A date that cannot be read is the request's fault, not the server's.
 		try {
-			$start = new \DateTimeImmutable($from);
-			$end = new \DateTimeImmutable($to);
+			$start = new \DateTimeImmutable($from, $zone);
+			$end = new \DateTimeImmutable($to, $zone);
 		} catch (\Throwable) {
 			throw new \InvalidArgumentException('the date range could not be read');
 		}
+		if (preg_match('/^\s*\d{4}-\d{1,2}-\d{1,2}\s*$/D', $to)) {
+			$end = $end->modify('+1 day');
+		}
+		$firstDay = $start->format('Y-m-d');
+		$lastDay = $end->modify('-1 second')->format('Y-m-d');
 		$this->need('calendar', $userId);
 		$manager = $this->get(ICalendarManager::class);
 		$out = [];
@@ -343,7 +359,15 @@ class Connectors {
 			}
 			foreach ($found as $item) {
 				foreach (($item['objects'] ?? []) as $object) {
-					$event = $this->eventFields($object, (string)$calendar->getDisplayName());
+					$event = $this->eventFields($object, (string)$calendar->getDisplayName(), $zone);
+					// the search takes an all-day event's days for UTC ones: the day before or after may be among them
+					if ($event !== null && $event['allDay']) {
+						$day = substr($event['start'], 0, 10);
+						$next = max(substr($event['end'], 0, 10), (new \DateTimeImmutable($day))->modify('+1 day')->format('Y-m-d'));
+						if ($day > $lastDay || $next <= $firstDay) {
+							continue;
+						}
+					}
 					if ($event !== null) {
 						$out[] = $event;
 					}
@@ -358,7 +382,7 @@ class Connectors {
 	 * @param array<string, mixed> $object
 	 * @return array<string, mixed>|null
 	 */
-	private function eventFields(array $object, string $calendarName): ?array {
+	private function eventFields(array $object, string $calendarName, \DateTimeZone $zone): ?array {
 		$value = static function (mixed $v): mixed {
 			if (is_array($v)) {
 				return reset($v);
@@ -370,10 +394,15 @@ class Connectors {
 			return null;
 		}
 		$endRaw = $value($object['DTEND'] ?? null);
-		// An all-day event carries a date with no time part; Nextcloud marks it in the
-		// property parameters, and a midnight-to-midnight span means the same thing.
-		$allDay = $startRaw->format('His') === '000000'
-			&& (!($endRaw instanceof \DateTimeInterface) || $endRaw->format('His') === '000000');
+		// An all-day event has dates, which are the same everywhere; Nextcloud says so in the
+		// property's parameters. A time comes in UTC (the search works recurrences out in it),
+		// where nine in the morning in Tokyo is midnight.
+		$param = is_array($object['DTSTART'] ?? null) ? ($object['DTSTART'][1]['VALUE'] ?? '') : '';
+		$allDay = strtoupper((string)$param) === 'DATE';
+		if (!$allDay) {
+			$startRaw = \DateTimeImmutable::createFromInterface($startRaw)->setTimezone($zone);
+			$endRaw = $endRaw instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($endRaw)->setTimezone($zone) : null;
+		}
 		return [
 			'summary' => (string)$value($object['SUMMARY'] ?? ''),
 			'location' => (string)$value($object['LOCATION'] ?? ''),

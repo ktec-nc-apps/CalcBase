@@ -14,6 +14,8 @@
  *     list, never the notes;
  *   - EditBase: a document's tables with their formulas; a document from a share
  *     that forbids downloading is refused; not an HTML file is refused;
+ *   - Calendar: times as the person's clock shows them, all-day events by their
+ *     dates, the range the whole of both its days;
  *   - every fragment has the shape {sheets, source:{app, id, name, at}} and
  *     passes the model's own check.
  *
@@ -238,5 +240,57 @@ foreach ([[6, InvalidArgumentException::class, 'a document without a table'], [7
 	}
 	check($label . ' is refused', $e instanceof $class, $e ? get_class($e) . ': ' . $e->getMessage() : 'handed over');
 }
+
+echo "--- Calendar ---\n";
+// As CalDavBackend::search answers a search with a time range: each property its value and its parameters,
+// recurrences worked out, every time in UTC (sabre/vobject VCalendar::expand), dates marked VALUE=DATE.
+$utc = static fn (string $t): array => [new DateTimeImmutable($t, new DateTimeZone('UTC')), []];
+$date = static fn (string $d): array => [new DateTimeImmutable($d, new DateTimeZone('UTC')), ['VALUE' => 'DATE']];
+$happenings = [
+	['meeting', $utc('2026-10-05 00:00'), $utc('2026-10-05 01:00')],       // 9:00 to 10:00 in Tokyo
+	['early', $utc('2026-10-04 23:30'), $utc('2026-10-05 00:00')],         // 8:30 on the 5th
+	['a day long', $utc('2026-10-06 00:00'), $utc('2026-10-07 00:00')],    // 9:00 to 9:00, not all day
+	['no end', $utc('2026-10-07 00:00'), null],
+	['first morning', $utc('2026-09-30 22:00'), $utc('2026-09-30 23:00')], // 7:00 on the 1st
+	['last evening', $utc('2026-10-31 14:00'), $utc('2026-10-31 14:59')],  // 23:00 on the 31st
+	['next month', $utc('2026-10-31 15:00'), $utc('2026-10-31 16:00')],    // 0:00 on 1 November
+	['holiday', $date('2026-10-12'), $date('2026-10-13')],
+	['last day', $date('2026-10-31'), $date('2026-11-01')],
+	['day before', $date('2026-09-30'), $date('2026-10-01')],
+	['day after', $date('2026-11-01'), $date('2026-11-02')],
+	['over the start', $date('2026-09-29'), $date('2026-10-02')],
+];
+$calendar = obj(['getKey' => static fn () => '1', 'getDisplayName' => static fn () => 'Work', 'search' => static function ($pattern, $in, $options, $limit) use ($happenings) {
+	['start' => $a, 'end' => $b] = $options['timerange'];
+	$out = [];
+	foreach ($happenings as [$name, $start, $end]) {
+		$to = $end[0] ?? $start[0];
+		if ($start[0] < $b && ($to > $a || ($end === null && $to >= $a))) {
+			$out[] = ['objects' => [array_filter(['SUMMARY' => [$name, []], 'DTSTART' => $start, 'DTEND' => $end])]];
+		}
+	}
+	return $out;
+}]);
+$eventsIn = static function (string $zone, string $from, string $to) use ($calendar): array {
+	$c = new TestConnectors(['IManager' => obj(['getCalendarsForPrincipal' => static fn ($p) => [$calendar]]), 'IDateTimeZone' => obj(['getTimeZone' => static fn () => new DateTimeZone($zone)])]);
+	$c->there['calendar'] = true;
+	$cells = (array)((new SourceSheets($c))->events('alice', $from, $to)['sheets'][0]['cells'] ?? []);
+	$out = [];
+	for ($r = 2; isset($cells['D' . $r]); $r++) {
+		// a serial day as the text of its moment (day 25569 is 1970-01-01)
+		$text = static fn (?array $c): string => $c === null ? '' : gmdate('m/d' . (str_contains($c['fmt'] ?? '', 'h:mm') ? ' H:i' : ''), (int)round(($c['v'] - 25569) * 86400));
+		$out[$cells['D' . $r]['v']] = trim($text($cells['A' . $r] ?? null) . ' - ' . $text($cells['B' . $r] ?? null)) . (($cells['C' . $r]['v'] ?? false) ? ' all day' : '');
+	}
+	return $out;
+};
+$got = $eventsIn('Asia/Tokyo', '2026-10-01', '2026-10-31');
+check('times are the clock\'s in Tokyo, not UTC', ($got['meeting'] ?? '') === '10/05 09:00 - 10/05 10:00' && ($got['early'] ?? '') === '10/05 08:30 - 10/05 09:00', json_encode($got));
+check('... an event from nine to nine, or without an end, is not an all-day one', ($got['a day long'] ?? '') === '10/06 09:00 - 10/07 09:00' && ($got['no end'] ?? '') === '10/07 09:00 -', json_encode($got));
+check('an all-day event keeps its dates', ($got['holiday'] ?? '') === '10/12 - 10/13 all day', json_encode($got));
+check('the first and the last day are in the range from morning to midnight', isset($got['first morning'], $got['last evening'], $got['last day'], $got['over the start']), json_encode(array_keys($got)));
+check('... and the days before and after are not', !isset($got['next month']) && !isset($got['day before']) && !isset($got['day after']) && count($got) === 9, json_encode(array_keys($got)));
+check('a range of one day is that day', array_keys($eventsIn('Asia/Tokyo', '2026-10-05', '2026-10-05')) === ['early', 'meeting'], json_encode($eventsIn('Asia/Tokyo', '2026-10-05', '2026-10-05')));
+$got = $eventsIn('America/New_York', '2026-10-01', '2026-10-31');
+check('in New York the same moments, the same dates for all-day events', ($got['meeting'] ?? '') === '10/04 20:00 - 10/04 21:00' && ($got['holiday'] ?? '') === '10/12 - 10/13 all day' && !isset($got['day after']) && !isset($got['day before']) && isset($got['next month']), json_encode($got));
 
 finish();
