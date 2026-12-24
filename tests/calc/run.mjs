@@ -28,6 +28,37 @@ const eq = (name, got, want) => {
 // ---- unit tests -------------------------------------------------------------
 
 function unit() {
+  // Criteria compare without case (COUNTIF(A1:A5;">b")), formulas with it: which of them is worked out first may not matter.
+  // (An engine of its own for each: the first comparison of a page made the rule for all others.)
+  {
+    const text = readFileSync(join(here, '..', '..', 'js', 'cbcalc.js'), 'utf8'); const f = { D1: '=COUNTIF(A1:A5;">b")', D2: '=COUNTIF(A1:A5;"<=a")', D3: '=MATCH("b";A1:A5;1)', D4: '="a"<"A"', D5: '="B">"b"' };
+    const worked = (order) => { const m = { exports: {} }; new Function('module', 'exports', 'require', text)(m, m.exports, createRequire(import.meta.url)); const wb = m.exports.workbook({ locale: 'ja' }); ['a', 'A', 'b', 'B', 'c'].forEach((v, i) => wb.setCell(0, i, 0, { v, t: 's' })); order.forEach((k) => wb.setCell(0, Number(k[1]) - 1, 3, { f: f[k] })); return Object.keys(f).map((k) => String(wb.sheets[0].cell(Number(k[1]) - 1, 3).v)).join(' '); };
+    eq('upper and lower case: criteria first', worked(['D1', 'D2', 'D3', 'D4', 'D5']), '1 2 4 true true');
+    eq('upper and lower case: criteria last', worked(['D5', 'D4', 'D3', 'D2', 'D1']), '1 2 4 true true');
+  }
+  // Two texts, measured in LibreOffice 24.2 set to Japanese: A=B, A<B, COUNTIF(A;B), MATCH(B;A;0), MATCH(B;A;1), COUNTIF(A;"<"&B),
+  // COUNTIF(A;"<>"&B), EXACT(A;B); then the same in a document that is not case-sensitive (an XLSX file). A and Ａ, 1 and １, あ and ア
+  // are never equal. (The marks ー 々 ゝ are not among them: Calc puts them after all kanji, the browser before the kana.)
+  {
+    const pairs = [
+      ['Ａa', 'AA', 'FF00101F', 'FF00101F'], ['aＡ', 'Aa', 'FT00101F', 'FF00101F'], ['アb', 'あa', 'FF00001F', 'FF00001F'], ['あb', 'アa', 'FF00001F', 'FF00001F'], ['あ1', 'ア１', 'FT00101F', 'FF00101F'],
+      ['営業１課', '営業1課', 'FF00101F', 'FF00101F'], ['東京 支店', '東京　支店', 'FT00101F', 'FF00101F'], ['No.1', 'Ｎｏ．１', 'FT00101F', 'FF00101F'], ['(株)', '（株）', 'FT00101F', 'FF00101F'], ['～', '〜', 'FF00001F', 'FF00001F'],
+      ['-', '－', 'FT00101F', 'FF00101F'], ['1,000', '１，０００', 'FT00101F', 'FF00101F'], ['ｱｲｳ', 'アイウ', 'FF00101F', 'FF00101F'], ['ｳﾞ', 'ヴ', 'FF00101F', 'FF00101F'], ['２月', '2月', 'FF00101F', 'FF00101F'],
+      ['2月', '10月', 'FF00001F', 'FF00001F'], ['é', 'é', 'FF00101F', 'FF00101F'], ['が', 'が', 'FF00101F', 'FF00101F'], ['Å', 'Å', 'TF11100T', 'TF11100T'], ['あ', 'ア', 'FT00101F', 'FF00101F'], ['ア', 'ｱ', 'FT00101F', 'FF00101F'],
+      ['あ', 'ｱ', 'FT00101F', 'FF00101F'], ['か', 'が', 'FT00111F', 'FT00111F'], ['カ', 'ガ', 'FT00111F', 'FT00111F'], ['ハ', 'パ', 'FT00111F', 'FT00111F'], ['は', 'ば', 'FT00111F', 'FT00111F'], ['ｶﾞ', 'ガ', 'FF00101F', 'FF00101F'],
+      ['っ', 'つ', 'FT00101F', 'FF00101F'], ['ッ', 'ツ', 'FT00101F', 'FF00101F'], ['A', 'Ａ', 'FT00101F', 'FF00101F'], ['1', '１', 'FT00101F', 'FF00101F'], ['a', 'A', 'FT11100F', 'TF11100F'], ['a', 'Ａ', 'FT00101F', 'FF00101F'],
+      ['é', 'e', 'FF00001F', 'FF00001F'], ['ß', 'ss', 'FF00001F', 'FF00001F'], ['髙', '高', 'FF00001F', 'FF00001F'], ['斉', '斎', 'FF00001F', 'FF00001F'], ['①', '1', 'FF00101F', 'FF00101F'], ['㈱', '(株)', 'FF00001F', 'FF00001F'],
+      [' ', '　', 'FT00101F', 'FF00101F'], ['a-b', 'ab', 'FT00111F', 'FT00111F'], ['a b', 'ab', 'FT00111F', 'FT00111F'], ['ヴ', 'ウ', 'FF00001F', 'FF00001F'], ['ゐ', 'い', 'FF00001F', 'FF00001F'], ['゛', 'ﾞ', 'FF00001F', 'FF00001F'],
+      ['ａ', 'Ａ', 'FT11100F', 'TF11100F'], ['ﾊﾟ', 'パ', 'FF00101F', 'FF00101F'], ['社内', '社外', 'FF00001F', 'FF00001F'], ['東', '西', 'FF00001F', 'FF00001F'], ['亜', '唖', 'FT00111F', 'FT00111F'], ['一', '丁', 'FT00111F', 'FT00111F'],
+      ['Z', 'あ', 'FT00111F', 'FT00111F'], ['あ', '亜', 'FT00111F', 'FT00111F'], ['ア', '亜', 'FT00111F', 'FT00111F'], ['ｱ', '亜', 'FT00111F', 'FT00111F'], ['1', 'a', 'FT00111F', 'FT00111F'], ['_', 'a', 'FT00111F', 'FT00111F'],
+      ['。', 'a', 'FT00111F', 'FT00111F'], ['・', 'ア', 'FT00111F', 'FT00111F'],
+    ];
+    for (const calc of [null, { caseSensitive: false }]) {
+      const wb = C.workbook({ locale: 'ja' }); wb.load({ sheets: [{ name: 'S', cells: {} }], ...(calc ? { calc } : {}) });
+      const said = ([a, b]) => { wb.setCell(0, 0, 0, { v: a, t: 's' }); wb.setCell(0, 0, 1, { v: b, t: 's' }); return ['A1=B1', 'A1<B1', 'COUNTIF(A1;B1)', 'IFERROR(MATCH(B1;A1;0);0)', 'IFERROR(MATCH(B1;A1;1);0)', 'COUNTIF(A1;"<"&B1)', 'COUNTIF(A1;"<>"&B1)', 'EXACT(A1;B1)'].map((f) => { wb.setCell(0, 0, 2, { f: '=' + f }); const v = wb.sheets[0].cell(0, 2).v; return v === true ? 'T' : v === false ? 'F' : v; }).join(''); };
+      eq('two texts compared as in Calc' + (calc ? ', not case-sensitive' : ''), pairs.filter((x) => said(x) !== x[calc ? 3 : 2]).map((x) => x[0] + '|' + x[1] + ' ' + said(x)).join(', '), '');
+    }
+  }
   // The server writes a formula from FormulaBase as one only when it names functions of this list: one left behind made
   // 7 % of FormulaBase's own formulas (all with SIN, COS, COMBIN …) come in as numbers that no longer follow their variables.
   {

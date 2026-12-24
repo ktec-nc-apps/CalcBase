@@ -40,6 +40,7 @@ const near = [0.3, 0.1 + 0.2, 0.30000000000000004, 0.2999999999999999, 1, 1 + 2e
 /** Texts with wildcards, of either case, that read as numbers, dates or errors, or that fold in odd ways. */
 const texts = ['apple', 'Apple', 'APPLE', 'app', 'a*', 'a?ple', '~*', '*', '?', '', ' ', '21', '21.0', '1,234', '50%', '2024/1/5', '10:30', 'TRUE', 'ß', 'SS', 'İ', 'i', 'ｱ', 'ア', 'あ', 'ア*', 'é', 'e\u0301', '-3', '1e3', '^a.*', 'b[0-9]', 'b1', 'b2', '#N/A', '=x', "o'clock"];
 
+const pickOf = (rnd, l) => l[Math.floor(rnd() * l.length)];
 function maker(rnd, N) {
   const int = (n) => Math.floor(rnd() * n); const pick = (l) => l[int(l.length)];
   /** A value of a kind that a column mostly holds. */
@@ -65,9 +66,19 @@ function maker(rnd, N) {
   const cell = () => other() + col() + (1 + int(N + 2));
   const literal = () => pick([String(int(12)), '0.3', '0.1+0.2', '1', '1E16', '"apple"', '"APPLE"', '"a*"', '"~*"', '"21"', '""', 'TRUE', '"b?"', '"1,234"', '"ß"', '"zzz"', '-5', '1/0', '"50%"', '1E308*10']);
   const key = () => (rnd() < 0.6 ? cell() : literal());
+  const criterion = () => { const x = rnd(); return x < 0.45 ? key() : x < 0.75 ? '"' + pick(['=', '<>', '>', '<', '>=', '<=']) + '"&' + key() : pick(['"="', '"<>"', '"<>a"', '">=b"', '"<5"', '"=TRUE"', '"true"', '"#n/a"', '"#DIV/0!"', '"0.3"', '"1E16"', '"-0"', '">0.3"', '"Err:502"', '"0.30"', 'NA()', '""']); };
   const lookup = (at) => {
-    const x = int(16); used[x] = (used[x] || 0) + 1;
+    const x = int(26); used[x] = (used[x] || 0) + 1;
     switch (x) {
+      case 16: case 17: return 'COUNTIF(' + at.col + ';' + criterion() + ')';
+      case 18: return 'SUMIF(' + at.col + ';' + criterion() + pick(['', ';' + cell(), ';' + span()]) + ')';
+      case 19: return 'COUNTIFS(' + at.col + ';' + criterion() + ';' + at.col.replace(/[A-H]/g, col()) + ';' + criterion() + ')';
+      case 20: return pick(['SUMIFS', 'MINIFS', 'MAXIFS', 'AVERAGEIFS']) + '(' + at.col.replace(/[A-H]/g, col()) + ';' + at.col + ';' + criterion() + (rnd() < 0.5 ? ';' + at.col.replace(/[A-H]/g, col()) + ';' + criterion() : '') + ')';
+      case 21: return 'AVERAGEIF(' + at.col + ';' + criterion() + (rnd() < 0.5 ? ';' + span() : '') + ')';
+      case 22: return pick(['RANK', 'RANK.AVG', 'RANK.EQ']) + '(' + key() + ';' + at.col + pick(['', ';0', ';1']) + ')';
+      case 23: return pick(['LARGE', 'SMALL']) + '(' + pick([at.col, at.wide]) + ';' + (1 + int(6)) + ')';
+      case 24: return pick(['PERCENTRANK', 'PERCENTRANK.EXC']) + '(' + at.col + ';' + key() + ')';
+      case 25: return 'COUNTIF(' + at.wide + ';' + criterion() + ')';
       case 0: case 1: case 2: return 'VLOOKUP(' + key() + ';' + at.wide + ';' + pick([1, 2, 2, 5]) + ';0)';
       case 3: return 'VLOOKUP(' + key() + ';' + at.wide + ';' + pick([1, 2]) + ')';
       case 4: case 5: return 'MATCH(' + key() + ';' + at.col + ';0)';
@@ -165,6 +176,7 @@ for (const calc of BOOKS_ONLY ? [] : [null, { regex: true }, { caseSensitive: fa
       held.forEach((v, r) => { if (r % 17 === 5) { cells['A' + (r + 1)] = { f: r % 2 ? '=1/0' : '=""' }; } else if (r % 13 !== 7) { put('A' + (r + 1), v); } put('B' + (r + 1), r); });
       const A = '$A$1:$A$' + held.length; const B = '$B$1:$B$' + held.length; const AB = '$A$1:$B$' + held.length;
       const ways = ['VLOOKUP(#;' + AB + ';2;0)', 'VLOOKUP(#;' + AB + ';2;1)', 'MATCH(#;' + A + ';0)', 'MATCH(#;' + A + ';1)', 'MATCH(#;' + A + ';-1)', 'LOOKUP(#;' + A + ';' + B + ')'];
+      ways.push('COUNTIF(' + A + ';#)', 'COUNTIF(' + A + ';"="&#)', 'COUNTIF(' + A + ';"<>"&#)', 'COUNTIF(' + A + ';">"&#)', 'COUNTIF(' + A + ';"<="&#)', 'SUMIF(' + A + ';#;' + B + ')', 'COUNTIFS(' + A + ';#;' + B + ';">9")', 'SUMIFS(' + B + ';' + A + ';#;' + A + ';"<>"&#)', 'RANK(#;' + B + ')', 'LARGE(' + B + ';#)', 'SMALL(' + B + ';#)', 'PERCENTRANK(' + B + ';#)');
       for (const mode of [0, -1, 1, 2]) { for (const search of [1, -1, 2, -2]) { ways.push('XMATCH(#;' + A + ';' + mode + ';' + search + ')'); } ways.push('XLOOKUP(#;' + A + ';' + B + ';"none";' + mode + ')'); }
       all.concat(['A', 'b[0-9', 'zz', 'app*', '?1', '~?', '~~', '1/5/2024', '1E3', '0,5', '1.234'], [2, 0.3000000000000001, 1e-321, -1e16]).forEach((q, r) => { put('D' + (r + 1), q); ways.forEach((w, c) => { cells[Calc.refName(r, 5 + c)] = { f: '=' + w.replace('#', '$D' + (r + 1)) }; looked++; }); });
       const model = { sheets: [{ name: 'S', cells }] }; if (calc) { model.calc = calc; }
@@ -184,6 +196,25 @@ for (const long of [90, 94, 95, 96, 97, 98, 120, 200]) {
     cells['B' + last] = { f: '=C1+1' }; cells['B' + (last - 5)] = { f: '=C2+1' }; cells.C1 = { f: '=SUM(B$1:B' + (last - 1) + ')' }; cells.C2 = { f: '=SUM(B$1:B' + (last - 6) + ')' };
     const said = [plain, ...kinds].map((e) => { const wb = e.workbook({ locale: 'en' }); wb.load(JSON.parse(JSON.stringify({ sheets: [{ name: 'S', cells }] }))); const one = JSON.stringify([...shown(wb)]); wb.setCell(0, 2, 1, { v: 100, t: 'n' }); return one + JSON.stringify([...shown(wb)]); });
     if (said.some((x) => x !== said[0])) { wrong.push('a total of ' + last + ' rows, ' + long + ' cells deep'); }
+  }
+}
+// counting down a column: ranges that grow and that shrink from row to row, what meets a criterion in the column's own order
+// (the first error among the cells added up is the answer), and a sum range that spills into the criteria while it is read
+for (const calc of [null, { regex: true }]) {
+  for (let way = 0; way < 6; way++) {
+    const rnd = randomOf(7000 + way); const rows = 120; const cells = {}; const like = [1, 1 - 3e-15, 1 + 3e-15, '1', true, 'x', 'X', 2, null, '1.0'];
+    for (let r = 1; r <= rows; r++) {
+      const v = like[Math.floor(rnd() * like.length)]; if (v !== null) { cells['A' + r] = { v, t: typeof v === 'string' ? 's' : typeof v === 'boolean' ? 'b' : 'n' }; }
+      cells['B' + r] = rnd() < 0.04 ? { f: pickOf(rnd, ['=1/0', '=NA()', '=SQRT(-1)']) } : { v: (rnd() - 0.5) * Math.pow(10, Math.floor(rnd() * 30)), t: 'n' };
+      const end = way % 2 ? rows + 1 - r : r; const what = ['1', '"1"', '"=x"', '">1"', 'TRUE', '"<>1"'][Math.floor(rnd() * 6)];
+      cells['D' + r] = { f: '=COUNTIF(A$1:A' + end + ';' + what + ')' }; cells['E' + r] = { f: '=SUMIF(A$1:A' + end + ';' + what + ';B$1:B' + end + ')' };
+      cells['F' + r] = { f: '=SUMIFS(B$1:B' + rows + ';A$1:A' + rows + ';' + what + ';A$1:A' + rows + ';"<>' + (r % 3) + '")' };
+      cells['G' + r] = { f: '=COUNTIF(A' + r + ':A' + rows + ';A' + r + ')' }; cells['H' + r] = { f: '=IFERROR(SMALL(A$1:A' + end + ';' + (1 + r % 5) + ');"-")&RANK(A' + r + ';A$1:A' + rows + ';' + (r % 2) + ')' };
+      if (way > 3) { cells['J' + r] = { v: r % 3, t: 'n' }; cells['K' + r] = r === 40 || r === 80 ? { f: '=SEQUENCE(3;' + (way === 4 ? 3 : 1) + ';1)' } : { f: '=L' + r + '*2+' + r }; cells['M' + r] = { f: '=SUMIF(J$1:J' + rows + ';' + (r % 3) + ';K$1:K' + rows + ')+COUNTIF(L$1:L' + rows + ';' + (r % 4) + ')' }; if (r > 45) { delete cells['K' + r]; } }
+    }
+    const model = { sheets: [{ name: 'S', cells }] }; if (calc) { model.calc = calc; }
+    const said = [plain, ...kinds].map((e) => { const wb = e.workbook({ locale: 'en' }); wb.load(JSON.parse(JSON.stringify(model))); const one = [...shown(wb)]; wb.setCell(0, 4, 0, { v: 1, t: 'n' }); wb.setCell(0, 60, 0, { v: 'x', t: 's' }); return one.concat([...shown(wb)]).map((x) => x.join('=')); });
+    said.forEach((x, k) => { const i = x.findIndex((y, j) => y !== said[0][j]); if (i >= 0 || x.length !== said[0].length) { wrong.push('counting, way ' + way + ', engine ' + k + ': ' + said[0][i] + ' / ' + x[i]); } });
   }
 }
 console.log((wrong.length ? 'FAIL  ' : 'ok    ') + looked + ' lookups of every kind, ' + books + ' books, ' + steps + ' steps, ' + cells + ' cells compared, ' + answers + ' of them formulas' + (wrong.length ? '\n  ' + wrong.join('\n  ') : ''));

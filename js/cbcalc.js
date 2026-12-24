@@ -1564,13 +1564,28 @@
     return fail(ERR.VALUE);
   };
   const coll = new Map();
-  function collator(L) {
-    const key = L.coll || L.id;
+  /** The order of texts in a language: with every difference, or (fold) without those of case, width and kana, as Calc's two collators. */
+  function collator(id, fold) {
+    const key = id + (fold ? '/fold' : '');
     let c = coll.get(key);
-    // a document that is not case-sensitive ("a"="A" is TRUE: an XLSX file, Calc measured) compares without case
-    if (!c) { c = new Intl.Collator(L.id === 'ja' ? 'ja' : 'en', L.caseless ? { sensitivity: 'accent' } : undefined); coll.set(key, c); }
+    if (!c) { c = new Intl.Collator(id, fold ? { sensitivity: 'accent' } : undefined); coll.set(key, c); }
     return c;
   }
+  function collate(a, b, L) {
+    if (L.id !== 'ja') { return collator('en', !!L.caseless).compare(a, b); }
+    // The Japanese order of the browser takes あ, ア and ｱ for the same, and A and Ａ, 1 and １; Calc has an order among them, which is that of the others.
+    return collator('ja', true).compare(a, b) || (L.caseless ? 0 : collator('en', false).compare(a, b));
+  }
+  /** L for what never tells ABC from abc, whatever the document says: criteria and lookups in sorted data (as Calc and Excel). */
+  const caselessOf = new WeakMap();
+  function caseless(L) {
+    if (L.caseless) { return L; }
+    let x = caselessOf.get(L);
+    if (!x) { x = Object.assign(Object.create(L), { caseless: true }); caselessOf.set(L, x); }
+    return x;
+  }
+  /** Whether two texts are equal to = and <>: the same characters (A and a too, in a document that is not case-sensitive: an XLSX file). あ is not ア, nor 1 １ -- though neither may come before the other. */
+  const sameText = (a, b, L) => a === b || (!!L.caseless && a.toLowerCase() === b.toLowerCase());
   /** Calc's ordering: numbers (booleans among them) before text; empty is 0 or "". */
   function compare(a, b, L) {
     if (isErr(a)) { throw a; }
@@ -1583,9 +1598,8 @@
     if (typeof a === 'number' && typeof b === 'number') { return approxEqual(a, b) ? 0 : a < b ? -1 : 1; }
     if (typeof a === 'number') { return -1; }
     if (typeof b === 'number') { return 1; }
-    if (a === b) { return 0; }
-    if (L.caseless && a.toLowerCase() === b.toLowerCase()) { return 0; }
-    const c = collator(L).compare(a, b);
+    if (sameText(a, b, L)) { return 0; }
+    const c = collate(a, b, L);
     return c < 0 ? -1 : c > 0 ? 1 : 0;
   }
 
@@ -1626,6 +1640,10 @@
   }
   /** The test a text criterion makes: a regular expression, wildcards, or none (plain text). */
   const patternOf = (p, L) => (L.regex ? regexOf(p) : hasWild(p) ? wildcard(p) : null);
+  /** What is the same to a criterion: a cell's value as the text it is compared as. */
+  const criterionText = (v) => (isErr(v) ? v.code : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : toText(v)).toLowerCase();
+  /** A criterion that asks for one value: test.near is the number it asks for, test.text the text (see CountColumn, which finds the cells that may fit by these). */
+  const asksFor = (test, near, text) => { if (near === undefined || isFinite(near)) { test.near = near; test.text = text; test.one = true; } return test; };
   /**
    * A criterion as COUNTIF writes it: ">5", "<>x", "apple", "a*", 3, TRUE. The
    * answer is a test on a cell's value (null for empty).
@@ -1633,7 +1651,7 @@
   function criterion(c, L) {
     if (isErr(c)) { throw c; }
     if (typeof c === 'boolean') { c = c ? 1 : 0; }
-    if (typeof c === 'number') { return (v) => (typeof v === 'number' || typeof v === 'boolean') && approxEqual(toNum(v), c); }
+    if (typeof c === 'number') { return asksFor((v) => (typeof v === 'number' || typeof v === 'boolean') && approxEqual(toNum(v), c), c); }
     const s = c == null ? '' : String(c);
     const m = /^(<>|>=|<=|=|>|<)?(.*)$/s.exec(s); // spaces belong to the text looked for; a number is read past them
     const op = m[1] || '=';
@@ -1646,13 +1664,21 @@
     if (p.t === 'n' || p.t === 'b') {
       const n = p.t === 'b' ? (p.v ? 1 : 0) : p.v;
       const low = rhs.toLowerCase();
-      return (v) => {
+      const test = (v) => {
         if (typeof v === 'boolean') { v = v ? 1 : 0; }
         // a cell holding the very text of the criterion ("001", "1-2") is the same as it, though the text reads as a number too
         if (typeof v === 'string' && (op === '=' || op === '<>')) { return (v.toLowerCase() === low) === (op === '='); }
         if (typeof v !== 'number') { return op === '<>'; }
-        return { '=': approxEqual(v, n), '<>': !approxEqual(v, n), '>': v > n, '<': v < n, '>=': v >= n || approxEqual(v, n), '<=': v <= n || approxEqual(v, n) }[op];
+        switch (op) {
+          case '=': return approxEqual(v, n);
+          case '<>': return !approxEqual(v, n);
+          case '>': return v > n;
+          case '<': return v < n;
+          case '>=': return v >= n || approxEqual(v, n);
+          default: return v <= n || approxEqual(v, n);
+        }
       };
+      return op === '=' ? asksFor(test, n, low) : test;
     }
     if (op === '=' || op === '<>') {
       const re = patternOf(rhs, L);
@@ -1660,12 +1686,12 @@
       const eq = (v) => {
         if (v == null) { return false; }
         // an error in the range is not the answer's: it only counts where the criterion names it (as Calc)
-        const t = isErr(v) ? v.code : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : toText(v);
-        return re ? re.test(t) : t.toLowerCase() === low;
+        if (!re) { return criterionText(v) === low; }
+        return re.test(isErr(v) ? v.code : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : toText(v));
       };
-      return op === '=' ? eq : (v) => !eq(v);
+      return op !== '=' ? (v) => !eq(v) : re ? eq : asksFor(eq, undefined, low);
     }
-    const LC = { ...L, caseless: true }; // criteria never tell ABC from abc
+    const LC = caseless(L); // criteria never tell ABC from abc
     return (v) => {
       if (typeof v !== 'string') { return false; }
       const d = compare(v, rhs, LC);
@@ -1898,6 +1924,7 @@
       case '^': return power(toNum(a, L), toNum(b, L));
       case '&': return toText(a) + toText(b);
       default: {
+        if ((op === '=' || op === '<>') && (typeof a === 'string' || typeof b === 'string') && (a == null || typeof a === 'string') && (b == null || typeof b === 'string')) { return sameText(a || '', b || '', L) === (op === '='); }
         const c = compare(a, b, L);
         return { '=': c === 0, '<>': c !== 0, '<': c < 0, '>': c > 0, '<=': c <= 0, '>=': c >= 0 }[op];
       }
@@ -2023,12 +2050,14 @@
   //   - everything kept is dropped whenever a cell is marked to be worked out again or a cell's value
   //     is put, spilled or taken away -- a cell not so marked keeps its value while it runs;
   //   - a column is read the plain way the first time, and short ones every time.
+  // COUNTIF, SUMIF and the like go through a column by a criterion (CountColumn), RANK, LARGE and
+  // SMALL need all its numbers in order (rangeNumbers).
   // tests/calc/speed.mjs compares the answers with the plain way's over random books.
 
   const LOOK_MIN = 32;
   /** How many values may be kept at once (a sheet's rows): ranges that move along, A1:A9999, A2:A10000 …, would each be kept whole. */
   const LOOK_MOST = 1048576;
-  const newLooks = () => ({ keys: new Map(), sums: new Map(), room: LOOK_MOST });
+  const newLooks = () => ({ keys: new Map(), sums: new Map(), counts: new Map(), numbers: new Map(), room: LOOK_MOST });
   /** What this recalculation keeps, for a formula that reads the cells themselves; null otherwise. */
   const looksOf = (ctx) => (ctx.plain && ctx.cellValue === ctx.plain ? ctx.wb.looks : null);
   /** Whether a cell still has to be worked out before it can be read. */
@@ -2119,6 +2148,79 @@
     looks.keys.set(id, col); looks.room -= size;
     return col;
   }
+  /**
+   * The cells of a column from one row on, as COUNTIF and SUMIF go through them. It is read as far down as the ranges
+   * asked for go (=COUNTIF(A$1:A9;A9), filled down, takes one row more each time). For a criterion that asks for one
+   * value it tells the rows that may fit: every one that fits is among them, and the criterion itself judges each.
+   */
+  class CountColumn {
+    constructor() { this.list = []; this.numbers = new Map(); this.strings = new Map(); this.others = new Map(); this.upTo = [0, 0, 0]; }
+    /** Two numbers that approxEqual takes for the same are in one group or in two next to each other: the first 48 bits of a number, 65,536 steps of the last digit. */
+    static group(x) { BITS.setFloat64(0, x + 0); return BITS.getUint32(0) * 65536 + BITS.getUint16(4); }
+    /** Puts the entries read since the last time into one of the three maps: which of them, and under what. */
+    fill(i, map, keyOf) {
+      for (; this.upTo[i] < this.list.length; this.upTo[i]++) { const k = keyOf(this.list[this.upTo[i]]); if (k !== undefined) { const at = map.get(k); if (at) { at.push(this.upTo[i]); } else { map.set(k, [this.upTo[i]]); } } }
+    }
+    /** The places, in order, of the entries that may meet a criterion asking for the number test.near and (or) the text test.text. */
+    places(test) {
+      const found = [];
+      if (test.near !== undefined) {
+        this.fill(0, this.numbers, (v) => (typeof v === 'number' || typeof v === 'boolean' ? CountColumn.group(Number(v)) : undefined));
+        const a = CountColumn.group(test.near * (1 - 5e-15)); const b = CountColumn.group(test.near * (1 + 5e-15));
+        found.push(this.numbers.get(a)); if (b !== a) { found.push(this.numbers.get(b)); }
+      }
+      if (test.text !== undefined) {
+        this.fill(1, this.strings, (v) => (typeof v === 'string' ? criterionText(v) : undefined));
+        found.push(this.strings.get(test.text));
+        if (test.near === undefined) { // a criterion that reads as a number compares numbers as numbers, any other one by how they are written
+          this.fill(2, this.others, (v) => (v == null || typeof v === 'string' ? undefined : criterionText(v)));
+          found.push(this.others.get(test.text));
+        }
+      }
+      const some = found.filter(Boolean);
+      return some.length > 1 ? some[0].concat(...some.slice(1)).sort((x, y) => x - y) : some[0] || [];
+    }
+  }
+  const BITS = new DataView(new ArrayBuffer(8));
+  /** The column a criterion goes through, when an earlier one of this recalculation has read it; null: to be read the plain way. */
+  function countColumn(rng, ctx) {
+    const looks = looksOf(ctx); const sh = rng.sheet;
+    if (!looks || rng.c0 !== rng.c1 || rng.c0 > sh.maxC) { return null; }
+    const size = Math.min(rng.r1, sh.maxR) - rng.r0 + 1; // as eachCell() goes through it
+    if (size <= LOOK_MIN || size > 4 * sh.cells.size + 64) { return null; }
+    const id = sh.id + '|' + rng.c0 + '|' + rng.r0;
+    let kept = looks.counts.get(id);
+    if (kept === undefined) { looks.counts.set(id, null); return null; }
+    const from = kept ? kept.list.length : 0;
+    if (from < size) {
+      if (looks.room < size - from) { return null; }
+      for (let r = rng.r0 + from; r < rng.r0 + size; r++) { const x = sh.cells.get(r * MAXC + rng.c0); if (x && (waits(x) || (x.v !== null && typeof x.v === 'object' && !isErr(x.v)))) { return null; } }
+      if (!kept) { kept = new CountColumn(); looks.counts.set(id, kept); }
+      for (let r = rng.r0 + from; r < rng.r0 + size; r++) { kept.list.push(ctx.cellValue(sh, r, rng.c0)); }
+      looks.room -= size - from;
+    }
+    return kept;
+  }
+  /** The numbers of a range as Args.numbers() gives them, for the functions that go through all of them for every cell (RANK, LARGE, SMALL): kept in order when sorted (1 up, -1 down) is given. Never to be changed. */
+  function rangeNumbers(A, i, strict, sorted) {
+    const plain = () => { const n = A.numbers(i, i + 1, strict); return sorted ? n.sort((p, q) => (sorted < 0 ? q - p : p - q)) : n; };
+    const looks = looksOf(A.ctx); const node = A.nodes[i];
+    if (!looks || A.constructor !== Args || !node || node.k !== 'ref') { return plain(); }
+    const rng = ev(node, A.ctx);
+    if (!(rng instanceof RangeVal)) { return plain(); }
+    const sh = rng.sheet; const r1 = Math.min(rng.r1, sh.maxR); const c1 = Math.min(rng.c1, sh.maxC);
+    const size = (r1 - rng.r0 + 1) * (c1 - rng.c0 + 1);
+    if (r1 < rng.r0 || c1 < rng.c0 || size <= LOOK_MIN) { return plain(); }
+    const id = sh.id + '|' + rng.c0 + '|' + rng.r0 + '|' + c1 + '|' + r1 + '|' + (sorted || 0);
+    const kept = looks.numbers.get(id);
+    if (kept) { return kept; }
+    if (kept === undefined) { looks.numbers.set(id, null); return plain(); }
+    if (looks.room < size) { return plain(); }
+    for (let c = rng.c0; c <= c1; c++) { for (let r = rng.r0; r <= r1; r++) { const x = sh.cells.get(r * MAXC + c); if (x && waits(x)) { return plain(); } } }
+    const n = plain(); // (an error among them is thrown here, and nothing kept)
+    looks.numbers.set(id, n); looks.room -= size;
+    return n;
+  }
   /** Where a lookup finds q along a row or column of its area: the first equal entry (how 0), the nearest in ascending (1) or descending (-1) data; -1 when nowhere. */
   function findKey(rng, ctx, byRow, q, how) {
     const col = keyColumn(rng, ctx, byRow);
@@ -2157,11 +2259,26 @@
     // them fit one, only what the sum range has can add to the sum
     const lead = pairs.find((p) => !p.ok(null));
     const base = lead ? lead.rng : sumRange;
-    eachCell(base, (r, c) => {
-      const dr = r - base.r0; const dc = c - base.c0;
-      for (const p of pairs) { if (!p.ok(ctx.cellValue(p.rng.sheet, p.rng.r0 + dr, p.rng.c0 + dc))) { return; } }
+    const take = (dr, dc, from2) => {
+      for (let i = from2; i < pairs.length; i++) { const p = pairs[i]; if (!p.ok(ctx.cellValue(p.rng.sheet, p.rng.r0 + dr, p.rng.c0 + dc))) { return; } }
       out.push(sumRange ? ctx.cellValue(sumRange.sheet, sumRange.r0 + dr, sumRange.c0 + dc) : true);
-    });
+    };
+    // Only the first criterion's column may be taken as kept: a row it does not fit is then left without reading anything else, as below.
+    const col = lead && lead === pairs[0] ? countColumn(lead.rng, ctx) : null;
+    if (col) {
+      const size = Math.min(base.r1, base.sheet.maxR) - base.r0 + 1; const looks = ctx.wb.looks;
+      const places = lead.ok.one ? col.places(lead.ok) : null; const n = places ? places.length : size;
+      for (let k = 0; k < n; k++) {
+        const i = places ? places[k] : k;
+        if (i >= size) { break; }
+        if (!lead.ok(col.list[i])) { continue; }
+        take(i, 0, 1);
+        // working out what the other ranges hold has changed cells: the rest is read as it is now
+        if (ctx.wb.looks !== looks) { for (let r = i + 1; r < size; r++) { take(r, 0, 0); } break; }
+      }
+      return out;
+    }
+    eachCell(base, (r, c) => { take(r - base.r0, c - base.c0, 0); });
     return out;
   }
   /** How many places of the ranges meet every criterion: COUNTIF, COUNTIFS. Empty cells count where the criteria fit them, those beyond the used part of the sheet too. */
@@ -2280,7 +2397,7 @@
   def('AVERAGEIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? ksum(n) / n.length : fail(ERR.DIV0); });
   def('MINIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? minOf(n) : 0; });
   def('MAXIFS', 3, -1, (A, ctx) => { const n = numsOf(matchingCells(A, A.ref(0, ERR.ARG), 1, ctx)); return n.length ? maxOf(n) : 0; });
-  const kth = (A, desc) => { const n = A.numbers(0, 1, true).sort((p, q) => (desc ? q - p : p - q)); const k = roundHalfAway(A.num(1), 0); if (k < 1 || k > n.length) { return fail(ERR.VALUE); } return n[k - 1]; };
+  const kth = (A, desc) => { const n = rangeNumbers(A, 0, true, desc ? -1 : 1); const k = roundHalfAway(A.num(1), 0); if (k < 1 || k > n.length) { return fail(ERR.VALUE); } return n[k - 1]; };
   def('LARGE', 2, 2, (A) => kth(A, true));
   def('SMALL', 2, 2, (A) => kth(A, false));
   def('RANK', 2, 3, (A) => { const v = A.num(0); const n = A.numbers(1, 2); const asc = A.has(2) && A.num(2) !== 0; if (!n.some((x) => approxEqual(x, v))) { return fail(ERR.NA); } return 1 + n.filter((x) => (asc ? x < v : x > v) && !approxEqual(x, v)).length; });
@@ -2451,7 +2568,7 @@
   /** Position of the largest entry ≤ q (ascending data) or the smallest ≥ q (descending), skipping empties; -1 if none. */
   function approxFind(list, q, L, descending, places) {
     if (typeof q === 'boolean') { q = q ? 1 : 0; }
-    const idx = places || placesOfKind(list, q);
+    const idx = places || placesOfKind(list, q); L = caseless(L); // sorted data is sorted without case, as Calc and Excel do it
     let lo = 0; let hi = idx.length - 1; let best = -1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
@@ -2505,10 +2622,10 @@
       const col = keyColumn(rng, ctx, byRow);
       if (col) { return col.exact(mode === 0 && typeof q === 'string' ? q.replace(/[*?~]/g, '~$&') : q, ctx.L); }
     }
-    let keys = vector(rng, ctx, byRow, 0);
+    let keys = vector(rng, ctx, byRow, 0); const LC = caseless(ctx.L);
     let order = keys.map((v, i) => i);
     if (search === -1) { order.reverse(); }
-    if (Math.abs(search) === 2) { order = order.filter((i) => keys[i] != null && sameKind(keys[i], q)).sort((a, b) => compare(keys[a], keys[b], ctx.L) * (search < 0 ? -1 : 1)); }
+    if (Math.abs(search) === 2) { order = order.filter((i) => keys[i] != null && sameKind(keys[i], q)).sort((a, b) => compare(keys[a], keys[b], LC) * (search < 0 ? -1 : 1)); }
     const ok = mode === 2 ? lookupMatcher(q, ctx.L) : lookupMatcher(typeof q === 'string' ? q.replace(/[*?~]/g, '~$&') : q, ctx.L);
     let best = -1;
     for (const i of order) {
@@ -2516,8 +2633,8 @@
       if (ok(v)) { return i; }
       if (mode === -1 || mode === 1) {
         if (v == null || !sameKind(v, q)) { continue; }
-        const c = compare(v, q, ctx.L);
-        if ((mode === -1 && c < 0) || (mode === 1 && c > 0)) { if (best < 0 || (mode === -1 ? compare(v, keys[best], ctx.L) > 0 : compare(v, keys[best], ctx.L) < 0)) { best = i; } }
+        const c = compare(v, q, LC);
+        if ((mode === -1 && c < 0) || (mode === 1 && c > 0)) { if (best < 0 || (mode === -1 ? compare(v, keys[best], LC) > 0 : compare(v, keys[best], LC) < 0)) { best = i; } }
       }
     }
     return best;
@@ -3732,7 +3849,7 @@
     const sig = A.n >= 3 ? approxFloor(A.num(2)) : 3;
     if (sig < 1) { return fail(ERR.ARG); }
     const x = A.num(1);
-    const v = seqOf(A, 0, 1).sort((a, b) => a - b);
+    const v = rangeNumbers(A, 0, true, 1);
     if (!v.length) { return fail(ERR.VALUE); }
     if (x < v[0] || x > v[v.length - 1]) { return fail(ERR.VALUE); }
     let r = v.length === 1 ? 1 : pctRank(v, x, inc);
@@ -3745,7 +3862,7 @@
   function rankFn(avg) {
     return (A) => {
       const asc = A.n >= 3 ? A.bool(2) : false;
-      const v = seqOf(A, 1, 2).sort((a, b) => a - b);
+      const v = rangeNumbers(A, 1, true, 1);
       const x = A.num(0);
       const n = v.length;
       if (!n) { return fail(ERR.VALUE); }
@@ -6521,7 +6638,7 @@
   }
   /** The same operators for text (case-insensitive, Calc's collation for order). */
   function cmpStr(op, x, a, b, L) {
-    const c = (p, q) => compare(p, q, L);
+    const c = (p, q) => compare(p, q, caseless(L));
     switch (op) {
       case 'equal': return ciEq(x, a);
       case 'notEqual': return !ciEq(x, a);
@@ -6935,7 +7052,7 @@
       const dec = c && Number.isInteger(c.decimals) && c.decimals >= 0 && c.decimals <= 20 ? c.decimals : null;
       this.calc = regex || caseless || dec != null ? Object.assign({}, regex ? { regex: true } : {}, caseless ? { caseSensitive: false } : {}, dec != null ? { decimals: dec } : {}) : null;
       const base = locOf(this.locale);
-      this.L = this.calc ? Object.assign(Object.create(base), { regex, caseless, coll: base.id + (caseless ? '/ci' : '') }) : base;
+      this.L = this.calc ? Object.assign(Object.create(base), { regex, caseless }) : base;
     }
     // -- defined names
     /** The name a formula on sheet sh means: the sheet's own, else the book's; null when there is none. */
