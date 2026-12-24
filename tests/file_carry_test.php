@@ -26,11 +26,18 @@ if (!$lo) {
 }
 $read = [];
 $written = [];
+$url = 'https://example.com/a?b=1&c=2';
+$words = "first line\nsecond line";
 foreach (['ods', 'xlsx'] as $from) {
 	$bytes = (string)file_get_contents(__DIR__ . '/fixtures/carry.' . $from);
 	$read[$from] = Model::clean($from === 'ods' ? OdsFormat::import(new ZipReader($bytes)) : XlsxFormat::import(new ZipReader($bytes)));
+	// the links and the comment a book has: a file's own are not brought in
+	$m = $read[$from];
+	$m['sheets'][0]['cells']['A2']['link'] = $url;
+	$m['sheets'][0]['cells']['D6']['link'] = 'mailto:a@example.com';
+	$m['sheets'][0]['cells']['B2']['note'] = $words;
 	foreach (['ods', 'xlsx'] as $to) {
-		$written[$from][$to] = $to === 'ods' ? OdsFormat::export($read[$from]) : XlsxFormat::export($read[$from]);
+		$written[$from][$to] = $to === 'ods' ? OdsFormat::export(Model::clean($m)) : XlsxFormat::export(Model::clean($m));
 	}
 }
 $again = static fn (string $bytes, string $ext): array => Model::clean($ext === 'ods' ? OdsFormat::import(new ZipReader($bytes)) : XlsxFormat::import(new ZipReader($bytes)))['sheets'][0];
@@ -46,16 +53,9 @@ if ($lo) {
 }
 
 echo "--- hyperlinks ---\n";
-$url = 'https://example.com/a?b=1&c=2';
 foreach ($read as $from => $m) {
-	$c = $m['sheets'][0]['cells'];
-	check("$from: a web address", ($c['A2']['link'] ?? '') === $url && ($c['A2']['v'] ?? '') === 'Site', json_encode($c['A2'] ?? null));
-	check("$from: a mail address", ($c['D6']['link'] ?? '') === 'mailto:a@example.com', json_encode($c['D6'] ?? null));
-	check("$from: a place in the file itself is not a link of the book", isset($c['A7']) && !isset($c['A7']['link']), json_encode($c['A7'] ?? null));
-	foreach (['ods', 'xlsx'] as $to) {
-		$a = $again($written[$from][$to], $to)['cells'];
-		check("$from to $to: read back the same", ($a['A2']['link'] ?? '') === $url && ($a['D6']['link'] ?? '') === 'mailto:a@example.com', json_encode([$a['A2'] ?? null, $a['D6'] ?? null]));
-	}
+	$with = array_filter($m['sheets'][0]['cells'], static fn (array $c): bool => isset($c['link']) || isset($c['note']));
+	check("$from: reading a file puts no link and no comment on the sheet", $with === [] && ($m['sheets'][0]['cells']['A2']['v'] ?? '') === 'Site' && ($m['sheets'][0]['cells']['B2']['v'] ?? 0) === 3, json_encode($with));
 }
 foreach ($seen as $way => $x) {
 	$links = [];
@@ -72,25 +72,16 @@ $m = Model::clean(['sheets' => [['name' => 'S', 'cells' => [
 $c = $m['sheets'][0]['cells'];
 check('a telephone number is a link, as the page has it', ($c['A1']['link'] ?? '') === 'tel:+81-3-1234-5678');
 check('no other kind of address is', !isset($c['B1']['link']) && !isset($c['B2']['link']) && !isset($c['B3']['link']), json_encode($c));
-foreach (['ods' => OdsFormat::export($m), 'xlsx' => XlsxFormat::export($m)] as $to => $bytes) {
-	$a = $again($bytes, $to)['cells'];
-	check("$to: a link on a number, and on a cell with nothing in it where the format has such a link", ($a['A2']['link'] ?? '') === $url && ($a['A2']['v'] ?? 0) === 12 && ($a['A3']['link'] ?? '') === ($to === 'ods' ? '' : $url) && ($a['A1']['link'] ?? '') === 'tel:+81-3-1234-5678', json_encode($a));
-}
+$ods = (new ZipReader(OdsFormat::export($m)))->read('content.xml');
+check('ods: a link on a text and on a number, none on a cell with nothing in it (it would be a text)', substr_count($ods, '<text:a ') === 2 && str_contains($ods, 'xlink:href="tel:+81-3-1234-5678"') && str_contains($ods, 'xlink:href="https://example.com/a?b=1&amp;c=2"'), $ods);
+$xml = (new ZipReader(XlsxFormat::export($m)))->read('xl/worksheets/sheet1.xml');
+check('xlsx: ... and on a cell with nothing in it, where the format has such a link', preg_match_all('/<hyperlink ref="(A\d)"/', $xml, $refs) === 3 && $refs[1] === ['A1', 'A2', 'A3'], $xml);
 $parts = new ZipReader(XlsxFormat::export($m));
 check('xlsx: one relationship for an address however often it is used', substr_count($parts->read('xl/worksheets/_rels/sheet1.xml.rels'), '<Relationship ') === 2, $parts->read('xl/worksheets/_rels/sheet1.xml.rels'));
 $odd = XlsxFormat::export(Model::clean(['sheets' => [['name' => 'S', 'cells' => ['A1' => ['v' => 'q', 't' => 's', 'link' => 'https://example.com/?a[]=1&b=50%|{x}%41日本']]]]]));
 check('xlsx: the characters an address may not have are escaped', str_contains((new ZipReader($odd))->read('xl/worksheets/_rels/sheet1.xml.rels'), 'Target="https://example.com/?a%5B%5D=1&amp;b=50%25%7C%7Bx%7D%41日本"'), (new ZipReader($odd))->read('xl/worksheets/_rels/sheet1.xml.rels'));
 $plain = new ZipReader(XlsxFormat::export(Model::clean(['sheets' => [['name' => 'S', 'cells' => ['A1' => ['v' => 1, 't' => 'n']]]]])));
 check('xlsx: a sheet without links has no relationships file', !$plain->has('xl/worksheets/_rels/sheet1.xml.rels'));
-// a hyperlink of a range, and one with a place in the page it goes to
-$parts = new ZipReader((string)file_get_contents(__DIR__ . '/fixtures/carry.xlsx'));
-$all = [];
-foreach ($parts->names() as $n) {
-	$all[$n] = $parts->read($n);
-}
-$all['xl/worksheets/sheet1.xml'] = str_replace('<hyperlink ref="A2" ', '<hyperlink ref="A4:B8" location="top" ', $all['xl/worksheets/sheet1.xml']);
-$c = XlsxFormat::import(new ZipReader(ZipWriter::build($all)))['sheets'][0]['cells'];
-check('xlsx: a link of a range is on each of its cells with something in it', ($c['A4']['link'] ?? '') === $url . '#top' && ($c['B4']['link'] ?? '') === $url . '#top' && ($c['A8']['link'] ?? '') === $url . '#top' && !isset($c['B7']) && !isset($c['A2']['link']), json_encode($c));
 
 echo "--- heights of empty rows, and sizes set by hand beyond the last cell ---\n";
 /** The heights and widths of the first table as LibreOffice wrote them, in cm to one decimal, repeats written out (a long repeat ends the list). */
@@ -227,7 +218,6 @@ $got = XlsxFormat::import(new ZipReader(ZipWriter::build($all)))['sheets'][0]['h
 check('xlsx: a table that filters leaves its rows shown too', $got === ['cols' => ['C']], json_encode($got));
 
 echo "--- comments ---\n";
-$words = "first line\nsecond line";
 /** The comments LibreOffice has: cell address => text. */
 $comments = static function (DOMXPath $x): array {
 	$out = [];
@@ -256,13 +246,6 @@ $comments = static function (DOMXPath $x): array {
 	}
 	return $out;
 };
-foreach ($read as $from => $m) {
-	check("$from: the comment on B2, and its cell's value", ($m['sheets'][0]['cells']['B2']['note'] ?? '') === $words && ($m['sheets'][0]['cells']['B2']['v'] ?? 0) === 3, json_encode($m['sheets'][0]['cells']['B2'] ?? null));
-	foreach (['ods', 'xlsx'] as $to) {
-		$a = $again($written[$from][$to], $to)['cells']['B2'] ?? [];
-		check("$from to $to: read back the same", ($a['note'] ?? '') === $words && ($a['v'] ?? 0) === 3, json_encode($a));
-	}
-}
 foreach ($seen as $way => $x) {
 	check("$way: LibreOffice has it, shown when pointed at", $comments($x) === ['Data.B2' => $words], json_encode($comments($x)));
 }
@@ -275,12 +258,10 @@ $m = Model::clean(['sheets' => [
 ]]);
 check('an empty comment is none', !isset($m['sheets'][0]['cells']['A2']['note']));
 foreach (['ods' => OdsFormat::export($m), 'xlsx' => XlsxFormat::export($m)] as $to => $bytes) {
-	$a = $again($bytes, $to)['cells'];
-	check("$to: comments of odd places come back", ($a['A1']['note'] ?? '') === $note && ($a['C5']['note'] ?? '') === 'alone' && ($a['XFD1']['note'] ?? '') === 'edge' && !isset($a['C5']['t']), json_encode($a, JSON_UNESCAPED_UNICODE));
 	$x = $lo ? loContent($bytes, $to) : null;
 	if ($x !== null) {
 		// (a second space is an element of its own in ODF, <text:s/>)
-		check("$to: ... in LibreOffice", $comments($x) === ['S.A1' => str_replace('  ', ' ', $note), 'S.XFD1' => 'edge', 'S.C5' => 'alone', 'T.B2' => 'third'], json_encode($comments($x), JSON_UNESCAPED_UNICODE));
+		check("$to: comments of odd places, in LibreOffice", $comments($x) === ['S.A1' => str_replace('  ', ' ', $note), 'S.XFD1' => 'edge', 'S.C5' => 'alone', 'T.B2' => 'third'], json_encode($comments($x), JSON_UNESCAPED_UNICODE));
 	}
 }
 $zip = new ZipReader(XlsxFormat::export($m));

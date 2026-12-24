@@ -98,22 +98,15 @@ final class XlsxFormat {
 		foreach ($sheetsMeta as $meta) {
 			$xml = $zip->read($meta['part']);
 			ZipReader::assertWellFormed($xml, $meta['part']);
-			$rels = self::partRels($zip, $meta['part']);
 			$filters = [];
-			foreach ($rels as $rel) {
+			foreach (self::partRels($zip, $meta['part']) as $rel) {
 				if ($rel['type'] === 'table' && $zip->has($rel['target'])) {
 					foreach ($zip->dom($rel['target'])->getElementsByTagNameNS(self::NS_MAIN, 'autoFilter') as $el) {
 						$filters[] = self::filtered($el);
 					}
 				}
 			}
-			$sheet = self::sheet($xml, $meta['name'], $strings, $xfs, $date1904, $count, $digitMm, $rels, array_values(array_filter($filters)));
-			foreach ($rels as $rel) {
-				if ($rel['type'] === 'comments' && $zip->has($rel['target'])) {
-					self::comments($zip->dom($rel['target']), $sheet, $count);
-				}
-			}
-			$sheets[] = $sheet;
+			$sheets[] = self::sheet($xml, $meta['name'], $strings, $xfs, $date1904, $count, $digitMm, array_values(array_filter($filters)));
 		}
 		// Defined names (Formulas ▸ Name Manager): the book's, and a sheet's own (localSheetId, the
 		// sheet's place in <sheets>). Excel's own (_xlnm.Print_Area, _xlnm._FilterDatabase) are not names one uses.
@@ -522,10 +515,9 @@ final class XlsxFormat {
 	/**
 	 * One worksheet part into a model sheet.
 	 *
-	 * @param array<string, array{type: string, target: string}> $rels what the part names in its relationships
 	 * @param list<array{int, int, int, int}> $filters the ranges its tables filter
 	 */
-	private static function sheet(string $xml, string $name, array $strings, array $xfs, bool $date1904, int &$count, float $digitMm, array $rels = [], array $filters = []): array {
+	private static function sheet(string $xml, string $name, array $strings, array $xfs, bool $date1904, int &$count, float $digitMm, array $filters = []): array {
 		$reader = new \XMLReader();
 		if (!$reader->XML($xml, 'UTF-8', LIBXML_NONET)) {
 			throw new \InvalidArgumentException('a worksheet cannot be read');
@@ -598,16 +590,6 @@ final class XlsxFormat {
 						}
 						$more = $reader->next();
 						continue 2;
-					case 'hyperlink':
-						$rid = (string)$reader->getAttributeNs('id', self::NS_REL);
-						$place = (string)$reader->getAttribute('location');
-						// a place in the workbook itself has no target; the book has no such link
-						$link = isset($rels[$rid]) ? Model::link($rels[$rid]['target'] . ($place === '' ? '' : '#' . $place)) : null;
-						$box = Cells::parseRange((string)$reader->getAttribute('ref'));
-						if ($link !== null && $box !== null) {
-							self::link($sheet, $box, $link, $count);
-						}
-						break;
 					case 'drawing':
 					case 'legacyDrawing':
 					case 'extLst':
@@ -718,27 +700,6 @@ final class XlsxFormat {
 		}
 	}
 
-	/** The comments part of a sheet: each comment's text onto its cell. */
-	private static function comments(\DOMDocument $doc, array &$sheet, int &$count): void {
-		foreach ($doc->getElementsByTagNameNS(self::NS_MAIN, 'comment') as $el) {
-			$at = Cells::parseRef($el->getAttribute('ref'));
-			$text = '';
-			foreach ($el->childNodes as $child) {
-				if ($child instanceof \DOMElement && $child->localName === 'text') {
-					$text = self::richText($child);
-				}
-			}
-			if ($at === null || trim($text) === '') {
-				continue;
-			}
-			$ref = Cells::ref(...$at);
-			if (!isset($sheet['cells'][$ref]) && ++$count > Model::MAX_CELLS) {
-				throw new \InvalidArgumentException(Model::TOO_MANY_CELLS);
-			}
-			$sheet['cells'][$ref]['note'] = $text;
-		}
-	}
-
 	/** The range of an <autoFilter> that has a condition on some column, null for one that shows every row. */
 	private static function filtered(\DOMElement $el): ?array {
 		foreach ($el->getElementsByTagNameNS(self::NS_MAIN, 'filterColumn') as $column) {
@@ -747,26 +708,6 @@ final class XlsxFormat {
 			}
 		}
 		return null;
-	}
-
-	/** A hyperlink of the sheet onto its cells: the first one, and those of the rest that have something in them. */
-	private static function link(array &$sheet, array $box, string $link, int &$count): void {
-		$first = Cells::ref($box[0], $box[1]);
-		if (!isset($sheet['cells'][$first]) && ++$count > Model::MAX_CELLS) {
-			throw new \InvalidArgumentException(Model::TOO_MANY_CELLS);
-		}
-		$sheet['cells'][$first]['link'] = $link;
-		if (($box[2] - $box[0] + 1) * ($box[3] - $box[1] + 1) > 10000) {
-			return;
-		}
-		for ($r = $box[0]; $r <= $box[2]; $r++) {
-			for ($c = $box[1]; $c <= $box[3]; $c++) {
-				$ref = Cells::ref($r, $c);
-				if (isset($sheet['cells'][$ref]['t']) || isset($sheet['cells'][$ref]['f'])) {
-					$sheet['cells'][$ref]['link'] = $link;
-				}
-			}
-		}
 	}
 
 	/** Whether any of the merges takes in a cell of row $r between columns $c1 and $c2. */

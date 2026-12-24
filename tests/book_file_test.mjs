@@ -83,12 +83,13 @@ async function imported(model) {
 }
 
 {
-  const b = await imported({ active: 0, sheets: [{ name: 'S', cells: { A1: { v: 1, t: 'n', note: 'one\ntwo' }, C5: { note: 'alone' } }, cols: {}, rows: {}, merges: [] }] });
-  b.p.sel = { ranges: [{ r0: 4, c0: 2, r1: 4, c1: 2 }], cur: { r: 4, c: 2 }, anchor: { r: 4, c: 2 } };
-  check('the comments of a file are the book\'s', b.p.curNote === 'alone', b.p.curNote);
-  check('... and are in its file', /data-note="one\ntwo"/.test(b.file()) && /data-note="alone"/.test(b.file()));
+  // the comments of a book go out with it; those of a file are not put on the sheet
+  const b = await imported({ active: 0, sheets: [{ name: 'S', cells: { A1: { v: 1, t: 'n' }, B1: { v: 2, t: 'n', note: 'of the file' } }, cols: {}, rows: {}, merges: [] }] });
+  const at = (r, c) => { b.p.sel = { ranges: [{ r0: r, c0: c, r1: r, c1: c }], cur: { r, c }, anchor: { r, c } }; return b.p.curNote; };
+  check('a comment in a file is not put on the sheet', at(0, 1) === '' && !b.file().includes('of the file'), at(0, 1));
+  b.p.setMeta(uis()[0], 0, 0, { note: 'one\ntwo' }); b.p.setMeta(uis()[0], 4, 2, { note: 'alone' });
   const s = await b.sent();
-  check('... and in what is written', s.cells.A1.note === 'one\ntwo' && s.cells.C5.note === 'alone', JSON.stringify(s.cells));
+  check('the comments made in the book are in what is written', at(4, 2) === 'alone' && s.cells.A1.note === 'one\ntwo' && s.cells.C5.note === 'alone', JSON.stringify(s.cells));
 }
 
 console.log(failed ? failed + ' FAILED' : 'ALL PASS');

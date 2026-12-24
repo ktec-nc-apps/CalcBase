@@ -977,10 +977,10 @@
       Object.keys(s.cells || {}).forEach((key) => {
         const p = parseRef(key); if (!p) { return; }
         const cell = s.cells[key];
-        const link = safeLink(cell.link); const note = String(cell.note || '').slice(0, 5000);
-        if (cell.fmt || !isEmptyObj(cell.s) || link || note) {
+        const link = safeLink(cell.link);
+        if (cell.fmt || !isEmptyObj(cell.s) || link) {
           const meta = { fmt: cell.fmt || '', s: cleanStyle(cell.s) };
-          if (link) { meta.link = link; } if (note) { meta.note = note; }
+          if (link) { meta.link = link; }
           ui.meta.set(K(p.r, p.c), meta);
         }
         if (p.r > ui.maxR) { ui.maxR = p.r; } if (p.c > ui.maxC) { ui.maxC = p.c; }
@@ -8322,7 +8322,6 @@
               puts.push({ s: sh.name, r, c, raw });
               const patch = { fmt: cell.fmt || '', s: cell.s || null };
               const link = safeLink(cell.link); if (link) { patch.link = link; }
-              if (cell.note) { patch.note = String(cell.note).slice(0, 5000); }
               looks.push([r, c, patch]);
               r1 = Math.max(r1, r); c1 = Math.max(c1, c);
             });
