@@ -1984,8 +1984,11 @@
       }
       return out;
     }
-    /** The numbers among the arguments: from cells only real numbers (and booleans); typed in, anything that reads as one. */
-    numbers(from, to, strict) {
+    /**
+     * The numbers among the arguments: from cells only real numbers (and booleans); typed in, anything that reads as one.
+     * first: what the first argument came to, when the caller has worked it out already.
+     */
+    numbers(from, to, strict, first) {
       // column by column and stopping at the first error, as Calc's SUM, MAX, AVERAGE … read a range:
       // a later cell (even the formula's own) is not read once an error is met
       const out = [];
@@ -1994,7 +1997,7 @@
       for (let i = from || 0; i < end; i++) {
         const node = this.nodes[i];
         if (node.k === 'empty') { out.push(0); continue; }
-        const v = ev(node, this.ctx);
+        const v = i === 0 && first !== undefined ? first : ev(node, this.ctx);
         if (v instanceof RefList) { for (const x of v.areas) { eachCellByColumn(x, (r, c) => ref(this.ctx.cellValue(x.sheet, r, c))); } continue; }
         if (v instanceof RangeVal) { eachCellByColumn(v, (r, c) => ref(this.ctx.cellValue(v.sheet, r, c))); continue; }
         if (v instanceof ArrayVal) { for (let c = 0; c < v.w; c++) { for (let r = 0; r < v.h; r++) { ref(v.rows[r][c]); } } continue; }
@@ -2007,6 +2010,122 @@
     }
   }
   const ksum = (nums) => { const k = new KSum(); nums.forEach((x) => k.add(x)); return k.value; };
+
+  // ---- what one recalculation reads again and again -----------------------
+  // Ten thousand VLOOKUPs read the same column ten thousand times, and a running total
+  // (=SUM(A$1:A9), filled down) reads all the rows above it in every row. While one
+  // recalculation runs (Workbook.flush), what such a formula made of a column is kept for the
+  // next (Workbook.looks). The answers have to be those of reading every cell again, so:
+  //   - only formula cells being worked out use it, reading cells as they are (MULTIPLE.OPERATIONS
+  //     and validity rules put other values in the place of cells: they read every cell);
+  //   - only what is read without working anything out is kept: a column with a cell still to be
+  //     worked out is read cell by cell;
+  //   - everything kept is dropped whenever a cell is marked to be worked out again or a cell's value
+  //     is put, spilled or taken away -- a cell not so marked keeps its value while it runs;
+  //   - a column is read the plain way the first time, and short ones every time.
+  // tests/calc/speed.mjs compares the answers with the plain way's over random books.
+
+  const LOOK_MIN = 32;
+  /** How many values may be kept at once (a sheet's rows): ranges that move along, A1:A9999, A2:A10000 …, would each be kept whole. */
+  const LOOK_MOST = 1048576;
+  const newLooks = () => ({ keys: new Map(), sums: new Map(), room: LOOK_MOST });
+  /** What this recalculation keeps, for a formula that reads the cells themselves; null otherwise. */
+  const looksOf = (ctx) => (ctx.plain && ctx.cellValue === ctx.plain ? ctx.wb.looks : null);
+  /** Whether a cell still has to be worked out before it can be read. */
+  const waits = (x) => (x.of && x.of.dirty) || (x.f && x.dirty);
+
+  /**
+   * SUM of (part of) one column. The state of the sum (KSum) after each row is kept, so
+   * that a total of the same column from the same row on goes on from there: the same additions in the
+   * same order. null: to be read the plain way (nothing has been read yet).
+   */
+  function columnSum(rv, ctx) {
+    const looks = looksOf(ctx); const sh = rv.sheet; const wb = ctx.wb;
+    const r1 = Math.min(rv.r1, sh.maxR);
+    if (!looks || rv.c0 !== rv.c1 || rv.c0 > sh.maxC || r1 - rv.r0 < LOOK_MIN || r1 - rv.r0 + 1 > 4 * sh.cells.size + 64) { return null; }
+    const id = sh.id + '|' + rv.c0 + '|' + rv.r0;
+    let kept = looks.sums.get(id);
+    if (kept === undefined) { looks.sums.set(id, null); return null; }
+    if (kept === null) { kept = { s: [], c: [] }; looks.sums.set(id, kept); }
+    const k = new KSum();
+    const from = Math.min(kept.s.length, r1 - rv.r0 + 1);
+    if (from) { k.s = kept.s[from - 1]; k.c = kept.c[from - 1]; }
+    let keep = true;
+    for (let r = rv.r0 + from; r <= r1; r++) {
+      const v = ctx.cellValue(sh, r, rv.c0);
+      if (isErr(v)) { throw v; }
+      if (typeof v === 'number') { k.add(v); } else if (typeof v === 'boolean') { k.add(v ? 1 : 0); }
+      if (keep) {
+        // (working a cell out may have dropped what is kept, or have taken this sum further itself)
+        const x = sh.cells.get(r * MAXC + rv.c0);
+        if (wb.looks !== looks || kept.s.length !== r - rv.r0 || looks.room < 1 || (x && waits(x))) { keep = false; } else { kept.s.push(k.s); kept.c.push(k.c); looks.room--; }
+      }
+    }
+    return k.value;
+  }
+
+  /** The cells of a column as VLOOKUP and MATCH search them: the list of values, and where each one is first. */
+  class KeyColumn {
+    constructor(list) { this.list = list; this.numbers = null; this.places = null; this.texts = null; this.kinds = [null, null]; }
+    index() {
+      const at = new Map(); this.texts = new Map();
+      this.list.forEach((v, i) => {
+        if (typeof v === 'string') { const low = v.toLowerCase(); if (!this.texts.has(low)) { this.texts.set(low, i); } } else if (typeof v === 'number' || typeof v === 'boolean') { const n = Number(v); if (n === n && !at.has(n)) { at.set(n, i); } }
+      });
+      this.numbers = Float64Array.from(at.keys()).sort();
+      this.places = Array.from(this.numbers, (n) => at.get(n));
+    }
+    /** The first number equal to q as Calc compares (approxEqual): all numbers so near that they may be are tried. */
+    firstNumber(q) {
+      const ns = this.numbers; const near = Math.abs(q) * 1e-14; let best = -1;
+      let lo = 0; let hi = ns.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (ns[mid] < q - near) { lo = mid + 1; } else { hi = mid; } }
+      for (; lo < ns.length && ns[lo] <= q + near; lo++) { if (approxEqual(ns[lo], q) && (best < 0 || this.places[lo] < best)) { best = this.places[lo]; } }
+      return best;
+    }
+    /** exactFind(list, q, L). */
+    exact(q, L) {
+      if (typeof q === 'boolean') { q = q ? 1 : 0; }
+      if (typeof q === 'number' ? !isFinite(q) : typeof q !== 'string' || patternOf(q, L)) { return exactFind(this.list, q, L); }
+      if (!this.numbers) { this.index(); }
+      if (typeof q === 'number') { return this.firstNumber(q); }
+      const p = parseInput(q, L.id); // "21" also finds 21
+      if (p.t === 'n' && !isFinite(p.v)) { return exactFind(this.list, q, L); }
+      const text = this.texts.get(q.toLowerCase());
+      const number = p.t === 'n' ? this.firstNumber(p.v) : -1;
+      return text === undefined ? number : number < 0 ? text : Math.min(text, number);
+    }
+    /** approxFind(list, q, L, descending), the places of the entries of q's kind kept. */
+    approx(q, L, descending) {
+      const kind = typeof q === 'number' || typeof q === 'boolean' ? 1 : 0;
+      if (!this.kinds[kind]) { this.kinds[kind] = placesOfKind(this.list, q); }
+      return approxFind(this.list, q, L, descending, this.kinds[kind]);
+    }
+  }
+  /** The column a lookup searches, when an earlier lookup of this recalculation has read it; null: to be read the plain way. */
+  function keyColumn(rng, ctx, byRow) {
+    const looks = looksOf(ctx);
+    if (!looks || byRow || !(rng instanceof RangeVal)) { return null; }
+    const sh = rng.sheet; const r1 = Math.min(rng.r1, Math.max(rng.r0, sh.maxR)); // as vector() reads it
+    const size = r1 - rng.r0 + 1;
+    if (size <= LOOK_MIN) { return null; }
+    const id = sh.id + '|' + rng.c0 + '|' + rng.r0 + '|' + r1;
+    const kept = looks.keys.get(id);
+    if (kept) { return kept; }
+    if (kept === undefined) { looks.keys.set(id, null); return null; }
+    if (looks.room < size) { return null; }
+    for (let r = rng.r0; r <= r1; r++) { const x = sh.cells.get(r * MAXC + rng.c0); if (x && waits(x)) { return null; } }
+    const col = new KeyColumn(vector(rng, ctx, false, 0));
+    looks.keys.set(id, col); looks.room -= size;
+    return col;
+  }
+  /** Where a lookup finds q along a row or column of its area: the first equal entry (how 0), the nearest in ascending (1) or descending (-1) data; -1 when nowhere. */
+  function findKey(rng, ctx, byRow, q, how) {
+    const col = keyColumn(rng, ctx, byRow);
+    if (col) { return how === 0 ? col.exact(q, ctx.L) : col.approx(q, ctx.L, how < 0); }
+    const keys = vector(rng, ctx, byRow, 0);
+    return how === 0 ? exactFind(keys, q, ctx.L) : approxFind(keys, q, ctx.L, how < 0);
+  }
 
   // ---- functions ----------------------------------------------------------
 
@@ -2061,7 +2180,12 @@
   const numsOf = (vals) => { const out = []; for (const v of vals) { if (isErr(v)) { throw v; } if (typeof v === 'number') { out.push(v); } else if (typeof v === 'boolean') { out.push(v ? 1 : 0); } } return out; };
 
   // math
-  def('SUM', 0, -1, (A) => ksum(A.numbers()));
+  def('SUM', 0, -1, (A) => {
+    if (A.constructor !== Args || A.n !== 1 || A.nodes[0].k === 'empty') { return ksum(A.numbers()); }
+    const v = ev(A.nodes[0], A.ctx);
+    const sum = v instanceof RangeVal ? columnSum(v, A.ctx) : null;
+    return sum === null ? ksum(A.numbers(0, 1, false, v)) : sum;
+  });
   def('PRODUCT', 1, -1, (A) => A.numbers().reduce((s, n) => s * n, 1));
   def('ABS', 1, 1, (A) => Math.abs(A.num(0)));
   def('SIGN', 1, 1, (A) => Math.sign(A.num(0)));
@@ -2322,11 +2446,12 @@
   /** The cell (r, c) of an area as a reference, or the element of an array. */
   const areaAt = (a, r, c) => (a instanceof ArrayVal ? (a.rows[r] && a.rows[r][c] !== undefined ? a.rows[r][c] : fail(ERR.REF)) : new RangeVal(a.sheet, a.r0 + r, a.c0 + c, a.r0 + r, a.c0 + c));
   const sameKind = (a, b) => (typeof a === 'number' || typeof a === 'boolean') === (typeof b === 'number' || typeof b === 'boolean');
+  /** The places of the entries that compare with q at all: neither empty nor an error, numbers with numbers, text with text. */
+  function placesOfKind(list, q) { const idx = []; list.forEach((v, i) => { if (v != null && !isErr(v) && sameKind(v, q)) { idx.push(i); } }); return idx; }
   /** Position of the largest entry ≤ q (ascending data) or the smallest ≥ q (descending), skipping empties; -1 if none. */
-  function approxFind(list, q, L, descending) {
+  function approxFind(list, q, L, descending, places) {
     if (typeof q === 'boolean') { q = q ? 1 : 0; }
-    const idx = [];
-    list.forEach((v, i) => { if (v != null && !isErr(v) && sameKind(v, q)) { idx.push(i); } });
+    const idx = places || placesOfKind(list, q);
     let lo = 0; let hi = idx.length - 1; let best = -1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
@@ -2343,8 +2468,7 @@
     const size = byRow ? areaH(rng) : areaW(rng);
     if (idx < 1 || idx > size) { return fail(ERR.ARG); }
     if (q == null) { return fail(ERR.NA); }
-    const keys = vector(rng, ctx, byRow, 0);
-    const pos = sorted ? approxFind(keys, q, ctx.L) : exactFind(keys, q, ctx.L);
+    const pos = findKey(rng, ctx, byRow, q, sorted ? 1 : 0);
     if (pos < 0) { return fail(ERR.NA); }
     const hit = byRow ? areaAt(rng, idx - 1, pos) : areaAt(rng, pos, idx - 1);
     // Calc answers the cell's value: text is text to the formula around it (SUM(VLOOKUP(…)) of text is #VALUE!)
@@ -2358,8 +2482,7 @@
   def('LOOKUP', 2, 3, (A, ctx) => {
     const q = A.val(0); const rng = lookupArea(A, 1);
     const byRow = areaW(rng) - 1 > areaH(rng) - 1;
-    const keys = vector(rng, ctx, byRow, 0);
-    const pos = approxFind(keys, q, ctx.L);
+    const pos = findKey(rng, ctx, byRow, q, 1);
     if (pos < 0) { return fail(ERR.NA); }
     if (A.given(2) && !A.has(2)) { return fail(ERR.NA); }
     if (A.has(2)) { const res = lookupArea(A, 2); const resByRow = areaW(res) - 1 > areaH(res) - 1; return shownEmpty(resByRow ? areaAt(res, 0, pos) : areaAt(res, pos, 0)); }
@@ -2368,8 +2491,7 @@
   def('MATCH', 2, 3, (A, ctx) => {
     const q = A.val(0); const rng = lookupArea(A, 1); const type = A.given(2) ? A.num(2) : 1;
     if (areaH(rng) > 1 && areaW(rng) > 1) { return fail(ERR.PARAM); }
-    const keys = vector(rng, ctx, areaW(rng) > 1, 0);
-    const pos = type === 0 ? exactFind(keys, q, ctx.L) : approxFind(keys, q, ctx.L, type < 0);
+    const pos = findKey(rng, ctx, areaW(rng) > 1, q, type === 0 ? 0 : type < 0 ? -1 : 1);
     return pos < 0 ? fail(ERR.NA) : pos + 1;
   });
   /** XLOOKUP/XMATCH as Excel and Calc 24.8 define them (not in LibreOffice 24.2). */
@@ -2378,6 +2500,11 @@
     const mode = A.has(modeIdx) ? Math.trunc(A.num(modeIdx)) : 0;
     const search = A.has(searchIdx) ? Math.trunc(A.num(searchIdx)) : 1;
     const byRow = areaW(rng) - 1 > areaH(rng) - 1;
+    if (search === 1 && (mode === 0 || mode === 2)) {
+      // the first equal entry, or none: what the search below comes to
+      const col = keyColumn(rng, ctx, byRow);
+      if (col) { return col.exact(mode === 0 && typeof q === 'string' ? q.replace(/[*?~]/g, '~$&') : q, ctx.L); }
+    }
     let keys = vector(rng, ctx, byRow, 0);
     let order = keys.map((v, i) => i);
     if (search === -1) { order.reverse(); }
@@ -6779,6 +6906,7 @@
       this.dirty = new Set();
       this.spills = new Set();     // the formulas that spill (or would, but something is in the way)
       this.spillRuns = new Map();
+      this.looks = null;           // while a recalculation runs: what its formulas keep of the columns they read
       this.active = 0;
       this.extraModel = {};
       this.gridBounds = null;
@@ -6953,6 +7081,8 @@
       }
     }
     settle() { this.flush(true); }
+    /** A cell is not what a running recalculation has read: what is kept of the columns is dropped. */
+    dropLooks() { if (this.looks) { this.looks = newLooks(); } }
     /** What a cell holds, as setRaw() puts it back: { f, v, t, fmt, s, a }; null when it holds nothing of its own. */
     raw(s, r, c) {
       const cell = this.sheet(s).cell(r, c);
@@ -7242,6 +7372,7 @@
       }
     }
     put(sh, r, c, spec, changed, live) {
+      this.dropLooks();
       const key = sh.key(r, c);
       let cell = sh.cells.get(key);
       const oldV = cell ? cell.v : null; const oldT = cell ? cell.t : ''; const oldF = cell ? cell.f : null; const oldFmt = cell ? cell.fmt : undefined;
@@ -7300,6 +7431,7 @@
       const g = anchor.arr; const sh = this.sheetOfCell(anchor);
       anchor.arr = null;
       if (!g || !sh) { return; }
+      this.dropLooks();
       for (let r = g.r0; r <= g.r1; r++) {
         for (let c = g.c0; c <= g.c1; c++) {
           const m = sh.cell(r, c);
@@ -7359,6 +7491,7 @@
       const old = anchor.arr;
       const g = mat ? anchor.want : null;
       const inG = (r, c) => g && r >= g.r0 && r <= g.r1 && c >= g.c0 && c <= g.c1;
+      if (old || g) { this.dropLooks(); }
       if (old) {
         for (let r = old.r0; r <= old.r1; r++) {
           for (let c = old.c0; c <= old.c1; c++) {
@@ -7456,6 +7589,7 @@
       while (stack.length) {
         const x = stack.pop();
         if (x.dirty) { continue; }
+        this.dropLooks();
         x.dirty = true;
         this.dirty.add(x);
         const sh = this.sheetOfCell(x);
@@ -7482,12 +7616,15 @@
       if (!this.held) { for (const cell of this.volatile) { this.markDirty(cell); } }
       if (!this.dirty.size) { return changed; }
       this.spillRuns.clear();
-      // a spill that grows or shrinks makes the formulas reading those cells dirty while this runs: again until none is
-      while (this.dirty.size) {
-        const work = Array.from(this.dirty);
-        this.dirty.clear();
-        for (const cell of work) { if (cell.dirty) { this.ensure(cell, changed); } }
-      }
+      this.looks = newLooks();
+      try {
+        // a spill that grows or shrinks makes the formulas reading those cells dirty while this runs: again until none is
+        while (this.dirty.size) {
+          const work = Array.from(this.dirty);
+          this.dirty.clear();
+          for (const cell of work) { if (cell.dirty) { this.ensure(cell, changed); } }
+        }
+      } finally { this.looks = null; }
       return changed;
     }
     recalc() {
@@ -7607,6 +7744,7 @@
      */
     spread(sh, anchor, mat, err, changed) {
       const g = anchor.arr;
+      if (g.r1 > g.r0 || g.c1 > g.c0) { this.dropLooks(); }
       for (let r = g.r0; r <= g.r1; r++) {
         for (let c = g.c0; c <= g.c1; c++) {
           if (r === g.r0 && c === g.c0) { continue; }
@@ -7624,8 +7762,8 @@
     /** What a formula reads cells through; changed (with level) lets it work out a dirty cell on the spot. */
     context(sh, cell, pending, changed, level) {
       const wb = this;
-      return {
-        wb, sheet: sh, at: { r: cell.r, c: cell.c }, L: this.L, arr: !!(cell.arr || cell.spill), over: null, cell,
+      const ctx = {
+        wb, sheet: sh, at: { r: cell.r, c: cell.c }, L: this.L, arr: !!(cell.arr || cell.spill), over: null, cell, plain: null,
         cellValue(target, r, c) {
           const x = target.cells.get(r * MAXC + c);
           if (!x) { return null; }
@@ -7640,6 +7778,9 @@
         },
         cellType(node) { return ''; },
       };
+      // the reading of cells just as they are: a copy of this context that reads them another way is told by it
+      if (changed) { ctx.plain = ctx.cellValue; }
+      return ctx;
     }
     /** What a formula probably shows: a date, a time, a percentage, money — from the functions and cells it uses. */
     inferHint(ast, ctx) {
