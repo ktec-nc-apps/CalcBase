@@ -220,9 +220,10 @@ final class OdsWriter {
 			}
 			$body .= '</office:annotation>';
 		}
-		if (isset($cell['link'])) {
-			// the text of a linked cell is the link (<text:a>), as Calc writes it
-			foreach ($paras === [] ? [''] : $paras as $p) {
+		if (isset($cell['link']) && $paras !== []) {
+			// The text of a linked cell is the link (<text:a>), as Calc writes it. ODF has no link
+			// on a cell with no text, and an empty one would make the cell a text (COUNTA).
+			foreach ($paras as $p) {
 				$body .= '<text:p><text:a xlink:type="simple" xlink:href="' . $esc($cell['link']) . '">' . self::inline($p) . '</text:a></text:p>';
 			}
 			$paras = [];

@@ -221,6 +221,11 @@ final class Model {
 		$out = [];
 		$t = is_string($cell['t'] ?? null) && in_array($cell['t'], ['n', 's', 'b', 'e'], true) ? $cell['t'] : null;
 		$v = $cell['v'] ?? null;
+		// The page sends an empty cell with a look of its own as type '' and value '': it holds
+		// nothing, and is not an empty text (COUNTA and ISBLANK tell the two apart).
+		if ($v === '' && ($cell['t'] ?? null) === '') {
+			$v = null;
+		}
 		if ($t === null) {
 			$t = match (true) {
 				is_bool($v) => 'b',

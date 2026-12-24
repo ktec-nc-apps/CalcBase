@@ -74,7 +74,7 @@ check('a telephone number is a link, as the page has it', ($c['A1']['link'] ?? '
 check('no other kind of address is', !isset($c['B1']['link']) && !isset($c['B2']['link']) && !isset($c['B3']['link']), json_encode($c));
 foreach (['ods' => OdsFormat::export($m), 'xlsx' => XlsxFormat::export($m)] as $to => $bytes) {
 	$a = $again($bytes, $to)['cells'];
-	check("$to: a link on a number and on an empty cell", ($a['A2']['link'] ?? '') === $url && ($a['A2']['v'] ?? 0) === 12 && ($a['A3']['link'] ?? '') === $url && ($a['A1']['link'] ?? '') === 'tel:+81-3-1234-5678', json_encode($a));
+	check("$to: a link on a number, and on a cell with nothing in it where the format has such a link", ($a['A2']['link'] ?? '') === $url && ($a['A2']['v'] ?? 0) === 12 && ($a['A3']['link'] ?? '') === ($to === 'ods' ? '' : $url) && ($a['A1']['link'] ?? '') === 'tel:+81-3-1234-5678', json_encode($a));
 }
 $parts = new ZipReader(XlsxFormat::export($m));
 check('xlsx: one relationship for an address however often it is used', substr_count($parts->read('xl/worksheets/_rels/sheet1.xml.rels'), '<Relationship ') === 2, $parts->read('xl/worksheets/_rels/sheet1.xml.rels'));
@@ -294,5 +294,24 @@ for ($i = 1; $i <= 1500; $i++) {
 $zip = new ZipReader(XlsxFormat::export(Model::clean(['sheets' => [['name' => 'S', 'cells' => $many], ['name' => 'T', 'cells' => ['A1' => ['note' => 'x']]]]])));
 check('xlsx: ... also with more than a block of 1,024 on one', str_contains($zip->read('xl/drawings/vmlDrawing1.vml'), 'data="1,2"') && str_contains($zip->read('xl/drawings/vmlDrawing2.vml'), 'data="3"') && str_contains($zip->read('xl/drawings/vmlDrawing2.vml'), '_x0000_s3073'));
 check('csv: a comment alone adds no rows', OCA\CalcBase\Service\CsvFormat::export(['cells' => ['A1' => ['v' => 1, 't' => 'n'], 'C9' => ['note' => 'x']]]) === "\xEF\xBB\xBF1\r\n");
+
+echo "--- an empty cell with a look of its own ---\n";
+// as the page sends it: a fill, a link and a comment on cells with nothing in them
+$m = Model::clean(['sheets' => [['name' => 'S', 'cells' => [
+	'A1' => ['v' => 1, 't' => 'n'], 'A2' => ['v' => '', 't' => '', 's' => ['bg' => '#ff0000']], 'A3' => ['v' => '', 't' => '', 'link' => $url], 'A4' => ['v' => '', 't' => '', 'note' => 'n'], 'A5' => ['f' => '=""', 'v' => '', 't' => 's'],
+	'C1' => ['f' => '=COUNTA(A1:A4)', 'v' => 1, 't' => 'n'], 'C2' => ['f' => '=ISBLANK(A2)', 'v' => true, 't' => 'b'], 'C3' => ['f' => '=COUNTA(A5)', 'v' => 1, 't' => 'n'],
+]]]]);
+check('it is not an empty text', !isset($m['sheets'][0]['cells']['A2']['t']) && !isset($m['sheets'][0]['cells']['A3']['t']) && !isset($m['sheets'][0]['cells']['A4']['t']) && ($m['sheets'][0]['cells']['A5']['t'] ?? '') === 's', json_encode($m['sheets'][0]['cells']));
+foreach (['ods' => OdsFormat::export($m), 'xlsx' => XlsxFormat::export($m)] as $to => $bytes) {
+	$a = $again($bytes, $to)['cells'];
+	check("$to: nothing in the written cell, its fill kept", !isset($a['A2']['t']) && ($a['A2']['s']['bg'] ?? '') === '#ff0000', json_encode($a['A2'] ?? null));
+	if ($lo) {
+		$file = sys_get_temp_dir() . '/calcbase-carry-' . getmypid() . '.' . $to;
+		file_put_contents($file, $bytes);
+		$rows = loSheets($file, false)['S'] ?? [];
+		unlink($file);
+		check("$to: COUNTA counts 1 and ISBLANK is TRUE in LibreOffice too", [$rows[0][2] ?? '', $rows[1][2] ?? '', $rows[2][2] ?? ''] === ['1', 'TRUE', '1'], json_encode($rows));
+	}
+}
 
 finish();
