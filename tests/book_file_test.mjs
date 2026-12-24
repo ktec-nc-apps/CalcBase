@@ -74,5 +74,13 @@ async function imported(model) {
   check('a filtered row is written with its height', uis()[0].rows.get(2) === 0 && s.rows['3'] === 50, JSON.stringify(s.rows));
 }
 
+{
+  const b = await imported({ active: 0, sheets: [{ name: 'S', cells: { A1: { v: 1, t: 'n' }, B2: { v: 2, t: 'n' } }, cols: {}, rows: {}, merges: [], freeze: 'B2' }] });
+  check('what a file freezes is written frozen', (await b.sent()).freeze === 'B2');
+  b.p.toggleFreeze();
+  const s = await b.sent();
+  check('... and no longer once it is not', !uis()[0].freeze && s.freeze === undefined, JSON.stringify([uis()[0].freeze, s.freeze]));
+}
+
 console.log(failed ? failed + ' FAILED' : 'ALL PASS');
 process.exit(failed ? 1 : 0);

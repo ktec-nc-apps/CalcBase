@@ -963,7 +963,8 @@
       s.rows = {}; ui.rows.forEach((h, r) => { const now = out.has(r) ? was[r] : h; if (now != null) { s.rows[String(r + 1)] = now; } });
       delete s.hidden;
       s.merges = ui.merges.map(rangeName);
-      if (ui.freeze) { s.freeze = refName(ui.freeze.r, ui.freeze.c); }
+      // (the engine still has what the file it was loaded from said)
+      if (ui.freeze) { s.freeze = refName(ui.freeze.r, ui.freeze.c); } else { delete s.freeze; }
       s.grid = ui.grid !== false;
     });
     return m;
