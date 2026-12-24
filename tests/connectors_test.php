@@ -14,6 +14,7 @@
  *     list, never the notes;
  *   - EditBase: a document's tables with their formulas; a document from a share
  *     that forbids downloading is refused; not an HTML file is refused;
+ *   - Tables: links, people and choices as they are read, not as they are kept;
  *   - Calendar: times as the person's clock shows them, all-day events by their
  *     dates, the range the whole of both its days;
  *   - every fragment has the shape {sheets, source:{app, id, name, at}} and
@@ -244,6 +245,45 @@ foreach ([[6, InvalidArgumentException::class, 'a document without a table'], [7
 	}
 	check($label . ' is refused', $e instanceof $class, $e ? get_class($e) . ': ' . $e->getMessage() : 'handed over');
 }
+
+echo "--- Tables ---\n";
+// The values as nextcloud/tables keeps them: a link a JSON text (TextLinkBusiness), people and groups a list of
+// {id, type, displayName} (RowCellUsergroupMapper), a selection the ids of its options.
+$column = static fn (int $id, string $title, string $type, string $sub = '', array $options = []) => new class($id, $title, $type, $sub, $options) {
+	public function __construct(private int $id, private string $title, private string $type, private string $sub, private array $options) {
+	}
+	public function getId(): int {
+		return $this->id;
+	}
+	public function getTitle(): string {
+		return $this->title;
+	}
+	public function getType(): string {
+		return $this->type;
+	}
+	public function getSubtype(): string {
+		return $this->sub;
+	}
+	public function getSelectionOptionsArray(): array {
+		return $this->options;
+	}
+};
+$line = static fn (array $values) => obj(['getData' => static fn () => array_map(static fn ($id, $v) => ['columnId' => $id, 'value' => $v], array_keys($values), $values)]);
+$c = new TestConnectors([
+	'TableService' => obj(['find' => static fn () => obj(['getTitle' => static fn () => 'Projects'])]),
+	'ColumnService' => obj(['findAllByTable' => static fn () => [$column(1, 'Name', 'text', 'line'), $column(2, 'Site', 'text', 'link'), $column(3, 'Who', 'usergroup'), $column(4, 'State', 'selection', 'multi', [['id' => 0, 'label' => 'open'], ['id' => 1, 'label' => 'late']]), $column(5, 'Cost', 'number')]]),
+	'RowService' => obj(['findAllByTable' => static fn () => [
+		$line([1 => 'One', 2 => '{"title":"Our \u30b5\u30a4\u30c8","value":"https:\/\/example.com\/a","providerId":"url"}', 3 => [['id' => 'yamada', 'type' => 0, 'displayName' => '山田 太郎'], ['id' => 'staff', 'type' => 1, 'displayName' => 'Staff']], 4 => [0, 1], 5 => 12.5]),
+		$line([1 => '{"a":1}', 2 => '{"title":"https:\/\/example.com","value":"https:\/\/example.com","providerId":"url"}', 3 => [], 4 => [1], 5 => null]),
+	]]),
+]);
+$c->there['tables'] = true;
+$f = attempt('table', static fn () => (new SourceSheets($c))->table('alice', 1));
+$fragmentOk('Tables', $f, 'tables');
+$cells = (array)($f['sheets'][0]['cells'] ?? []);
+check('a link is its title and address, as Tables exports it', ($cells['B2']['v'] ?? '') === 'Our サイト (https://example.com/a)' && ($cells['B3']['v'] ?? '') === 'https://example.com', json_encode([$cells['B2'] ?? null, $cells['B3'] ?? null], JSON_UNESCAPED_UNICODE));
+check('people and groups are their names', ($cells['C2']['v'] ?? '') === '山田 太郎, Staff' && !isset($cells['C3']), json_encode($cells['C2'] ?? null, JSON_UNESCAPED_UNICODE));
+check('choices are their labels, a number a number, any other text as it is', ($cells['D2']['v'] ?? '') === 'open, late' && ($cells['E2'] ?? null) == ['v' => 12.5, 't' => 'n'] && ($cells['A3']['v'] ?? '') === '{"a":1}', json_encode([$cells['D2'] ?? null, $cells['E2'] ?? null, $cells['A3'] ?? null]));
 
 echo "--- Calendar ---\n";
 // As CalDavBackend::search answers a search with a time range: each property its value and its parameters,

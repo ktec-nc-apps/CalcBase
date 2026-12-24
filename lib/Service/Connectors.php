@@ -180,13 +180,18 @@ class Connectors {
 		}
 		if (is_scalar($value)) {
 			$s = (string)$value;
+			// a link is kept as {"title", "value", "providerId"}: written as Tables itself exports it, "title (address)"
+			$link = str_starts_with($s, '{') ? json_decode($s, true) : null;
+			if (is_array($link) && isset($link['title'], $link['value']) && is_string($link['title']) && is_string($link['value'])) {
+				return $link['title'] === '' || $link['title'] === $link['value'] ? $link['value'] : $link['title'] . ' (' . $link['value'] . ')';
+			}
 			return $options[$s] ?? $s;
 		}
 		if (is_array($value)) {
 			$parts = [];
 			foreach ($value as $v) {
 				if (is_array($v)) {
-					$v = $v['label'] ?? ($v['value'] ?? ($v['title'] ?? json_encode($v, JSON_UNESCAPED_UNICODE)));
+					$v = $v['label'] ?? ($v['displayName'] ?? ($v['value'] ?? ($v['title'] ?? json_encode($v, JSON_UNESCAPED_UNICODE))));
 				}
 				$s = (string)$v;
 				$parts[] = $options[$s] ?? $s;
