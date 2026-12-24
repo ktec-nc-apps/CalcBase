@@ -22,6 +22,7 @@ Fixes for files, printing and data from other apps, and much faster recalculatio
 - Calendar: events have the time of your clock (they were nine hours early in Japan), the last day of the range is included, and an event that has a length instead of an end gets its end. (カレンダー：予定の時刻が、画面の時計のとおりになります。これまでは、日本では 9 時間早く入っていました。期間の最終日も含まれます。終了の代わりに長さが書かれた予定にも、終了の時刻が入ります。)
 - RegiBase: a field of several choices comes in as the choices, not as FALSE. (RegiBase：複数選択の欄が、FALSE ではなく、選んだ項目として入ります。)
 - NetBase: first seen and last seen are in your time zone, and a device with a randomised address has no maker instead of an internal sign. (NetBase：初回と最終の検出時刻が、使う人の時間帯で入ります。ランダムなアドレスの機器のメーカー欄は、内部の記号ではなく空欄になります。)
+- Contacts: the company and its departments come in without the separator ";". (連絡先：会社名と部署名の間に、区切り記号の「;」が入らないようにしました。)
 - Tables: links and people are readable text, and check boxes are TRUE or FALSE. (Tables：リンクと人の欄が、読める文字で入ります。チェック欄は TRUE か FALSE になります。)
 
 ### Faster

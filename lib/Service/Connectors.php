@@ -282,6 +282,8 @@ class Connectors {
 		$name = (string)($card['FN'] ?? '');
 		$org = $card['ORG'] ?? '';
 		$org = is_array($org) ? implode(' ', array_map('strval', $org)) : (string)$org;
+		// the company and its departments come as one text, "Company;Department", from phones often "Company;"
+		$org = trim((string)preg_replace('/\s*;[\s;]*/', ' ', $org));
 		// ADR is ;-separated: po box; extended; street; locality; region; postcode; country
 		$adrRaw = $card['ADR'] ?? '';
 		$adr = is_array($adrRaw) ? ($adrRaw[0] ?? '') : $adrRaw;

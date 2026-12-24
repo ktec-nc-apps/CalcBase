@@ -288,6 +288,17 @@ check('people and groups are their names', ($cells['C2']['v'] ?? '') === '山田
 check('choices are their labels, a number a number, any other text as it is', ($cells['D2']['v'] ?? '') === 'open, late' && ($cells['E2'] ?? null) == ['v' => 12.5, 't' => 'n'] && ($cells['A3']['v'] ?? '') === '{"a":1}', json_encode([$cells['D2'] ?? null, $cells['E2'] ?? null, $cells['A3'] ?? null]));
 check('a check box is TRUE or FALSE, a day a date', ($cells['F2'] ?? null) == ['v' => true, 't' => 'b'] && ($cells['F3'] ?? null) == ['v' => false, 't' => 'b'] && ($cells['G2'] ?? null) == ['v' => 46381, 't' => 'n', 'fmt' => 'yyyy/mm/dd'], json_encode([$cells['F2'] ?? null, $cells['F3'] ?? null, $cells['G2'] ?? null]));
 
+echo "--- Contacts ---\n";
+// as Nextcloud's address book answers: company and departments one text, with ";" between them
+$c = new TestConnectors([]);
+$c->there['contacts'] = true;
+poke($c, 'shares', stub(OCP\Share\IManager::class));
+poke($c, 'contacts', stub(OCP\Contacts\IManager::class, ['search' => static fn () => array_map(static fn (string $n, string $org): array => ['UID' => $n, 'FN' => $n, 'ORG' => $org], ['a', 'b', 'c', 'd'], ['社内;営業部;第一課', 'KTEC;', 'A & B, Ltd.', ''])]));
+$f = attempt('contacts', static fn () => (new SourceSheets($c))->contacts('alice'));
+$fragmentOk('Contacts', $f, 'contacts');
+$cells = (array)($f['sheets'][0]['cells'] ?? []);
+check('the company and its departments are written with spaces, not as they are kept', array_map(static fn ($r) => $cells['D' . $r]['v'] ?? '', [2, 3, 4, 5]) === ['社内 営業部 第一課', 'KTEC', 'A & B, Ltd.', ''], json_encode(array_map(static fn ($r) => $cells['D' . $r]['v'] ?? '', [2, 3, 4, 5]), JSON_UNESCAPED_UNICODE));
+
 echo "--- Calendar ---\n";
 // As CalDavBackend::search answers a search with a time range: each property its value and its parameters,
 // recurrences worked out, every time in UTC (sabre/vobject VCalendar::expand), dates marked VALUE=DATE.
