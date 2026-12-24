@@ -101,7 +101,7 @@ class Connectors {
 			$out[] = [
 				'id' => (int)$table->getId(),
 				'title' => (string)$table->getTitle(),
-				'emoji' => method_exists($table, 'getEmoji') ? (string)$table->getEmoji() : '',
+				'emoji' => self::read($table, 'getEmoji'),
 			];
 		}
 		return $out;
@@ -129,7 +129,7 @@ class Connectors {
 			$colId = (int)$col->getId();
 			$titles[] = (string)$col->getTitle();
 			$type = (string)$col->getType();
-			$sub = method_exists($col, 'getSubtype') ? (string)$col->getSubtype() : '';
+			$sub = self::read($col, 'getSubtype');
 			$types[] = $type === 'number' ? 'number' : ($type === 'datetime' ? ($sub === 'date' ? 'date' : 'datetime') : ($type === 'selection' && $sub === 'check' ? 'boolean' : 'text'));
 			$order[$colId] = $i;
 			$map = [];
@@ -168,6 +168,15 @@ class Connectors {
 			}
 		}
 		return ['title' => (string)$table->getTitle(), 'columns' => $titles, 'types' => $types, 'rows' => $rows];
+	}
+
+	/** A value of another app's entity. Their getters are magic: method_exists() says no to every one of them. */
+	private static function read(object $entity, string $getter): string {
+		try {
+			return (string)$entity->$getter();
+		} catch (\BadFunctionCallException) {
+			return ''; // not in this version of that app
+		}
 	}
 
 	/** @param array<string, string> $options */
@@ -408,6 +417,15 @@ class Connectors {
 			$startRaw = \DateTimeImmutable::createFromInterface($startRaw)->setTimezone($zone);
 			$endRaw = $endRaw instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($endRaw)->setTimezone($zone) : null;
 		}
+		$length = $value($object['DURATION'] ?? null);
+		if (!($endRaw instanceof \DateTimeInterface) && is_string($length)) {
+			// some calendar apps write how long an event takes instead of when it ends
+			try {
+				$endRaw = \DateTimeImmutable::createFromInterface($startRaw)->add(new \DateInterval(ltrim($length, '+')));
+			} catch (\Exception) {
+				// not a length: the event stays without an end, as before
+			}
+		}
 		return [
 			'summary' => (string)$value($object['SUMMARY'] ?? ''),
 			'location' => (string)$value($object['LOCATION'] ?? ''),
@@ -524,8 +542,8 @@ class Connectors {
 			$out[] = [
 				'id' => (int)$collection->getId(),
 				'name' => (string)$collection->getName(),
-				'icon' => method_exists($collection, 'getIcon') ? (string)$collection->getIcon() : '',
-				'description' => method_exists($collection, 'getDescription') ? (string)$collection->getDescription() : '',
+				'icon' => self::read($collection, 'getIcon'),
+				'description' => self::read($collection, 'getDescription'),
 			];
 		}
 		return $out;
@@ -725,7 +743,7 @@ class Connectors {
 				'hostname' => (string)($j['hostname'] ?? ''),
 				'ip' => (string)($j['ip'] ?? ''),
 				'mac' => (string)($j['mac'] ?? ''),
-				'vendor' => (string)($j['vendor'] ?? ''),
+				'vendor' => ($j['vendor'] ?? '') === '__randomized__' ? '' : (string)($j['vendor'] ?? ''), // a private address says nothing of the maker
 				'type' => (string)($j['type'] ?? ''),
 				'location' => (string)($j['location'] ?? ''),
 				'room' => (string)($j['room'] ?? ''),

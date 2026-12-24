@@ -3,6 +3,30 @@
 All notable changes to CalcBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.6] — 2026-12-25
+
+Fixes for files, printing and data from other apps, and much faster recalculation of long columns. **Please update.** The results of the functions are the same as in 0.1.5. What an earlier import left out, such as hidden rows, comes back when the file is imported again. (ファイルの取り込みと書き出し、印刷、ほかのアプリからの取り込みの修正です。長い列の再計算も大幅に速くなりました。**更新をおすすめします。** 関数の計算結果は 0.1.5 と同じです。以前の取り込みで入らなかった物（非表示の行など）は、元のファイルを取り込み直すと入ります。)
+
+### Fixed: XLSX and ODS files
+- Hidden rows and columns stay hidden, in both directions. They came in shown, and totals that leave out hidden rows, such as `SUBTOTAL(109;…)`, were wrong. (非表示の行と列が、取り込みでも書き出しでも非表示のままになります。これまでは表示された状態で入り、`SUBTOTAL(109;…)` のような、非表示の行を除く集計の答えも違っていました。)
+- Frozen rows and columns are the ones the file freezes, not the place it was scrolled to, and a file that names no such place can be imported. (固定した行・列が、ファイルのとおりに入ります。これまでは、保存時にスクロールしていた位置まで固定されました。その位置が書かれていないファイルは、取り込めませんでした。)
+- Heights of empty rows, sizes outside the used range and one width for more than 65 columns are kept. (空の行の高さ、使っている範囲の外の高さと幅、65 列を超えてまとめて指定した列幅が、消えないようにしました。)
+- Links and comments made in CalcBase are written to the exported file. (CalcBase で付けたリンクとコメントを、書き出したファイルにも入れます。)
+- An empty cell that has only a format is exported empty, so `COUNTA` gives the same count as in the book. (書式だけの空のセルを、空のまま書き出します。書き出し先でも、`COUNTA` の答えが同じになります。)
+
+### Fixed: printing
+- Cells beside a merged range with hidden rows or columns in it are printed in their places. (非表示の行・列を含む結合セルの隣で、セルが消えたり 1 列ずれたりしないようにしました。)
+- Pictures over repeated rows, and pictures cut by a page break, are printed on every page they belong to. (繰り返し行に重なる画像と、改ページをまたぐ画像の続きを印刷します。)
+
+### Fixed: data from other apps
+- Calendar: events have the time of your clock (they were nine hours early in Japan), the last day of the range is included, and an event that has a length instead of an end gets its end. (カレンダー：予定の時刻が、画面の時計のとおりになります。これまでは、日本では 9 時間早く入っていました。期間の最終日も含まれます。終了の代わりに長さが書かれた予定にも、終了の時刻が入ります。)
+- RegiBase: a field of several choices comes in as the choices, not as FALSE. (RegiBase：複数選択の欄が、FALSE ではなく、選んだ項目として入ります。)
+- NetBase: first seen and last seen are in your time zone, and a device with a randomised address has no maker instead of an internal sign. (NetBase：初回と最終の検出時刻が、使う人の時間帯で入ります。ランダムなアドレスの機器のメーカー欄は、内部の記号ではなく空欄になります。)
+- Tables: links and people are readable text, and check boxes are TRUE or FALSE. (Tables：リンクと人の欄が、読める文字で入ります。チェック欄は TRUE か FALSE になります。)
+
+### Faster
+- Running totals, `VLOOKUP`, `MATCH`, `LOOKUP` and `XLOOKUP` over long columns: a running total of 20,000 rows takes under a second instead of 39. Every result was compared with 0.1.5, to the last bit. (長い列の累計と `VLOOKUP`・`MATCH`・`LOOKUP`・`XLOOKUP` が速くなりました。20,000 行の累計は、39 秒から 1 秒以内になりました。結果は、最後の 1 ビットまで 0.1.5 と同じであることを確かめています。)
+
 ## [0.1.5] — 2026-12-23
 
 Fixes for wrong results. **Please update.** The functions were checked one by one against exact arithmetic and LibreOffice, and recalculation, copying and undo were checked step by step. Some results in existing books will change to the right ones; when a book is opened whose stored results were out of date, CalcBase says so. (計算の誤りの修正です。**必ず更新してください。** 関数を一つずつ、厳密な計算と LibreOffice の結果に照らして確かめ、再計算・コピー・元に戻す操作も 1 手順ずつ確かめました。既存のブックの結果の一部が、正しい値に変わります。古い計算結果が保存されていたブックは、開いたときにお知らせします。)

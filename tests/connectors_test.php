@@ -196,7 +196,7 @@ echo "--- NetBase ---\n";
 $device = static fn (array $j) => obj(['jsonSerialize' => static fn () => $j + ['id' => 1, 'key' => 'k', 'hostname' => '', 'label' => '', 'mac' => '', 'ip' => '', 'vendor' => '', 'type' => '', 'location' => '', 'room' => '', 'firstSeen' => null, 'lastSeen' => null, 'online' => false, 'notes' => 'router password: hunter2']]);
 $mapper = obj(['findAll' => static fn ($limit = 5000) => [
 	$device(['name' => 'printer', 'ip' => '192.168.0.9', 'mac' => 'AA:BB:CC:DD:EE:FF', 'vendor' => 'RICOH', 'type' => 'printer', 'location' => 'Office', 'room' => '2F', 'firstSeen' => 1791100000, 'lastSeen' => 1791170400, 'online' => true]),
-	$device(['name' => 'nas', 'ip' => '192.168.0.10']),
+	$device(['name' => 'nas', 'ip' => '192.168.0.10', 'vendor' => '__randomized__']), // NetBase's sign for an address without a maker
 ]]);
 $allowed = false;
 $perm = obj(['can' => static function ($tool) use (&$allowed) { return $tool === 'devices' && $allowed; }]);
@@ -217,6 +217,7 @@ check('the header', ($cells['A1']['v'] ?? '') === 'Name' && ($cells['I1']['v'] ?
 check('a device row: name, address, vendor, kind, place, when seen, online', ($cells['A2']['v'] ?? '') === 'printer' && ($cells['B2']['v'] ?? '') === '192.168.0.9' && ($cells['D2']['v'] ?? '') === 'RICOH' && ($cells['F2']['v'] ?? '') === 'Office 2F' && ($cells['H2']['fmt'] ?? '') === 'yyyy/mm/dd h:mm' && ($cells['I2'] ?? null) == ['v' => true, 't' => 'b'], json_encode([$cells['F2'] ?? null, $cells['H2'] ?? null, $cells['I2'] ?? null]));
 // 1791170400 is 2026-10-05 03:20:00 UTC (date -u -d @1791170400): 12:20 in Tokyo, serial 46300 and a fraction
 check('when it was seen is the time on the clock in Tokyo', abs(($cells['H2']['v'] ?? 0) - (46300 + (12 * 60 + 20) / 1440)) < 1e-6, json_encode($cells['H2'] ?? null));
+check('NetBase\'s own sign for "no maker" is not shown as one', !isset($cells['D3']) && !str_contains(json_encode($f), '__'), json_encode($cells['D3'] ?? null));
 check('the notes are never in the sheet', !str_contains(json_encode($f), 'hunter2'));
 check('a device never seen has no dates', !isset($cells['G3']) && !isset($cells['H3']) && ($cells['I3'] ?? null) == ['v' => false, 't' => 'b'], json_encode($cells['I3'] ?? null));
 
@@ -261,8 +262,9 @@ $column = static fn (int $id, string $title, string $type, string $sub = '', arr
 	public function getType(): string {
 		return $this->type;
 	}
-	public function getSubtype(): string {
-		return $this->sub;
+	// Tables has it through Entity::__call only, where method_exists() says no
+	public function __call(string $m, array $a): mixed {
+		return $m === 'getSubtype' ? $this->sub : throw new BadFunctionCallException($m . ' does not exist');
 	}
 	public function getSelectionOptionsArray(): array {
 		return $this->options;
@@ -271,10 +273,10 @@ $column = static fn (int $id, string $title, string $type, string $sub = '', arr
 $line = static fn (array $values) => obj(['getData' => static fn () => array_map(static fn ($id, $v) => ['columnId' => $id, 'value' => $v], array_keys($values), $values)]);
 $c = new TestConnectors([
 	'TableService' => obj(['find' => static fn () => obj(['getTitle' => static fn () => 'Projects'])]),
-	'ColumnService' => obj(['findAllByTable' => static fn () => [$column(1, 'Name', 'text', 'line'), $column(2, 'Site', 'text', 'link'), $column(3, 'Who', 'usergroup'), $column(4, 'State', 'selection', 'multi', [['id' => 0, 'label' => 'open'], ['id' => 1, 'label' => 'late']]), $column(5, 'Cost', 'number')]]),
+	'ColumnService' => obj(['findAllByTable' => static fn () => [$column(1, 'Name', 'text', 'line'), $column(2, 'Site', 'text', 'link'), $column(3, 'Who', 'usergroup'), $column(4, 'State', 'selection', 'multi', [['id' => 0, 'label' => 'open'], ['id' => 1, 'label' => 'late']]), $column(5, 'Cost', 'number'), $column(6, 'Done', 'selection', 'check'), $column(7, 'Day', 'datetime', 'date')]]),
 	'RowService' => obj(['findAllByTable' => static fn () => [
-		$line([1 => 'One', 2 => '{"title":"Our \u30b5\u30a4\u30c8","value":"https:\/\/example.com\/a","providerId":"url"}', 3 => [['id' => 'yamada', 'type' => 0, 'displayName' => '山田 太郎'], ['id' => 'staff', 'type' => 1, 'displayName' => 'Staff']], 4 => [0, 1], 5 => 12.5]),
-		$line([1 => '{"a":1}', 2 => '{"title":"https:\/\/example.com","value":"https:\/\/example.com","providerId":"url"}', 3 => [], 4 => [1], 5 => null]),
+		$line([1 => 'One', 2 => '{"title":"Our \u30b5\u30a4\u30c8","value":"https:\/\/example.com\/a","providerId":"url"}', 3 => [['id' => 'yamada', 'type' => 0, 'displayName' => '山田 太郎'], ['id' => 'staff', 'type' => 1, 'displayName' => 'Staff']], 4 => [0, 1], 5 => 12.5, 6 => 'true', 7 => '2026-12-25']),
+		$line([1 => '{"a":1}', 2 => '{"title":"https:\/\/example.com","value":"https:\/\/example.com","providerId":"url"}', 3 => [], 4 => [1], 5 => null, 6 => 'false']),
 	]]),
 ]);
 $c->there['tables'] = true;
@@ -284,6 +286,7 @@ $cells = (array)($f['sheets'][0]['cells'] ?? []);
 check('a link is its title and address, as Tables exports it', ($cells['B2']['v'] ?? '') === 'Our サイト (https://example.com/a)' && ($cells['B3']['v'] ?? '') === 'https://example.com', json_encode([$cells['B2'] ?? null, $cells['B3'] ?? null], JSON_UNESCAPED_UNICODE));
 check('people and groups are their names', ($cells['C2']['v'] ?? '') === '山田 太郎, Staff' && !isset($cells['C3']), json_encode($cells['C2'] ?? null, JSON_UNESCAPED_UNICODE));
 check('choices are their labels, a number a number, any other text as it is', ($cells['D2']['v'] ?? '') === 'open, late' && ($cells['E2'] ?? null) == ['v' => 12.5, 't' => 'n'] && ($cells['A3']['v'] ?? '') === '{"a":1}', json_encode([$cells['D2'] ?? null, $cells['E2'] ?? null, $cells['A3'] ?? null]));
+check('a check box is TRUE or FALSE, a day a date', ($cells['F2'] ?? null) == ['v' => true, 't' => 'b'] && ($cells['F3'] ?? null) == ['v' => false, 't' => 'b'] && ($cells['G2'] ?? null) == ['v' => 46381, 't' => 'n', 'fmt' => 'yyyy/mm/dd'], json_encode([$cells['F2'] ?? null, $cells['F3'] ?? null, $cells['G2'] ?? null]));
 
 echo "--- Calendar ---\n";
 // As CalDavBackend::search answers a search with a time range: each property its value and its parameters,
@@ -303,14 +306,18 @@ $happenings = [
 	['day before', $date('2026-09-30'), $date('2026-10-01')],
 	['day after', $date('2026-11-01'), $date('2026-11-02')],
 	['over the start', $date('2026-09-29'), $date('2026-10-02')],
+	['by length', $utc('2026-10-08 00:00'), null, 'PT1H30M'], // some calendar apps write a length instead of an end
+	['two days by length', $date('2026-10-20'), null, 'P2D'],
+	['odd length', $utc('2026-10-09 00:00'), null, 'soon'],
 ];
 $calendar = obj(['getKey' => static fn () => '1', 'getDisplayName' => static fn () => 'Work', 'search' => static function ($pattern, $in, $options, $limit) use ($happenings) {
 	['start' => $a, 'end' => $b] = $options['timerange'];
 	$out = [];
-	foreach ($happenings as [$name, $start, $end]) {
+	foreach ($happenings as $happening) {
+		[$name, $start, $end] = $happening;
 		$to = $end[0] ?? $start[0];
 		if ($start[0] < $b && ($to > $a || ($end === null && $to >= $a))) {
-			$out[] = ['objects' => [array_filter(['SUMMARY' => [$name, []], 'DTSTART' => $start, 'DTEND' => $end])]];
+			$out[] = ['objects' => [array_filter(['SUMMARY' => [$name, []], 'DTSTART' => $start, 'DTEND' => $end, 'DURATION' => isset($happening[3]) ? [$happening[3], []] : null])]];
 		}
 	}
 	return $out;
@@ -331,8 +338,9 @@ $got = $eventsIn('Asia/Tokyo', '2026-10-01', '2026-10-31');
 check('times are the clock\'s in Tokyo, not UTC', ($got['meeting'] ?? '') === '10/05 09:00 - 10/05 10:00' && ($got['early'] ?? '') === '10/05 08:30 - 10/05 09:00', json_encode($got));
 check('... an event from nine to nine, or without an end, is not an all-day one', ($got['a day long'] ?? '') === '10/06 09:00 - 10/07 09:00' && ($got['no end'] ?? '') === '10/07 09:00 -', json_encode($got));
 check('an all-day event keeps its dates', ($got['holiday'] ?? '') === '10/12 - 10/13 all day', json_encode($got));
+check('an event with a length instead of an end has its end', ($got['by length'] ?? '') === '10/08 09:00 - 10/08 10:30' && ($got['two days by length'] ?? '') === '10/20 - 10/22 all day' && ($got['odd length'] ?? '') === '10/09 09:00 -', json_encode($got));
 check('the first and the last day are in the range from morning to midnight', isset($got['first morning'], $got['last evening'], $got['last day'], $got['over the start']), json_encode(array_keys($got)));
-check('... and the days before and after are not', !isset($got['next month']) && !isset($got['day before']) && !isset($got['day after']) && count($got) === 9, json_encode(array_keys($got)));
+check('... and the days before and after are not', !isset($got['next month']) && !isset($got['day before']) && !isset($got['day after']) && count($got) === 12, json_encode(array_keys($got)));
 check('a range of one day is that day', array_keys($eventsIn('Asia/Tokyo', '2026-10-05', '2026-10-05')) === ['early', 'meeting'], json_encode($eventsIn('Asia/Tokyo', '2026-10-05', '2026-10-05')));
 $got = $eventsIn('America/New_York', '2026-10-01', '2026-10-31');
 check('in New York the same moments, the same dates for all-day events', ($got['meeting'] ?? '') === '10/04 20:00 - 10/04 21:00' && ($got['holiday'] ?? '') === '10/12 - 10/13 all day' && !isset($got['day after']) && !isset($got['day before']) && isset($got['next month']), json_encode($got));
