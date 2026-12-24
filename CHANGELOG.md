@@ -5,7 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.1.6] — 2026-12-25
 
-Fixes for files, printing and data from other apps, and much faster recalculation of long columns. **Please update.** The results of the functions are the same as in 0.1.5. What an earlier import left out, such as hidden rows, comes back when the file is imported again. (ファイルの取り込みと書き出し、印刷、ほかのアプリからの取り込みの修正です。長い列の再計算も大幅に速くなりました。**更新をおすすめします。** 関数の計算結果は 0.1.5 と同じです。以前の取り込みで入らなかった物（非表示の行など）は、元のファイルを取り込み直すと入ります。)
+Fixes for wrong results, files, printing and data from other apps, and much faster recalculation of long columns. **Please update.** Some results in existing books change to the right ones, above all in books with Japanese text, with arrays in formulas (`{"a";"b"}`) and with `SUMPRODUCT`. What an earlier import left out, such as hidden rows, comes back when the file is imported again. (計算の誤り、ファイルの取り込みと書き出し、印刷、ほかのアプリからの取り込みの修正です。長い列の再計算も大幅に速くなりました。**必ず更新してください。** 既存のブックの結果の一部が、正しい値に変わります。おもに、日本語の文字を比べる式、`{"a";"b"}` のような配列を書いた式、`SUMPRODUCT` を使う式です。以前の取り込みで入らなかった物（非表示の行など）は、元のファイルを取り込み直すと入ります。)
+
+### Fixed: calculation
+- Texts are equal only when their characters are. In Japanese, `="あ"="ア"`, `="A"="Ａ"` and `="1"="１"` were TRUE, so totals such as `SUMPRODUCT((A1:A9="ア")*B1:B9)` counted rows they should not. The answer could also depend on which formula was worked out first. (同じ文字のときだけ、等しいと判定します。これまでは、日本語の設定で `="あ"="ア"`、`="A"="Ａ"`、`="1"="１"` が TRUE になり、`SUMPRODUCT((A1:A9="ア")*B1:B9)` のような集計に、別の行まで入っていました。どの式が先に計算されるかで、答えが変わることもありました。)
+- An array typed in a formula is used whole in every formula, not only in array formulas: `=OR(A1={"x";"y"})`, `=SUM(COUNTIF(A1:A9;{"a";"b"}))`, `=VLOOKUP(x;CHOOSE({1;2};…);2;0)`. Only its first value was used. (数式に書いた配列を、どの式でも最後まで使います。これまでは、配列数式でないと、最初の値しか使いませんでした。)
+- Formulas that work through a range or an array give the right answer: `SUMPRODUCT(--ISBLANK(A1:A9))`, `SUMPRODUCT(MID(A1;ROW(INDIRECT("1:5"));1)*1)`, `MATCH(1;INDEX((A1:A9="x")*(B1:B9=5);0);0)`, totals of the rows a filter shows with `SUBTOTAL` and `OFFSET`, and `SUMIF` over several sheets with `INDIRECT`. They gave a wrong number or an error. (範囲や配列を順に調べる式が、正しい答えになります。空のセルの数、文字を 1 字ずつ取り出す計算、2 つの条件での検索、`SUBTOTAL` と `OFFSET` による表示行だけの集計、`INDIRECT` による複数シートの `SUMIF` などです。これまでは、違う数やエラーになっていました。)
+- A sum that comes to nothing but for the rounding of decimals is 0, as in LibreOffice: `=SUM(0.1;0.2;-0.3)=0` is TRUE. (小数の誤差だけが残る合計は、LibreOffice と同じく 0 になります。`=SUM(0.1;0.2;-0.3)=0` は TRUE です。)
+- Lookups in sorted data do not tell capitals from small letters, as in LibreOffice and Excel. (並べ替え済みの表の検索で、LibreOffice や Excel と同じく、大文字と小文字を区別しません。)
+- A range may end where a function says, `SUM(A1:INDEX(A:A;5))`; `INDEX(A1:C9;2)` is the whole row; `INDIRECT` reads `"RC[-1]"` and `"R1C1:R5C1"`. These gave errors or the first value only. (`SUM(A1:INDEX(A:A;5))` のように、範囲の端を関数で決められます。`INDEX(A1:C9;2)` は行全体を返します。`INDIRECT` は `"RC[-1]"` や `"R1C1:R5C1"` も読めます。これまでは、エラーか、最初の値だけになっていました。)
+- A `MULTIPLE.OPERATIONS` formula that needs its own result shows `Err:522`, as in LibreOffice. The formula typed was lost, and a file with one could not be imported. (自分自身の結果を必要とする `MULTIPLE.OPERATIONS` の式は、LibreOffice と同じく `Err:522` を表示します。これまでは、入力した式が消え、そのような式のあるファイルは取り込めませんでした。)
 
 ### Fixed: XLSX and ODS files
 - Hidden rows and columns stay hidden, in both directions. They came in shown, and totals that leave out hidden rows, such as `SUBTOTAL(109;…)`, were wrong. (非表示の行と列が、取り込みでも書き出しでも非表示のままになります。これまでは表示された状態で入り、`SUBTOTAL(109;…)` のような、非表示の行を除く集計の答えも違っていました。)
@@ -26,11 +35,9 @@ Fixes for files, printing and data from other apps, and much faster recalculatio
 - Contacts: the company and its departments come in without the separator ";". (連絡先：会社名と部署名の間に、区切り記号の「;」が入らないようにしました。)
 - Tables: links and people are readable text, and check boxes are TRUE or FALSE. (Tables：リンクと人の欄が、読める文字で入ります。チェック欄は TRUE か FALSE になります。)
 
-### Fixed: calculation
-- A `MULTIPLE.OPERATIONS` formula that needs its own result shows `Err:522`, as in LibreOffice. The formula typed was lost, and a file with one could not be imported. (自分自身の結果を必要とする `MULTIPLE.OPERATIONS` の式は、LibreOffice と同じく `Err:522` を表示します。これまでは、入力した式が消え、そのような式のあるファイルは取り込めませんでした。)
-
 ### Faster
-- Running totals, `VLOOKUP`, `MATCH`, `LOOKUP` and `XLOOKUP` over long columns: a running total of 20,000 rows takes under a second instead of 39. Every result was compared with 0.1.5, to the last bit. (長い列の累計と `VLOOKUP`・`MATCH`・`LOOKUP`・`XLOOKUP` が速くなりました。20,000 行の累計は、39 秒から 1 秒以内になりました。結果は、最後の 1 ビットまで 0.1.5 と同じであることを確かめています。)
+- Running totals, `VLOOKUP`, `MATCH`, `LOOKUP` and `XLOOKUP` over long columns: a running total of 20,000 rows takes under a second instead of 39. (長い列の累計と `VLOOKUP`・`MATCH`・`LOOKUP`・`XLOOKUP` が速くなりました。20,000 行の累計は、39 秒から 1 秒以内になりました。)
+- `COUNTIF`, `SUMIF`, `AVERAGEIF`, `COUNTIFS`, `SUMIFS`, `RANK`, `LARGE` and `SMALL` in every row of a long column: 10,000 rows take about 1.4 seconds instead of 26, `RANK` instead of 55. (長い列の各行に入れた `COUNTIF`・`SUMIF`・`AVERAGEIF`・`COUNTIFS`・`SUMIFS`・`RANK`・`LARGE`・`SMALL` が速くなりました。10,000 行で、`COUNTIF` と `SUMIF` は 26 秒から約 1.4 秒、`RANK` は 55 秒から約 1.3 秒になりました。)
 
 ## [0.1.5] — 2026-12-23
 
