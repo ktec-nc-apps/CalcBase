@@ -132,11 +132,21 @@
   const approxEqual = (a, b) => a === b || Math.abs(a - b) < Math.abs(a) * 3.552713678800501e-15;
   const approxAdd = (a, b) => (((a < 0 && b > 0) || (a > 0 && b < 0)) && approxEqual(a, -b) ? 0 : a + b);
   const approxSub = (a, b) => (((a < 0 && b < 0) || (a > 0 && b > 0)) && approxEqual(a, b) ? 0 : a - b);
-  /** Neumaier summation, as Calc's SUM (KahanSum). */
+  /**
+   * Neumaier summation, as Calc's sums (KahanSum): the last number is kept back, and where it takes away all that
+   * came before it but for the rounding of the numbers themselves, the sum is 0: SUM(0.1;0.2;-0.3)=0. Whole numbers
+   * have no such rounding.
+   */
   class KSum {
-    constructor() { this.s = 0; this.c = 0; }
-    add(x) { const t = this.s + x; if (Math.abs(this.s) >= Math.abs(x)) { this.c += (this.s - t) + x; } else { this.c += (x - t) + this.s; } this.s = t; }
-    get value() { return this.s + this.c; }
+    constructor() { this.s = 0; this.c = 0; this.m = 0; }
+    add(x) { if (x === 0) { return; } const m = this.m; this.m = x; if (m !== 0) { const s = this.s; const t = s + m; if (Math.abs(s) >= Math.abs(m)) { this.c += (s - t) + m; } else { this.c += (m - t) + s; } this.s = t; } }
+    get value() {
+      const { s, c, m } = this; const total = s + c;
+      if (m === 0) { return total; }
+      if ((m < 0) !== (total < 0) && total !== 0 && lApproxEq(m, -total) && !(Number.isInteger(m) && Number.isInteger(s) && Number.isInteger(c))) { return 0; }
+      const t = s + m;
+      return t + (c + (Math.abs(s) >= Math.abs(m) ? (s - t) + m : (m - t) + s));
+    }
   }
 
   /** The shortest digits of a > 0 that read back as a (what Calc's dragonbox gives), and the exponent of the first. */
@@ -1438,7 +1448,10 @@
     };
     const percent = () => { let a = union(); while (take('%')) { a = { k: 'pct', a }; } return a; };
     // A1:B3~F2: Calc's reference concatenation, a list of areas (AREAS counts them)
-    const union = () => { let a = atom(); while (take('~')) { a = { k: 'union', a, b: atom() }; } return a; };
+    const union = () => { let a = range(); while (take('~')) { a = { k: 'union', a, b: range() }; } return a; };
+    // A1:INDEX(A1:A9;3), OFFSET(A1;1;0):B9: a range whose ends are worked out (A1:B3 itself is one token). The cells
+    // between them stand in no reference of the formula: it is worked out every time, as one with OFFSET is.
+    const range = () => { let a = atom(); while (take(':')) { info.volatile = true; a = { k: 'span', a, b: atom() }; } return a; };
     const sepAhead = () => { const t = peek(); return !t || (t.t === 'op' && (t.v === ';' || t.v === ',' || t.v === ')')); };
     const atom = () => {
       const t = toks[k++];
@@ -1778,7 +1791,8 @@
    * function is then called once per element (Calc's implicit iteration, its
    * "jump matrix").
    */
-  class Lift { constructor(node) { this.node = node; } }
+  /** Thrown where one value is wanted and an array is there. refs: where one reference is wanted (see manyRefs). */
+  class Lift { constructor(node, refs) { this.node = node; this.refs = !!refs; } }
   function ev(n, ctx) {
     if (ctx.over !== null) { const o = ctx.over.get(n); if (o !== undefined) { if (o instanceof Thrown) { throw o.e; } return o; } }
     switch (n.k) {
@@ -1794,6 +1808,11 @@
           if (side instanceof RangeVal) { areas.push(side); } else if (side instanceof RefList) { areas.push(...side.areas); } else if (isErr(side)) { throw side; } else { return fail(ERR.VALUE); }
         }
         return new RefList(areas);
+      }
+      case 'span': {
+        const [a, b] = [ev(n.a, ctx), ev(n.b, ctx)].map((side) => { if (side instanceof RangeVal) { return side; } if (isErr(side)) { throw side; } return fail(ERR.ARG); });
+        if (a.sheet !== b.sheet) { return fail(ERR.ARG); }
+        return new RangeVal(a.sheet, Math.min(a.r0, b.r0), Math.min(a.c0, b.c0), Math.max(a.r1, b.r1), Math.max(a.c1, b.c1));
       }
       case 'neg': { const a = ev(n.a, ctx); return goesThrough(a, ctx) ? mapA(toArray(a, ctx), (x) => -toNum(x, ctx.L)) : -toNum(deref(a, ctx), ctx.L); }
       case 'pct': { const a = ev(n.a, ctx); return goesThrough(a, ctx) ? mapA(toArray(a, ctx), (x) => toNum(x, ctx.L) / 100) : toNum(deref(a, ctx), ctx.L) / 100; }
@@ -1841,7 +1860,7 @@
     if (!f) { return fail(ERR.NAME); }
     const ar = ARITY[n.name];
     if (ar) { const cnt = n.args.length; if (cnt < ar[0]) { return fail(ERR.MISSING); } if (ar[1] >= 0 && cnt > ar[1]) { return fail(ERR.PAIR); } }
-    try { return f(new Args(n.args, ctx), ctx); } catch (e) { if (e instanceof Lift) { return liftCall(n, f, ctx, e.node); } throw asCalcError(e); }
+    try { return f(new Args(n.args, ctx), ctx); } catch (e) { if (e instanceof Lift) { return liftCall(n, f, ctx, e.node, e.refs); } throw asCalcError(e); }
   }
   /**
    * What a function throws when JavaScript itself refuses (a text or an array too long to make, a value that is
@@ -1872,7 +1891,7 @@
    * row or column and the function answers with larger arrays (IF's branches),
    * the answer grows to their size, as Calc adjusts its jump matrix.
    */
-  function liftCall(n, f, ctx, first) {
+  function liftCall(n, f, ctx, first, ofRefs) {
     const over = new Map(ctx.over || []);
     for (const a of n.args) {
       if (a.k === 'empty' || over.has(a)) { continue; }
@@ -1880,14 +1899,15 @@
     }
     const ec = Object.assign({}, ctx, { over });
     const lifted = new Map();
-    const addLift = (node) => {
+    const addLift = (node, refs) => {
       if (n.args.indexOf(node) < 0 || lifted.has(node)) { return false; }
       const v = over.get(node);
-      lifted.set(node, v instanceof RangeVal ? toArray(v, ctx, true) : v);
+      lifted.set(node, refs && manyRefs(v) ? new ArrayVal(v.refs) : v instanceof RangeVal ? toArray(v, ctx, true) : v);
       return true;
     };
-    if (!addLift(first)) { return fail(ERR.VALUE); }
+    if (!addLift(first, ofRefs)) { return fail(ERR.VALUE); }
     let growH = 0; let growW = 0;
+    const answersRefs = n.name === 'OFFSET' || n.name === 'INDIRECT'; let refs = null;
     for (let guard = 0; guard <= n.args.length + 1; guard++) {
       let h = 1; let w = 1;
       for (const v of lifted.values()) { if (v instanceof ArrayVal) { h = Math.max(h, v.h); w = Math.max(w, v.w); } }
@@ -1895,6 +1915,7 @@
       if (growH) { h = growH; }
       if (growW) { w = growW; }
       const rows = [];
+      if (answersRefs && !growH && !growW) { refs = []; }
       let restart = false; let resH = 0; let resW = 0;
       for (let i = 0; i < h && !restart; i++) {
         const row = [];
@@ -1903,12 +1924,14 @@
           let r;
           try {
             r = f(new Args(n.args, ec), ec);
+            if (refs && !growH && !growW) { (refs[i] || (refs[i] = []))[j] = r; }
             if (r instanceof RangeVal || r instanceof ArrayVal) {
               if (isMulti(r)) { const ra = toArray(r, ec, true); resH = Math.max(resH, ra.h); resW = Math.max(resW, ra.w); r = elemAt(ra, i, j); } else { r = deref(r, ec); }
             }
             if (r === EMPTY_PATH) { r = null; (rows.ep || (rows.ep = new Set())).add(i * 65536 + j); }
           } catch (e) {
-            if (e instanceof Lift) { if (addLift(e.node)) { restart = true; break; } r = new CalcError(ERR.VALUE); } else { r = asCalcError(e); if (!isErr(r)) { throw r; } }
+            if (e instanceof Lift) { if (addLift(e.node, e.refs)) { restart = true; break; } r = new CalcError(ERR.VALUE); } else { r = asCalcError(e); if (!isErr(r)) { throw r; } }
+            if (refs && !growH && !growW) { (refs[i] || (refs[i] = []))[j] = r; }
           }
           row.push(r);
         }
@@ -1919,10 +1942,19 @@
       if ((nh || nw) && !growH && !growW) { growH = nh || h; growW = nw || w; continue; }
       const out = new ArrayVal(rows);
       if (rows.ep) { out.ep = rows.ep; }
+      if (refs) { out.refs = refs; }
       return out;
     }
     return fail(ERR.VALUE);
   }
+  /**
+   * OFFSET and INDIRECT asked for several places at once answer with an array that knows its references (refs).
+   * SUBTOTAL, SUMIF, COUNTIF … work through them one by one: SUMPRODUCT(SUBTOTAL(109;OFFSET(B1;ROW(B1:B9)-1;0))),
+   * SUMPRODUCT(SUMIF(INDIRECT({"Jan";"Feb"}&".A1:A9");"x";INDIRECT({"Jan";"Feb"}&".B1:B9"))). SUM, MAX and the
+   * like do so when one of them is more than a cell; of single cells they take the values together.
+   */
+  const manyRefs = (v) => v instanceof ArrayVal && !!v.refs;
+  const manyRanges = (v) => manyRefs(v) && v.refs.some((row) => row.some((x) => x instanceof RangeVal && !x.single));
   const COMPARES = new Set(['=', '<>', '<', '>', '<=', '>=']);
   function binop(op, a, b, L) {
     switch (op) {
@@ -2007,7 +2039,7 @@
     str(i, def) { if (!this.has(i)) { if (def !== undefined) { return def; } if (i < this.nodes.length) { return ''; } return fail(ERR.MISSING); } return toText(this.val(i)); }
     bool(i, def) { if (!this.has(i)) { if (def !== undefined) { return def; } return false; } return toBool(this.val(i), this.L); }
     /** A reference argument (ranges for lookups, INDEX, ROWS …). */
-    ref(i, code) { const v = this.raw(i); if (v instanceof RangeVal) { return v; } if (isErr(v)) { throw v; } return fail(code || ERR.PARAM); }
+    ref(i, code) { const v = this.raw(i); if (v instanceof RangeVal) { return v; } if (isErr(v)) { throw v; } if (manyRefs(v)) { throw new Lift(this.nodes[i], true); } return fail(code || ERR.PARAM); }
     arr(i) { if (i >= this.nodes.length) { return fail(ERR.MISSING); } return evArray(this.nodes[i], this.ctx); }
     /** An argument as a matrix (a range, an inline array or an expression worked out as an array): { h, w, rows }. */
     matrix(i) { if (!this.has(i)) { return fail(ERR.MISSING); } const v = this.arr(i); if (isErr(v)) { throw v; } return v instanceof ArrayVal ? v : new ArrayVal([[v]]); }
@@ -2019,6 +2051,7 @@
         const node = this.nodes[i];
         if (node.k === 'empty') { out.push({ v: null, ref: false }); continue; }
         const v = keepErrors ? orError(() => ev(node, this.ctx), node) : ev(node, this.ctx);
+        if (this.ctx.arr && manyRanges(v)) { throw new Lift(node, true); }
         if (v instanceof RefList) { for (const x of v.areas) { eachCell(x, (r, c) => { out.push({ v: this.ctx.cellValue(x.sheet, r, c), ref: true }); }); } continue; }
         if (v instanceof RangeVal) { eachCell(v, (r, c) => { out.push({ v: this.ctx.cellValue(v.sheet, r, c), ref: true }); }); } else if (v instanceof ArrayVal) { v.rows.forEach((row) => row.forEach((x) => out.push({ v: x, ref: true }))); } else { out.push({ v, ref: false }); }
       }
@@ -2038,6 +2071,7 @@
         const node = this.nodes[i];
         if (node.k === 'empty') { out.push(0); continue; }
         const v = i === 0 && first !== undefined ? first : ev(node, this.ctx);
+        if (this.ctx.arr && manyRanges(v)) { throw new Lift(node, true); }
         if (v instanceof RefList) { for (const x of v.areas) { eachCellByColumn(x, (r, c) => ref(this.ctx.cellValue(x.sheet, r, c))); } continue; }
         if (v instanceof RangeVal) { eachCellByColumn(v, (r, c) => ref(this.ctx.cellValue(v.sheet, r, c))); continue; }
         if (v instanceof ArrayVal) { for (let c = 0; c < v.w; c++) { for (let r = 0; r < v.h; r++) { ref(v.rows[r][c]); } } continue; }
@@ -2088,10 +2122,10 @@
     const id = sh.id + '|' + rv.c0 + '|' + rv.r0;
     let kept = looks.sums.get(id);
     if (kept === undefined) { looks.sums.set(id, null); return null; }
-    if (kept === null) { kept = { s: [], c: [] }; looks.sums.set(id, kept); }
+    if (kept === null) { kept = { s: [], c: [], m: [] }; looks.sums.set(id, kept); }
     const k = new KSum();
     const from = Math.min(kept.s.length, r1 - rv.r0 + 1);
-    if (from) { k.s = kept.s[from - 1]; k.c = kept.c[from - 1]; }
+    if (from) { k.s = kept.s[from - 1]; k.c = kept.c[from - 1]; k.m = kept.m[from - 1]; }
     let keep = true;
     for (let r = rv.r0 + from; r <= r1; r++) {
       const v = ctx.cellValue(sh, r, rv.c0);
@@ -2100,7 +2134,7 @@
       if (keep) {
         // (working a cell out may have dropped what is kept, or have taken this sum further itself)
         const x = sh.cells.get(r * MAXC + rv.c0);
-        if (wb.looks !== looks || kept.s.length !== r - rv.r0 || looks.room < 1 || (x && waits(x))) { keep = false; } else { kept.s.push(k.s); kept.c.push(k.c); looks.room--; }
+        if (wb.looks !== looks || kept.s.length !== r - rv.r0 || looks.room < 1 || (x && waits(x))) { keep = false; } else { kept.s.push(k.s); kept.c.push(k.c); kept.m.push(k.m); looks.room--; }
       }
     }
     return k.value;
@@ -2564,9 +2598,13 @@
     return out;
   }
   /** A lookup's search area: a reference stays one (the answer is a cell), anything else is worked out as an array (Calc's ReferenceOrForceArray). */
+  function wholeOf(A, i) {
+    const node = A.nodes[i]; const k = node && node.k;
+    return !node || k === 'empty' || k === 'ref' || k === 'span' || k === 'name' ? A.raw(i) : ev(node, arrCtx(A.ctx));
+  }
   function lookupArea(A, i) {
     const node = A.nodes[i];
-    const v = node.k === 'ref' || node.k === 'fn' || node.k === 'name' ? A.raw(i) : evArray(node, A.ctx);
+    const v = wholeOf(A, i);
     if (v instanceof RangeVal || v instanceof ArrayVal) { return v; }
     if (isErr(v)) { throw v; }
     return new ArrayVal([[v]]);
@@ -2662,7 +2700,8 @@
   });
   def('XMATCH', 2, 4, (A, ctx) => { const pos = xfind(A, ctx, 0, 1, 2, 3); return pos < 0 ? fail(ERR.NA) : pos + 1; });
   def('INDEX', 1, 4, (A) => {
-    let base = A.raw(0);
+    // (what it takes from is worked out whole: INDEX((A1:A9="x")*(B1:B9>5);0) in MATCH, MAX, SUM …)
+    let base = wholeOf(A, 0);
     const area = A.has(3) ? Math.trunc(A.num(3)) : 1;
     if (base instanceof RefList) {
       // the area_num-th area of A1:B3~F2 (the first without one)
@@ -2706,14 +2745,22 @@
   function refFromText(text, ctx, a1) {
     const s = String(text).trim();
     if (!a1) {
-      const m = /^(?:(?:'((?:[^']|'')+)'|([^!.]+))[!.])?R(\[?)(-?\d+)\]?C(\[?)(-?\d+)\]?$/i.exec(s);
+      // R2C3, R[-1]C (the row above, this column), RC[2]; R2C1:R5C3; R2 and C3 alone are the whole row and column
+      const m = /^(?:(?:'((?:[^']|'')+)'|([^!.:]+))[!.])?([^!:]+)(?::([^!:]+))?$/.exec(s);
       if (!m) { return fail(ERR.REF); }
       const sh = m[1] || m[2] ? ctx.wb.sheetByName((m[1] || m[2]).replace(/''/g, "'")) : ctx.sheet;
       if (!sh) { return fail(ERR.REF); }
-      const r = m[3] ? ctx.at.r + Number(m[4]) : Number(m[4]) - 1;
-      const c = m[5] ? ctx.at.c + Number(m[6]) : Number(m[6]) - 1;
-      if (r < 0 || c < 0 || r >= MAXR || c >= MAXC) { return fail(ERR.REF); }
-      return new RangeVal(sh, r, c, r, c);
+      const one = (t) => {
+        const p = /^(R(?:\[(-?\d+)\]|(\d+))?)?(C(?:\[(-?\d+)\]|(\d+))?)?$/i.exec(t.trim());
+        if (!p || !(p[1] || p[4])) { return fail(ERR.REF); }
+        const r = !p[1] ? null : p[3] !== undefined ? Number(p[3]) - 1 : ctx.at.r + Number(p[2] || 0);
+        const c = !p[4] ? null : p[6] !== undefined ? Number(p[6]) - 1 : ctx.at.c + Number(p[5] || 0);
+        if (r < 0 || c < 0 || r >= MAXR || c >= MAXC) { return fail(ERR.REF); }
+        return { r, c };
+      };
+      const a = one(m[3]); const b = m[4] === undefined ? a : one(m[4]);
+      if ((a.r === null) !== (b.r === null) || (a.c === null) !== (b.c === null)) { return fail(ERR.REF); }
+      return new RangeVal(sh, a.r === null ? 0 : Math.min(a.r, b.r), a.c === null ? 0 : Math.min(a.c, b.c), a.r === null ? MAXR - 1 : Math.max(a.r, b.r), a.c === null ? MAXC - 1 : Math.max(a.c, b.c));
     }
     let toks;
     try { toks = tokenize(s); } catch (e) { return fail(ERR.REF); }
@@ -2721,9 +2768,9 @@
     return resolveRef(toks[0], ctx);
   }
   def('INDIRECT', 1, 2, (A, ctx) => refFromText(A.str(0), ctx, A.has(1) ? A.bool(1) : true));
-  const rowsOf = (A, ctx, fn) => { if (!A.n) { return fn(ctx.at.r, ctx.at.c); } const rv = A.ref(0, ERR.PARAM); if (rv.single) { return fn(rv.r0, rv.c0); } return new GenArray(rv.r1 - rv.r0 + 1, rv.c1 - rv.c0 + 1, (i, j) => fn(rv.r0 + i, rv.c0 + j)); };
-  def('ROW', 0, 1, (A, ctx) => rowsOf(A, ctx, (r) => r + 1));
-  def('COLUMN', 0, 1, (A, ctx) => rowsOf(A, ctx, (r, c) => c + 1));
+  // (the rows of A1:C3 are 1, 2, 3 one below the other, however wide it is; its columns 1, 2, 3 side by side)
+  def('ROW', 0, 1, (A, ctx) => { if (!A.n) { return ctx.at.r + 1; } const rv = A.ref(0, ERR.PARAM); return rv.r0 === rv.r1 ? rv.r0 + 1 : new GenArray(rv.r1 - rv.r0 + 1, 1, (i) => rv.r0 + i + 1); });
+  def('COLUMN', 0, 1, (A, ctx) => { if (!A.n) { return ctx.at.c + 1; } const rv = A.ref(0, ERR.PARAM); return rv.c0 === rv.c1 ? rv.c0 + 1 : new GenArray(1, rv.c1 - rv.c0 + 1, (i, j) => rv.c0 + j + 1); });
   def('ROWS', 0, 1, (A) => { if (!A.n) { return 0; } const v = A.raw(0); if (v instanceof RefList) { return v.areas.reduce((n, x) => n + x.r1 - x.r0 + 1, 0); } if (v instanceof RangeVal) { return v.r1 - v.r0 + 1; } if (v instanceof ArrayVal) { return v.h; } return fail(ERR.PARAM); });
   def('COLUMNS', 0, 1, (A) => { if (!A.n) { return 0; } const v = A.raw(0); if (v instanceof RefList) { return v.areas.reduce((n, x) => n + x.c1 - x.c0 + 1, 0); } if (v instanceof RangeVal) { return v.c1 - v.c0 + 1; } if (v instanceof ArrayVal) { return v.w; } return fail(ERR.PARAM); });
   def('ADDRESS', 2, 5, (A) => {
@@ -2858,7 +2905,21 @@
   const cellOf = (A, i) => { const v = A.raw(i); if (v instanceof RangeVal) { return v; } return null; };
   /** The cell an argument points at; for ISBLANK and ISFORMULA an error is not one (they answer FALSE, as in Calc and Excel). */
   const cellOrNone = (A) => { try { return cellOf(A, 0); } catch (e) { if (isErr(e)) { return null; } throw e; } };
-  def('ISBLANK', 1, 1, (A) => { const rv = cellOrNone(A); return !!rv && rv.single && A.ctx.cellValue(rv.sheet, rv.r0, rv.c0) == null; });
+  /**
+   * What is asked of a cell itself: of every cell of a range in an array formula (SUMPRODUCT(--ISBLANK(A1:A9))), in any
+   * other formula of the one in line with it, as for every range where one value is wanted.
+   */
+  const askCells = (A, ask) => {
+    const rv = cellOrNone(A);
+    if (!rv) { return false; }
+    if (rv.single || rv.first) { return ask(rv.sheet, rv.r0, rv.c0); }
+    if (A.ctx.arr) { const a = toArray(rv, A.ctx); return new GenArray(a.h, a.w, (i, j) => ask(rv.sheet, rv.r0 + i, rv.c0 + j)); }
+    const at = A.ctx.at; const here = rv.sheet === A.ctx.sheet;
+    if (here && rv.c0 === rv.c1 && at.r >= rv.r0 && at.r <= rv.r1) { return ask(rv.sheet, at.r, rv.c0); }
+    if (here && rv.r0 === rv.r1 && at.c >= rv.c0 && at.c <= rv.c1) { return ask(rv.sheet, rv.r0, at.c); }
+    return false;
+  };
+  def('ISBLANK', 1, 1, (A) => askCells(A, (sh, r, c) => A.ctx.cellValue(sh, r, c) == null));
   const isType = (A, test) => catchErr(() => test(A.val(0)), () => false);
   def('ISNUMBER', 1, 1, (A) => isType(A, (v) => typeof v === 'number' || typeof v === 'boolean'));
   def('ISTEXT', 1, 1, (A) => isType(A, (v) => typeof v === 'string'));
@@ -2866,7 +2927,7 @@
   def('ISERROR', 1, 1, (A) => catchErr(() => { A.val(0); return false; }, () => true));
   def('ISERR', 1, 1, (A) => catchErr(() => { A.val(0); return false; }, (e) => e.code !== ERR.NA));
   def('ISNA', 1, 1, (A) => catchErr(() => { A.val(0); return false; }, (e) => e.code === ERR.NA));
-  def('ISFORMULA', 1, 1, (A) => { const rv = cellOrNone(A); if (!rv) { return false; } const cell = rv.sheet.cells.get(rv.r0 * MAXC + rv.c0); return !!(cell && (cell.f || cell.of)); });
+  def('ISFORMULA', 1, 1, (A) => askCells(A, (sh, r, c) => { const cell = sh.cells.get(r * MAXC + c); return !!(cell && (cell.f || cell.of)); }));
   def('NA', 0, 0, () => fail(ERR.NA));
   def('TYPE', 1, 1, (A) => { if (A.nodes[0].k === 'array') { return 64; } const rv = catchErr(() => cellOf(A, 0), () => null); if (rv) { if (!rv.single) { return fail(ERR.VALUE); } const cell = rv.sheet.cells.get(rv.r0 * MAXC + rv.c0); if (cell && cell.f) { return 8; } } return catchErr(() => { const v = A.val(0); return typeof v === 'string' ? 2 : 1; }, () => 16); });
 
@@ -4468,6 +4529,7 @@
         if (node.k === 'empty') { out.push({ v: null, ref: false }); continue; }
         let v;
         try { v = ev(node, this.ctx); } catch (e) { if (fl.errors && isErr(e)) { continue; } throw e; }
+        if (manyRefs(v)) { throw new Lift(node, true); }
         if (v instanceof RangeVal) {
           const sh = v.sheet;
           eachCell(v, (r, c) => {

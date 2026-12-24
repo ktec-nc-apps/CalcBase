@@ -70,6 +70,48 @@ function unit() {
     const known = { 'OR(G1={"b";"a"})': '1', 'SUM(COUNTIF(G1:G8;{"a";"b"}))': '4', 'SUM(SUMIF(G1:G8;{"東京";"大阪"};H1:H8))': '90', 'SUM(LEN("banana")-LEN(SUBSTITUTE("banana";{"a";"b"};"")))': '4', 'VLOOKUP("b";CHOOSE({1;2};G1:G8;H1:H8);2;0)': '20', 'SUM(LARGE(H1:H8;{1;2;3}))': '210', 'SUM(INDEX(F1:H4;2))': '21', 'SUM(INDEX({1;2|3;4};2))': '7', 'SUM(INDEX({1;2|3;4};0;2))': '6', 'INDEX(F1:H4;2)': '1', 'COLUMNS(INDEX(F1:H4;2))': '3', 'SUMPRODUCT((H1:H3=H1:H4)*1)': '#VALUE!', 'SUM({1;2}*{3;4})': '11' };
     eq('typed arrays: the usual formulas', Object.keys(known).filter((f) => said(f) !== known[f]).map((f) => f + ' ' + said(f)).join('; '), '');
   }
+  // Several ranges at once (OFFSET and INDIRECT with arrays), arrays worked out in INDEX, the rows of a range, ranges
+  // that end where a function says, ISBLANK of a range, R1C1: the answers are LibreOffice's where it has one (row 1
+  // to 9 of F, G, H and I below), and else counted by hand (what Excel says: SUMIF over several ranges, INDEX(…*2;3)).
+  {
+    const wb = C.workbook({ locale: 'ja' }); const F = ['a', 'b', 'a', 'c', 'b', 'a', null, '東京', 'a']; const G = [1, 2, 5, 3, 4, 0, 6, 2, 7]; const I = [0, 30, 45, 61, 95, 0, 3, 31, 59];
+    for (let r = 0; r < 9; r++) { if (F[r]) { wb.setCell(0, r, 5, { v: F[r], t: 's' }); } wb.setCell(0, r, 6, { v: G[r], t: 'n' }); wb.setCell(0, r, 7, { v: 10 * (r + 1), t: 'n' }); wb.setCell(0, r, 8, { v: 46082 + I[r], t: 'n' }); }
+    const said = (f) => { wb.setCell(0, 20, 0, { f: '=' + f }); const v = wb.sheets[0].cell(20, 0).v; return v !== null && typeof v === 'object' ? v.code : v; };
+    const known = {
+      // the sum of the rows a filter shows, and running totals
+      'SUMPRODUCT(SUBTOTAL(9;OFFSET(G1;ROW(G1:G9)-1;0))*(F1:F9="a"))': 13, 'SUMPRODUCT(SUBTOTAL(103;OFFSET(F1;ROW(F1:F9)-ROW(F1);0))*(F1:F9="a")*G1:G9)': 13, 'SUMPRODUCT(SUBTOTAL(9;OFFSET(G1;ROW(G1:G9)-1;0;3;1)))': 86,
+      'SUMPRODUCT(SUBTOTAL(1;OFFSET(G1;{0;3};0;2;1)))': 5, 'SUMPRODUCT(SUBTOTAL(9;OFFSET(G1:G3;{0;3;6};0)))': 30, 'SUMPRODUCT(SUBTOTAL(4;OFFSET(G1:H1;ROW(G1:G9)-1;0)))': 450, 'SUMPRODUCT(SUBTOTAL(3;OFFSET(F1;ROW(F1:F9)-ROW(F1);0;1;1)))': 8,
+      'SUMPRODUCT(SUM(OFFSET(G1;ROW(G1:G3)-1;0;3;1)))': 30, 'SUMPRODUCT(AVERAGE(OFFSET(G1;ROW(G1:G3)-1;0;3;1)))': 10, 'SUMPRODUCT(MAX(OFFSET(G1;ROW(G1:G3)-1;0;3;1)))': 15, 'SUMPRODUCT(COUNT(OFFSET(G1;ROW(G1:G3)-1;0;3;1)))': 9, 'SUMPRODUCT(OFFSET(G1;{0;1;2};0))': 8, 'SUM(OFFSET(G1;{0;1};0))': 3,
+      'SUMPRODUCT(N(OFFSET(G1;{0;2;4};0)))': 10, 'SUMPRODUCT((T(OFFSET(F1;{0;2;4};0))="a")*1)': 2, 'SUMPRODUCT(N(INDIRECT("G"&ROW(G1:G3))))': 8,
+      // SUMIF and COUNTIF over several ranges
+      'SUMPRODUCT(COUNTIF(INDIRECT({"F1:F3";"F4:F9"});"a"))': 4, 'SUMPRODUCT(COUNTIF(INDIRECT({"F1:F3";"F4:F9"});{"a";"b"}))': 3, 'SUMPRODUCT(COUNTIF(OFFSET(F1;0;0;ROW(F1:F9);1);F1:F9))': 15, 'SUMPRODUCT((COUNTIF(OFFSET(F1;0;0;ROW(F1:F9);1);F1:F9)=1)*G1:G9)': 8,
+      'SUMPRODUCT(SUMIF(OFFSET(F1;{0;3;6};0;3;1);"a";OFFSET(G1;{0;3;6};0;3;1)))': 13, 'SUMPRODUCT(SUMIF(INDIRECT({"F1:F3";"F4:F9"});"a";INDIRECT({"G1:G3";"G4:G9"})))': 13, 'SUMPRODUCT(SUMIF(INDIRECT("F"&{1;4;7}&":F"&{3;6;9});"a";INDIRECT("G"&{1;4;7}&":G"&{3;6;9})))': 13,
+      'SUMPRODUCT(SUMIFS(INDIRECT({"G1:G3";"G4:G9"});INDIRECT({"F1:F3";"F4:F9"});"a"))': 13, 'SUMPRODUCT(COUNTIFS(INDIRECT({"F1:F3";"F4:F9"});"a";INDIRECT({"G1:G3";"G4:G9"});">1"))': 2, 'SUM(COUNTIF(INDIRECT({"F1:F3";"F4:F9"});"a"))': 4,
+      // two columns looked up at once, without an array formula
+      'MATCH("a5";INDEX(F1:F9&G1:G9;0);0)': 3, 'MATCH("a5";INDEX(F1:F9&G1:G9;;1);0)': 3, 'MATCH(1;INDEX((F1:F9="a")*(G1:G9=5);0);0)': 3, 'INDEX(H1:H9;MATCH(1;INDEX((F1:F9="b")*(G1:G9>2);0);0))': 50, 'INDEX(H1:H9;MATCH(TRUE();INDEX(G1:G9>3;0);0))': 30, 'VLOOKUP("a5";INDEX(F1:F9&G1:G9;0);1;0)': 'a5',
+      'INDEX(H1:H9;MATCH(TRUE();INDEX(ISBLANK(F1:F9);0);0))': 70, 'MATCH(TRUE();ISBLANK(F1:F9);0)': 7, 'MAX(INDEX((F1:F9="a")*G1:G9;0))': 7, 'SUM(INDEX((F1:F9="a")*G1:G9;0))': 13, 'INDEX(G1:G9;SMALL(INDEX(ROW(G1:G9)+(F1:F9<>"a")*1000;0);2))': 5, 'INDEX(G1:G9*2;3)': 10, 'INDEX(F1:F9&"x";3)': 'ax',
+      // the numbers 1 to n
+      'SUMPRODUCT(ROW(INDIRECT("1:3")))': 6, 'SUM(ROW(G1:H3))': 6, 'SUMPRODUCT(COLUMN(F1:H2))': 21, 'SUMPRODUCT(ROW(G1:H3)*G1:H3)': 160, 'SUMPRODUCT(COLUMN(F1:H3)*ROW(F1:H3))': 126, 'SUMPRODUCT(MID("12345";ROW(INDIRECT("1:"&LEN("12345")));1)*1)': 15, 'SUMPRODUCT(LARGE(G1:G9;ROW(INDIRECT("1:3"))))': 18, 'SUMPRODUCT((WEEKDAY(ROW(INDIRECT(I1&":"&I1+6)))=2)*1)': 1, 'SUMPRODUCT((WEEKDAY(I1+ROW(INDIRECT("1:31"))-1)=1)*1)': 5,
+      // what a cell is, of every cell
+      'SUMPRODUCT(--ISBLANK(F1:F9))': 1, 'SUMPRODUCT(NOT(ISBLANK(F1:F9))*1)': 8, 'SUMPRODUCT(ISBLANK(F1:H9)*1)': 1, 'SUMPRODUCT(IF(ISBLANK(F1:F9);1;0))': 1, 'SUMPRODUCT(ISBLANK(F1:F9)*G1:G9)': 6, 'SUMPRODUCT(ISFORMULA(F1:F9)*1)': 0,
+      // references written as R1C1
+      'INDIRECT("R1C7";0)': 1, 'SUM(INDIRECT("R1C7:R3C7";0))': 8, 'SUM(INDIRECT("R1C[6]:R3C[6]";0))': 8, 'SUM(INDIRECT("C7";0))': 30, 'SUM(INDIRECT("C[6]";0))': 30, 'SUM(INDIRECT("R1";0))': 46093, 'COUNTA(INDIRECT("R3C6:R1C7";0))': 6, 'SUM(INDIRECT("C7:C8";0))': 480, 'INDIRECT("RC";0)': 'Err:522', 'INDIRECT("R0C1";0)': '#REF!', 'SUM(INDIRECT("R1C7:C7";0))': '#REF!', 'INDIRECT("R[-20]C[5]";0)': 'a',
+      // ranges between two references that functions answer with
+      'SUM(G1:INDEX(G1:G9;3))': 8, 'SUM(INDEX(G1:G9;2):G4)': 10, 'SUM(INDEX(G1:G9;2):INDEX(G1:G9;3))': 7, 'SUM(OFFSET(G1;1;0):G3)': 7, 'SUM(INDIRECT("G2"):G3)': 7, 'SUM(G1:G2:H3)': 68, 'COUNTIF(F1:INDEX(F1:F9;5);"a")': 2, 'VLOOKUP("b";F2:INDEX(G1:G9;9);2;0)': 2, 'SUM(G1:5)': 'Err:502', 'SUM(G1:"x")': 'Err:502', 'SUM(1/0:G2)': 'Err:502',
+      // sums that come to nothing come to 0
+      'SUM(0.1;0.2;-0.3)': 0, 'SUM(0.1;0.2;-0.3)=0': true, 'SUM(1.1;-1;-0.1)': 0, 'AVERAGE(0.1;0.2;-0.3)': 0, 'SUMPRODUCT({0.1;0.2;-0.3})': 0, 'SUM(0.1;0.2;-0.3)*10^17': 0, 'SUM(9007199254740991;-9007199254740990)': 1, 'SUM(1000000000000001;-1000000000000000)': 1, 'SUM(0.3;-0.29)>0': true,
+    };
+    eq('several ranges at once, arrays in INDEX, the numbers 1 to n', Object.keys(known).filter((f) => said(f) !== known[f] && !(typeof known[f] === 'number' && Math.abs(said(f) - known[f]) < 1e-9 * Math.abs(known[f]))).map((f) => f + ' ' + said(f)).join('; '), '');
+    // the same over sheets, where it is used most
+    wb.addSheet('Jan'); wb.addSheet('Feb'); [1, 2].forEach((s) => { [['x', 1], ['y', 2], ['x', 4]].forEach(([k, n], r) => { wb.setCell(s, r, 0, { v: k, t: 's' }); wb.setCell(s, r, 1, { v: n * (s === 2 ? 10 : 1), t: 'n' }); }); });
+    eq('SUMIF over sheets named in a list', said('SUMPRODUCT(SUMIF(INDIRECT({"Jan";"Feb"}&".A1:A9");"x";INDIRECT({"Jan";"Feb"}&".B1:B9")))'), 55);
+    eq('... and named in Excel\'s way', said('SUMPRODUCT(SUMIF(INDIRECT("\'"&{"Jan";"Feb"}&"\'!A1:A9");"x";INDIRECT("\'"&{"Jan";"Feb"}&"\'!B1:B9")))'), 55);
+    eq('... a sheet that is not there', said('SUMPRODUCT(SUMIF(INDIRECT({"Jan";"Mar"}&".A1:A9");"x";INDIRECT({"Jan";"Mar"}&".B1:B9")))'), '#REF!');
+    // a running total written with INDEX follows what changes and rows put in
+    for (let r = 0; r < 5; r++) { wb.setCell(0, r, 10, { v: r + 1, t: 'n' }); } wb.setCell(0, 5, 10, { f: '=SUM(K1:INDEX(K:K;ROW()-1))' });
+    const at = (r) => wb.sheets[0].cell(r, 10).v; eq('SUM(K1:INDEX(K:K;ROW()-1)) under the column', at(5), 15);
+    wb.setCell(0, 4, 10, { v: 100, t: 'n' }); eq('... follows a change', at(5), 110); wb.insertRows(0, 5, 1); wb.setCell(0, 5, 10, { v: 1000, t: 'n' }); eq('... and a row put in before it', at(6), 1110);
+  }
   // The server writes a formula from FormulaBase as one only when it names functions of this list: one left behind made
   // 7 % of FormulaBase's own formulas (all with SIN, COS, COMBIN …) come in as numbers that no longer follow their variables.
   {
