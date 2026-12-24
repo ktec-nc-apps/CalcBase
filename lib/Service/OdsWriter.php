@@ -86,7 +86,11 @@ final class OdsWriter {
 					. ($runN > 1 ? ' table:number-columns-repeated="' . $runN . '"' : '') . ' table:default-cell-style-name="Default"/>';
 			}
 		};
-		for ($c = 0; $c < $cols; $c++) {
+		$last = $cols;
+		foreach ($sheet['cols'] as $col => $_) {
+			$last = max($last, Cells::colIndex((string)$col) + 1);
+		}
+		for ($c = 0; $c < $last; $c++) {
 			// A column the book has no width for is as wide as the screen shows it, not Calc's 2.258 cm.
 			$st = $this->colStyle((int)($sheet['cols'][Cells::colName($c)] ?? Model::DEFAULT_COL_PX));
 			if ($st === $run) {
@@ -119,6 +123,15 @@ final class OdsWriter {
 				$empty = 0;
 			}
 			$out .= self::emptyRun($empty) . '</table:table-row>';
+		}
+		// heights set by hand below the last row with something in it, the rows between them counted
+		$at = $rows;
+		foreach (Cells::beyond($sheet['rows'], $rows) as $r => $height) {
+			if ($r > $at) {
+				$out .= '<table:table-row table:number-rows-repeated="' . ($r - $at) . '"><table:table-cell/></table:table-row>';
+			}
+			$out .= '<table:table-row table:style-name="' . $this->rowStyle($height) . '"><table:table-cell/></table:table-row>';
+			$at = $r + 1;
 		}
 		return $out . $this->namedExpressions($sheet['names'] ?? []) . '</table:table>';
 	}

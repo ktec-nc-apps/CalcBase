@@ -122,7 +122,7 @@ final class OdsFormat {
 					$sheet = [
 						'name' => $reader->getAttributeNs('name', self::NS_TABLE) ?: ('Sheet' . (count($sheets) + 1)),
 						'cells' => [], 'cols' => [], 'rows' => [], 'merges' => [],
-						'r' => 0, 'c' => 0, 'colStyles' => [], 'colDefaults' => [], 'maxc' => 0,
+						'r' => 0, 'c' => 0, 'colStyles' => [], 'colRest' => [], 'colDefaults' => [], 'maxc' => 0,
 					];
 				} elseif ($sheet !== null && $name === 'table:table-column') {
 					$rep = max(1, (int)($reader->getAttributeNs('number-columns-repeated', self::NS_TABLE) ?: 1));
@@ -131,6 +131,9 @@ final class OdsFormat {
 					for ($i = 0; $i < $rep && $sheet['c'] < Cells::MAX_COLS; $i++, $sheet['c']++) {
 						if ($st !== '' && isset($styles['col'][$st])) {
 							$sheet['colStyles'][$sheet['c']] = $styles['col'][$st];
+						}
+						if ($rep > self::VISIBLE_RUN_STOP) {
+							$sheet['colRest'][$sheet['c']] = true;
 						}
 						if ($def !== '' && $def !== 'Default' && isset($styles['cell'][$def])) {
 							$sheet['colDefaults'][$sheet['c']] = $def;
@@ -486,16 +489,21 @@ final class OdsFormat {
 			}
 			$c += $crep;
 		}
-		if (($cells === [] && $merges === []) || (!$filled && $merges === [] && $rep > self::VISIBLE_RUN_STOP)) {
-			// An empty row, however often repeated, is only a count; so are rows of
-			// painted empty cells repeated past the point where Calc stops counting.
-			$sheet['r'] = min(Cells::MAX_ROWS, $sheet['r'] + $rep);
-			return;
-		}
 		$height = null;
 		$st = $row->getAttributeNS(self::NS_TABLE, 'style-name');
 		if ($st !== '' && isset($styles['row'][$st])) {
 			$height = $styles['row'][$st];
+		}
+		if (($cells === [] && $merges === []) || (!$filled && $merges === [] && $rep > self::VISIBLE_RUN_STOP)) {
+			// An empty row, however often repeated, is only a count; so are rows of
+			// painted empty cells repeated past the point where Calc stops counting.
+			// A height set by hand is kept, on a spacer row between the data as on one
+			// after it -- not that of the whole rest of the sheet.
+			for ($k = 0; $height !== null && $rep <= self::MAX_REPEAT && $k < $rep && $sheet['r'] + $k < Cells::MAX_ROWS; $k++) {
+				$sheet['rows'][(string)($sheet['r'] + $k + 1)] = $height;
+			}
+			$sheet['r'] = min(Cells::MAX_ROWS, $sheet['r'] + $rep);
+			return;
 		}
 		$times = min($rep, self::MAX_REPEAT, Cells::MAX_ROWS - $sheet['r']);
 		for ($k = 0; $k < $times; $k++) {
@@ -693,11 +701,12 @@ final class OdsFormat {
 		if (!empty($sheet['names'])) {
 			$out['names'] = $sheet['names'];
 		}
-		// Widths for the columns in use (and the ones set by hand just beyond them are nobody's loss).
+		// Widths for the columns in use, and for the ones set by hand beyond them; a long
+		// run of equal columns after the last one in use is the rest of the sheet.
 		$upto = max($sheet['maxc'], 1);
 		foreach ($sheet['colStyles'] as $c => $px) {
 			// the screen's own default is no width of its own (see Model::DEFAULT_COL_PX)
-			if ($c < $upto && $px !== Model::DEFAULT_COL_PX) {
+			if (($c < $upto || !isset($sheet['colRest'][$c])) && $px !== Model::DEFAULT_COL_PX) {
 				$out['cols'][Cells::colName($c)] = $px;
 			}
 		}

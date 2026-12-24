@@ -103,6 +103,24 @@ final class Cells {
 		return [$rows, $cols];
 	}
 
+	/**
+	 * The heights of a sheet's rows from row $from on (0 = the first), in order: row index => pixels.
+	 *
+	 * @param array<int|string, int> $rows row number ("1" = the first) => pixels
+	 * @return array<int, int>
+	 */
+	public static function beyond(array $rows, int $from): array {
+		$out = [];
+		foreach ($rows as $row => $px) {
+			$r = (int)$row - 1;
+			if ($r >= $from && $r < self::MAX_ROWS) {
+				$out[$r] = $px;
+			}
+		}
+		ksort($out);
+		return $out;
+	}
+
 	// ---- dates: serial days as Calc counts them (1899-12-30 = 0) ----
 
 	private const EPOCH = '1899-12-30';

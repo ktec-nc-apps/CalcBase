@@ -628,6 +628,8 @@
       // the sheet's own names (a name an ODS or XLSX file gives one sheet only)
       const own = read.names ? read.names(sh.name) : null;
       if (own && Object.keys(own).length) { attrs.push(' data-names="' + esc(JSON.stringify(own)) + '"'); }
+      const sizes = sizesForFile(sh, used);
+      if (sizes) { attrs.push(' data-sizes="' + esc(JSON.stringify(sizes)) + '"'); }
       const filter = filterForFile(sh);
       if (filter) { attrs.push(' data-filter="' + esc(JSON.stringify(filter)) + '"'); }
       const pics = (sh.images || []).filter((im) => safeImage(im.src));
@@ -724,6 +726,36 @@
       }
     }
     return out;
+  }
+  /**
+   * The widths and heights set outside the used range, which the table has no column or row for:
+   * { cols: { "F:H": 120 }, rows: { "9:11": 40 } } in pixels, null when there are none.
+   */
+  function sizesForFile(sh, used) {
+    const runs = (map, from, name) => {
+      const out = {}; let n = 0; let run = null;
+      const flush = () => { if (run) { out[name(run.a) + ':' + name(run.b)] = run.v; n += 1; } };
+      Array.from(map.keys()).filter((i) => i > from).sort((a, b) => a - b).forEach((i) => {
+        const v = Math.round(map.get(i));
+        if (run && run.b === i - 1 && run.v === v) { run.b = i; } else { flush(); run = { a: i, b: i, v }; }
+      });
+      flush();
+      return n ? out : null;
+    };
+    const cols = runs(sh.cols, used.c1, colName); const rows = runs(sh.rows, used.r1, (r) => String(r + 1));
+    return cols || rows ? Object.assign({}, cols ? { cols } : {}, rows ? { rows } : {}) : null;
+  }
+  function sizesFromFile(o, ui) {
+    if (!o || typeof o !== 'object') { return; }
+    const take = (list, re, index, map, end, most, def) => {
+      Object.keys(list && typeof list === 'object' ? list : {}).forEach((k) => {
+        const m = re.exec(k); const v = Math.round(Number(list[k]));
+        if (!m || !(v >= 0 && v <= most) || v === def) { return; }
+        for (let i = index(m[1]); i <= Math.min(index(m[2]), end - 1); i += 1) { if (!map.has(i)) { map.set(i, v); } }
+      });
+    };
+    take(o.cols, /^([A-Z]{1,3}):([A-Z]{1,3})$/, (x) => { const p = parseRef(x + '1'); return p ? p.c : MAX_COLS; }, ui.cols, MAX_COLS, 4000, DEF_COL_W);
+    take(o.rows, /^([1-9]\d{0,6}):([1-9]\d{0,6})$/, (x) => Number(x) - 1, ui.rows, MAX_ROWS, 2000, DEF_ROW_H);
   }
   /** The autofilter for the file: its range, what each column shows, the rows it hides (they are also written with height 0) and the heights they had. */
   function filterForFile(sh) {
@@ -850,6 +882,7 @@
           c += cs;
         });
       });
+      sizesFromFile(readJson(sec.getAttribute('data-sizes'), null), ui);
       ui.filter = filterFromFile(readJson(sec.getAttribute('data-filter'), null), ui);
       // the pictures over the sheet, each tied to a cell
       Array.from(sec.querySelectorAll('img.cb-pic')).forEach((img, i) => {

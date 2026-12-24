@@ -92,4 +92,56 @@ $all['xl/worksheets/sheet1.xml'] = str_replace('<hyperlink ref="A2" ', '<hyperli
 $c = XlsxFormat::import(new ZipReader(ZipWriter::build($all)))['sheets'][0]['cells'];
 check('xlsx: a link of a range is on each of its cells with something in it', ($c['A4']['link'] ?? '') === $url . '#top' && ($c['B4']['link'] ?? '') === $url . '#top' && ($c['A8']['link'] ?? '') === $url . '#top' && !isset($c['B7']) && !isset($c['A2']['link']), json_encode($c));
 
+echo "--- heights of empty rows, and sizes set by hand beyond the last cell ---\n";
+/** The heights and widths of the first table as LibreOffice wrote them, in cm to one decimal, repeats written out (a long repeat ends the list). */
+$sizes = static function (DOMXPath $x): array {
+	$table = 'urn:oasis:names:tc:opendocument:xmlns:table:1.0';
+	$style = 'urn:oasis:names:tc:opendocument:xmlns:style:1.0';
+	$of = [];
+	foreach ($x->query('//*[local-name()="style" and namespace-uri()="' . $style . '"]') as $st) {
+		foreach (['table-row' => 'row-height', 'table-column' => 'column-width'] as $kind => $attr) {
+			foreach ($st->getElementsByTagNameNS($style, $kind . '-properties') as $p) {
+				$of[$st->getAttributeNS($style, 'name')] = round((float)OCA\CalcBase\Service\Cells::pxOfLength($p->getAttributeNS($style, $attr)) * 2.54 / 96, 1);
+			}
+		}
+	}
+	$out = ['table-row' => [], 'table-column' => []];
+	$first = $x->query('//*[local-name()="table" and namespace-uri()="' . $table . '"]')->item(0);
+	foreach ($out as $kind => $_) {
+		foreach ($first->getElementsByTagNameNS($table, $kind) as $el) {
+			$n = max(1, (int)$el->getAttributeNS($table, 'number-' . substr($kind, 6) . 's-repeated'));
+			if ($n > 100) {
+				break;
+			}
+			for ($i = 0; $i < $n; $i++) {
+				$out[$kind][] = $of[$el->getAttributeNS($table, 'style-name')] ?? null;
+			}
+		}
+	}
+	return $out;
+};
+// 2 cm, 1 cm, 4 cm and 6 cm in pixels of 1/96 inch
+foreach ($read as $from => $m) {
+	$rows = $m['sheets'][0]['rows'];
+	$cols = $m['sheets'][0]['cols'];
+	check("$from: the spacer row 3 and the rows 9 to 11 below the data keep their heights", ($rows['1'] ?? 0) === 76 && ($rows['3'] ?? 0) === 76 && ($rows['9'] ?? 0) === 38 && ($rows['11'] ?? 0) === 38 && count($rows) === 5, json_encode($rows));
+	check("$from: the columns E to H beyond the data keep their widths", ($cols['A'] ?? 0) === 151 && ($cols['E'] ?? 0) === 151 && ($cols['F'] ?? 0) === 227 && ($cols['H'] ?? 0) === 227 && !isset($cols['I']), json_encode($cols));
+	foreach (['ods', 'xlsx'] as $to) {
+		$a = $again($written[$from][$to], $to);
+		check("$from to $to: read back the same", $a['rows'] === $rows && $a['cols'] === $cols, json_encode([$a['rows'], $a['cols']]));
+	}
+}
+foreach ($seen as $way => $x) {
+	['table-row' => $rows, 'table-column' => $cols] = $sizes($x);
+	check("$way: LibreOffice has the same heights", [$rows[0] ?? 0, $rows[2] ?? 0, $rows[8] ?? 0, $rows[9] ?? 0, $rows[10] ?? 0] === [2.0, 2.0, 1.0, 1.0, 1.0], json_encode($rows));
+	check("$way: ... and the same widths", [$cols[0] ?? 0, $cols[4] ?? 0, $cols[5] ?? 0, $cols[7] ?? 0] === [4.0, 4.0, 6.0, 6.0], json_encode($cols));
+}
+// the rest of the sheet set to one height or width is no size of each of its rows and columns
+$flat = '<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:automatic-styles>'
+	. '<style:style style:name="c" style:family="table-column"><style:table-column-properties style:column-width="6cm"/></style:style><style:style style:name="r" style:family="table-row"><style:table-row-properties style:row-height="2cm" style:use-optimal-row-height="false"/></style:style></office:automatic-styles><office:body><office:spreadsheet>'
+	. '<table:table table:name="S"><table:table-column table:style-name="c" table:number-columns-repeated="16384"/><table:table-row table:style-name="r"><table:table-cell office:value-type="float" office:value="1"><text:p>1</text:p></table:table-cell></table:table-row>'
+	. '<table:table-row table:style-name="r" table:number-rows-repeated="1048575"><table:table-cell table:number-columns-repeated="16384"/></table:table-row></table:table></office:spreadsheet></office:body></office:document-content>';
+$m = OdsFormat::import(new ZipReader(ZipWriter::build(['content.xml' => $flat], 'mimetype')));
+check('ods: a size of the whole rest of the sheet is not written out row by row', $m['sheets'][0]['rows'] === ['1' => 76] || $m['sheets'][0]['rows'] === [1 => 76], json_encode($m['sheets'][0]['rows']) . json_encode($m['sheets'][0]['cols']));
+
 finish();

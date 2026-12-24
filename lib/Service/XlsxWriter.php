@@ -251,6 +251,10 @@ final class XlsxWriter {
 			}
 			$out .= '<row r="' . ($r + 1) . '"' . ($height === null ? '' : ' ht="' . Cells::number(round($height * 72 / 96, 2)) . '" customHeight="1"') . '>' . $cells . '</row>';
 		}
+		// heights set by hand below the last row with something in it
+		foreach (Cells::beyond($sheet['rows'], $rows) as $r => $height) {
+			$out .= '<row r="' . ($r + 1) . '" ht="' . Cells::number(round($height * 72 / 96, 2)) . '" customHeight="1"/>';
+		}
 		$out .= '</sheetData>';
 		if ($sheet['merges'] !== []) {
 			$out .= '<mergeCells count="' . count($sheet['merges']) . '">';
