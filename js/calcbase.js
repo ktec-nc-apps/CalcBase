@@ -556,7 +556,7 @@
     if (r0 <= g.r1 || !strips.length) { strips.push({ r0, r1: g.r1 }); }
     const pages = [];
     bands.forEach((b) => { strips.forEach((s) => { pages.push({ c0: b.c0, c1: b.c1, r0: s.r0, r1: s.r1 }); }); });
-    return { pages, bands, strips, scale, repeat, headW, headH };
+    return { pages, bands, strips, scale, repeat, headW, headH, roomW, roomH };
   }
 
   // ---- the named cell styles (LibreOffice Calc's 「セルスタイル」) ---------------
@@ -7008,13 +7008,25 @@
           let g = { r0: 0, c0: 0, r1: Math.max(0, sh.maxR), c1: Math.max(0, sh.maxC) };
           if (this.print.range === 'selection' && sh === this.sheet()) { const s = this.selRange(); g = { r0: s.r0, c0: s.c0, r1: Math.min(s.r1, Math.max(sh.maxR, s.r0)), c1: Math.min(s.c1, Math.max(sh.maxC, s.c0)) }; }
           (sh.images || []).forEach((im) => { if (this.print.range !== 'selection') { g.r1 = Math.max(g.r1, im.r); g.c1 = Math.max(g.c1, im.c); } });
-          const pg = paginate(sh, g, p);
+          let pg = paginate(sh, g, p);
+          // the pictures: where each lies on the sheet, in its pixels at 100%
+          const placed = (sh.images || []).filter((im) => im.r >= g.r0 && im.r <= g.r1 && im.c >= g.c0 && im.c <= g.c1 && safeImage(im.src)).map((im) => {
+            const x = colLeft(sh, im.c) + (im.dx | 0); const y = rowTop(sh, im.r) + (im.dy | 0);
+            return { im, x, y, x1: x + Math.round(im.w), y1: y + Math.round(im.h) };
+          });
+          // one that goes on where the last page ends takes the pages it needs, as in Calc; one that fits there needs none
+          if (placed.length && this.print.range !== 'selection') {
+            const right = Math.max(...placed.map((o) => o.x1)); const bottom = Math.max(...placed.map((o) => o.y1));
+            const wide = right - colLeft(sh, pg.bands[pg.bands.length - 1].c0) > pg.roomW + 0.01; const tall = bottom - rowTop(sh, pg.strips[pg.strips.length - 1].r0) > pg.roomH + 0.01;
+            if (wide) { g.c1 = Math.max(g.c1, colAtX(sh, right - 1)); }
+            if (tall) { g.r1 = Math.max(g.r1, rowAtY(sh, bottom - 1)); }
+            if (wide || tall) { pg = paginate(sh, g, p); }
+          }
           const repeatRows = []; for (let r = g.r0; r < g.r0 + pg.repeat; r += 1) { repeatRows.push(r); }
           pg.pages.forEach((page) => {
             const rows = []; for (let r = page.r0; r <= page.r1; r += 1) { rows.push(r); }
             const cols = []; for (let c = page.c0; c <= page.c1; c += 1) { cols.push(c); }
             const shownRows = repeatRows.concat(rows);
-            const rowSet = new Set(shownRows); const colSet = new Set(cols);
             // a merge is drawn from its first cell on the page, clipped to the page; hidden rows and columns in it
             // are not on the paper, and what it says is there also when its own first cell is in one of them
             const spans = new Map(); const hidden = new Set();
@@ -7108,16 +7120,29 @@
             if (p.headings) { const ths = ['<th class="rh"></th>']; cols.forEach((c) => { if (colW(sh, c) > 0) { ths.push('<th>' + colName(c) + '</th>'); } }); head = '<tr class="ch" style="height:18px">' + ths.join('') + '</tr>'; }
             repeatRows.forEach((r) => { head += rowHtml(r); });
             const body = rows.map(rowHtml).join('');
-            // the pictures tied to cells on this page
+            // the pictures on this page: those over the repeated rows on every page, and one that a page break cuts
+            // on each page it reaches, as much of it as is there (as Calc prints them)
             const pics = [];
-            const repeatH = (p.headings ? 18 : 0) + repeatRows.reduce((n, r) => n + rowH(sh, r), 0);
-            (sh.images || []).forEach((im) => {
-              if (!rowSet.has(im.r) || !colSet.has(im.c) || repeatRows.includes(im.r) || !safeImage(im.src)) { return; }
-              const left = (p.headings ? 34 : 0) + colLeft(sh, im.c) - colLeft(sh, page.c0) + (im.dx | 0);
-              const top = repeatH + rowTop(sh, im.r) - rowTop(sh, page.r0) + (im.dy | 0);
-              const cr = cropOfImage(im);
-              pics.push('<img src="' + esc(safeImage(im.src)) + '" alt="' + esc(im.alt || '') + '" style="position:absolute;left:' + left + 'px;top:' + top + 'px;width:' + Math.round(im.w) + 'px;height:' + Math.round(im.h) + 'px' + (cr ? ';object-fit:cover;object-position:' + cr.x + '% ' + cr.y + '%' : '') + '">');
-            });
+            if (placed.length) {
+              const headW = p.headings ? 34 : 0; const headH = p.headings ? 18 : 0;
+              const repeatH = headH + repeatRows.reduce((n, r) => n + rowH(sh, r), 0);
+              const left0 = colLeft(sh, page.c0); const right0 = page.c1 === g.c1 ? Infinity : colLeft(sh, page.c1 + 1);
+              const endY = page.r1 === g.r1 ? Infinity : rowTop(sh, page.r1 + 1);
+              // the parts of the sheet the page shows, one below the other: the repeated rows and its own (one part on the first page)
+              const views = page.r0 === g.r0 + pg.repeat ? [{ y0: rowTop(sh, g.r0), y1: endY, at: headH }]
+                : [{ y0: rowTop(sh, g.r0), y1: rowTop(sh, g.r0 + pg.repeat), at: headH }, { y0: rowTop(sh, page.r0), y1: endY, at: repeatH }];
+              placed.forEach(({ im, x, y, x1, y1 }) => {
+                views.forEach((v) => {
+                  if (x >= right0 || x1 <= left0 || y >= v.y1 || y1 <= v.y0) { return; }
+                  const whole = x >= left0 && x1 <= right0 && y >= v.y0 && y1 <= v.y1;
+                  const cr = cropOfImage(im);
+                  const img = (left, top) => '<img src="' + esc(safeImage(im.src)) + '" alt="' + esc(im.alt || '') + '" style="position:absolute;left:' + left + 'px;top:' + top + 'px;width:' + Math.round(im.w) + 'px;height:' + Math.round(im.h) + 'px' + (cr ? ';object-fit:cover;object-position:' + cr.x + '% ' + cr.y + '%' : '') + '">';
+                  if (whole) { pics.push(img(headW + x - left0, v.at + y - v.y0)); return; }
+                  const cx = Math.max(x, left0); const cy = Math.max(y, v.y0);
+                  pics.push('<div style="position:absolute;overflow:hidden;left:' + (headW + cx - left0) + 'px;top:' + (v.at + cy - v.y0) + 'px;width:' + (Math.min(x1, right0) - cx) + 'px;height:' + (Math.min(y1, v.y1) - cy) + 'px">' + img(x - cx, y - cy) + '</div>');
+                });
+              });
+            }
             parts.push('<section class="pg s' + si + '"><div class="pgw" style="zoom:' + (Math.round(pg.scale * 1000) / 1000) + '"><table style="width:' + width + 'px"><colgroup>' + colsHtml.join('') + '</colgroup>' +
               (head ? '<thead>' + head + '</thead>' : '') + '<tbody>' + body + '</tbody></table>' + under.join('') + pics.join('') + '</div></section>');
           });
