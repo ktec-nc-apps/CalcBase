@@ -17,8 +17,8 @@ const store = new Map();
 const context = {
   console, setTimeout: () => 0, clearTimeout: nothing, setInterval: () => 0, clearInterval: nothing, Blob, URL, TextEncoder, performance, DOMParser,
   navigator: { language: 'ja' }, localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
-  document: { documentElement: { lang: 'ja', style: {} }, head: { dataset: {} }, body: {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener: nothing, removeEventListener: nothing,
-    createElement: () => ({ getContext: () => ({ measureText: (t) => ({ width: String(t).length * 7 }), set font(v) { /* */ } }), style: {} }) },
+  document: { documentElement: { lang: 'ja', style: {} }, head: { dataset: {} }, body: { appendChild: nothing }, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener: nothing, removeEventListener: nothing,
+    createElement: () => ({ getContext: () => ({ measureText: (t) => ({ width: String(t).length * 7 }), set font(v) { /* */ } }), style: {}, setAttribute: nothing }) },
   confirm: () => true, matchMedia: () => ({ matches: false, addEventListener: nothing }), innerWidth: 1400, innerHeight: 900, addEventListener: nothing, removeEventListener: nothing,
   fetch: async (url, o) => { if (!server.answer) { throw new Error('no server in this test'); } const body = JSON.stringify(server.answer(String(url), o || {})); return { ok: true, status: 200, headers: { get: () => 'application/json' }, text: async () => body, json: async () => JSON.parse(body) }; },
 };

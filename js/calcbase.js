@@ -7015,12 +7015,15 @@
             const cols = []; for (let c = page.c0; c <= page.c1; c += 1) { cols.push(c); }
             const shownRows = repeatRows.concat(rows);
             const rowSet = new Set(shownRows); const colSet = new Set(cols);
-            // a merge is drawn from its first cell on the page, clipped to the page
+            // a merge is drawn from its first cell on the page, clipped to the page; hidden rows and columns in it
+            // are not on the paper, and what it says is there also when its own first cell is in one of them
             const spans = new Map(); const hidden = new Set();
             sh.merges.forEach((m) => {
-              const mr = shownRows.filter((r) => r >= m.r0 && r <= m.r1); const mc = cols.filter((c) => c >= m.c0 && c <= m.c1);
+              const mr = shownRows.filter((r) => r >= m.r0 && r <= m.r1 && rowH(sh, r) > 0); const mc = cols.filter((c) => c >= m.c0 && c <= m.c1 && colW(sh, c) > 0);
               if (!mr.length || !mc.length || (mr.length === 1 && mc.length === 1 && m.r0 === m.r1 && m.c0 === m.c1)) { return; }
-              spans.set(K(mr[0], mc[0]), { rs: mr.length, cs: mc.length, own: mr[0] === m.r0 && mc[0] === m.c0 });
+              let r0 = m.r0; while (rowH(sh, r0) === 0) { r0 += 1; } let c0 = m.c0; while (colW(sh, c0) === 0) { c0 += 1; }
+              const own = mr[0] === r0 && mc[0] === c0;
+              spans.set(K(mr[0], mc[0]), { rs: mr.length, cs: mc.length, r: own ? m.r0 : mr[0], c: own ? m.c0 : mc[0], w: mc.reduce((n, c) => n + colW(sh, c), 0), h: mr.reduce((n, r) => n + rowH(sh, r), 0) });
               mr.forEach((r) => mc.forEach((c) => { if (r !== mr[0] || c !== mc[0]) { hidden.add(K(r, c)); } }));
             });
             // where each column and row of this page is on the paper, for what is drawn beside the table
@@ -7036,7 +7039,8 @@
             const fillUnder = (r, c, w, h, bg) => { under.push('<div class="ul" style="left:' + colX.get(c) + 'px;top:' + rowY.get(r) + 'px;width:' + w + 'px;height:' + h + 'px;background-color:' + esc(bg) + ';z-index:-2"></div>'); };
             const cellHtml = (r, c) => {
               if (hidden.has(K(r, c))) { return ''; }
-              const gg = wb.get(sh.name, r, c); const meta = sh.meta.get(K(r, c)); const sp = spans.get(K(r, c));
+              const sp = spans.get(K(r, c));
+              const gg = sp ? wb.get(sh.name, sp.r, sp.c) : wb.get(sh.name, r, c); const meta = sh.meta.get(sp ? K(sp.r, sp.c) : K(r, c));
               const s = (meta && meta.s) || null;
               const cls = []; const a = [];
               if (sp) { if (sp.cs > 1) { a.push(' colspan="' + sp.cs + '"'); } if (sp.rs > 1) { a.push(' rowspan="' + sp.rs + '"'); } }
@@ -7050,8 +7054,7 @@
               // the colour of the writing as the screen picks it: the format's ([Red]), or one that reads on the fill
               if (s && !s.color && (fmtColor || s.bg)) { css += (css ? ';' : '') + 'color:' + (fmtColor || inkFor(s.bg)); } else if (!s && fmtColor) { css = 'color:' + fmtColor; }
               if (css) { a.push(' style="' + esc(css) + '"'); }
-              let w = 0; for (let cc = c; cc < c + (sp ? sp.cs : 1) && cc <= page.c1; cc += 1) { w += colW(sh, cc); }
-              let h = 0; for (let rr = r; rr < r + (sp ? sp.rs : 1); rr += 1) { h += rowH(sh, rr); }
+              const w = sp ? sp.w : colW(sh, c); const h = sp ? sp.h : rowH(sh, r);
               // a cell the writing of another runs over: see-through, its fill beneath the writing
               const open = () => { cls.push('cl'); if (s && s.bg) { fillUnder(r, c, w, h, s.bg); } };
               const td = (inner) => '<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + a.join('') + '>' + inner + '</td>';
