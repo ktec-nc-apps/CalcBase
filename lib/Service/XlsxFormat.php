@@ -98,7 +98,16 @@ final class XlsxFormat {
 		foreach ($sheetsMeta as $meta) {
 			$xml = $zip->read($meta['part']);
 			ZipReader::assertWellFormed($xml, $meta['part']);
-			$sheets[] = self::sheet($xml, $meta['name'], $strings, $xfs, $date1904, $count, $digitMm, self::partRels($zip, $meta['part']));
+			$rels = self::partRels($zip, $meta['part']);
+			$filters = [];
+			foreach ($rels as $rel) {
+				if ($rel['type'] === 'table' && $zip->has($rel['target'])) {
+					foreach ($zip->dom($rel['target'])->getElementsByTagNameNS(self::NS_MAIN, 'autoFilter') as $el) {
+						$filters[] = self::filtered($el);
+					}
+				}
+			}
+			$sheets[] = self::sheet($xml, $meta['name'], $strings, $xfs, $date1904, $count, $digitMm, $rels, array_values(array_filter($filters)));
 		}
 		// Defined names (Formulas ▸ Name Manager): the book's, and a sheet's own (localSheetId, the
 		// sheet's place in <sheets>). Excel's own (_xlnm.Print_Area, _xlnm._FilterDatabase) are not names one uses.
@@ -508,8 +517,9 @@ final class XlsxFormat {
 	 * One worksheet part into a model sheet.
 	 *
 	 * @param array<string, array{type: string, target: string}> $rels what the part names in its relationships
+	 * @param list<array{int, int, int, int}> $filters the ranges its tables filter
 	 */
-	private static function sheet(string $xml, string $name, array $strings, array $xfs, bool $date1904, int &$count, float $digitMm, array $rels = []): array {
+	private static function sheet(string $xml, string $name, array $strings, array $xfs, bool $date1904, int &$count, float $digitMm, array $rels = [], array $filters = []): array {
 		$reader = new \XMLReader();
 		if (!$reader->XML($xml, 'UTF-8', LIBXML_NONET)) {
 			throw new \InvalidArgumentException('a worksheet cannot be read');
@@ -518,6 +528,7 @@ final class XlsxFormat {
 		$shared = [];
 		$spans = [];
 		$ranges = [];
+		$away = [];
 		$first = [0, 0];
 		$defaultChars = null;
 		$baseChars = 8.0;
@@ -536,11 +547,9 @@ final class XlsxFormat {
 						break;
 					case 'col':
 						$width = $reader->getAttribute('width');
-						// A hidden column keeps its width, as Calc keeps it (the model has no
-						// "hidden" for a column yet; its width at least is not lost).
-						if (is_numeric($width) && (float)$width > 0) {
-							$ranges[] = [(int)$reader->getAttribute('min'), (int)$reader->getAttribute('max'), self::pxOfChars((float)$width, $digitMm)];
-						}
+						$chars = is_numeric($width) && (float)$width > 0 ? self::pxOfChars((float)$width, $digitMm) : null;
+						// A hidden column keeps its width, as Calc keeps it.
+						$ranges[] = [(int)$reader->getAttribute('min'), (int)$reader->getAttribute('max'), $chars, in_array($reader->getAttribute('hidden'), ['1', 'true'], true)];
 						break;
 					case 'pane':
 						// Frozen are xSplit columns and ySplit rows from the first one the view shows, as
@@ -563,6 +572,9 @@ final class XlsxFormat {
 					case 'row':
 						$row = $reader->expand($doc);
 						if ($row instanceof \DOMElement) {
+							if (in_array($row->getAttribute('hidden'), ['1', 'true'], true) && ($r = (int)$row->getAttribute('r') - 1) >= 0) {
+								$away[] = $r;
+							}
 							self::row($row, $sheet, $strings, $xfs, $date1904, $shared, $count, $spans);
 						}
 						$more = $reader->next();
@@ -573,6 +585,13 @@ final class XlsxFormat {
 							$sheet['merges'][] = Cells::rangeName(...$box);
 						}
 						break;
+					case 'autoFilter':
+						$el = $reader->expand($doc);
+						if ($el instanceof \DOMElement && ($box = self::filtered($el)) !== null) {
+							$filters[] = $box;
+						}
+						$more = $reader->next();
+						continue 2;
 					case 'hyperlink':
 						$rid = (string)$reader->getAttributeNs('id', self::NS_REL);
 						$place = (string)$reader->getAttribute('location');
@@ -613,10 +632,23 @@ final class XlsxFormat {
 		[, $used] = Cells::extent($sheet['cells'], $sheet['merges']);
 		// The widths the file gives: every column in use, and of a range that goes on
 		// beyond them (often to the last column of the sheet) the first ones only.
-		foreach ($ranges as [$min, $max, $width]) {
+		foreach ($ranges as [$min, $max, $width, $out]) {
 			for ($c = $min; $c >= 1 && $c <= $max && $c <= Cells::MAX_COLS && ($c <= $used || $c <= $min + 64); $c++) {
-				$sheet['cols'][Cells::colName($c - 1)] = $width;
+				if ($width !== null) {
+					$sheet['cols'][Cells::colName($c - 1)] = $width;
+				}
+				if ($out) {
+					$sheet['hidden']['cols'][] = Cells::colName($c - 1);
+				}
 			}
+		}
+		// Rows a filter leaves out come in shown: the book has no filter of the file's, and
+		// a row hidden by hand is another thing to SUBTOTAL than one a filter leaves out.
+		foreach ($filters as [$r1, , $r2]) {
+			$away = array_filter($away, static fn (int $r): bool => $r <= $r1 || $r > $r2);
+		}
+		foreach ($away as $r) {
+			$sheet['hidden']['rows'][] = (string)($r + 1);
 		}
 		for ($c = 0; $c < $used; $c++) {
 			$sheet['cols'][Cells::colName($c)] ??= $px;
@@ -678,6 +710,16 @@ final class XlsxFormat {
 			}
 			$c++;
 		}
+	}
+
+	/** The range of an <autoFilter> that has a condition on some column, null for one that shows every row. */
+	private static function filtered(\DOMElement $el): ?array {
+		foreach ($el->getElementsByTagNameNS(self::NS_MAIN, 'filterColumn') as $column) {
+			if ($column->getElementsByTagName('*')->length > 0) {
+				return Cells::parseRange(str_replace('$', '', $el->getAttribute('ref')));
+			}
+		}
+		return null;
 	}
 
 	/** A hyperlink of the sheet onto its cells: the first one, and those of the rest that have something in them. */

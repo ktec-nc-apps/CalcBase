@@ -32,5 +32,47 @@ const list = (map) => JSON.stringify(Array.from(map).sort((a, b) => a[0] - b[0])
   check('only sizes are taken from the file', list(uis()[0].cols) === '[[2,99],[3,99]]' && uis()[0].rows.size === 0, list(uis()[0].cols) + list(uis()[0].rows));
 }
 
+// ---- a file opened, changed and written: what the page keeps of the model ----
+/** A file with this model imported on a page, as "Import" does it; then sent(p) is the model "Export" sends. */
+async function imported(model) {
+  let saved = ''; let sent = null;
+  const p = page();
+  server.answer = (url, o) => {
+    const body = o.body ? JSON.parse(o.body) : {};
+    if (/api\/import$/.test(url)) { return { name: 'x', model }; }
+    if (/api\/export$/.test(url)) { sent = body.model; return { path: 'x' }; }
+    if (/api\/books$/.test(url) && o.method === 'POST') { return { id: 5 }; }
+    if (/api\/books\/5$/.test(url)) { if (o.method === 'PUT') { saved = body.content; return { etag: 'E' }; } return { id: 5, name: 'x.html', title: 'x', path: '/x.html', content: hooks.buildHtml('x', [], () => null, 0, 'ja', {}), etag: 'E' }; }
+    return {};
+  };
+  p.openPicker = async () => ({ id: 1, name: 'x.xlsx', path: '/x.xlsx' });
+  await p.importBook();
+  p.exportFmt = 'xlsx';
+  return { p, file: () => saved, sent: async () => { await p.doExport(); return sent.sheets[0]; } };
+}
+{
+  const model = { active: 0, sheets: [{ name: 'S', cells: { A1: { v: 1, t: 'n' }, A2: { v: 10, t: 'n' }, A3: { v: 100, t: 'n' }, B1: { f: '=SUBTOTAL(109,A1:A3)', v: 101, t: 'n' }, B2: { f: '=SUBTOTAL(9,A1:A3)', v: 111, t: 'n' } }, cols: { C: 120 }, rows: {}, merges: [], hidden: { cols: ['C'], rows: ['2'] }, freeze: 'A2' }] };
+  const b = await imported(model); const { p } = b;
+  check('a hidden row of a file is hidden in the book', uis()[0].rows.get(1) === 0 && uis()[0].cols.get(2) === 0, list(uis()[0].rows) + list(uis()[0].cols));
+  check('SUBTOTAL(109) leaves it out, SUBTOTAL(9) does not', wb().get('S', 0, 1).v === 101 && wb().get('S', 1, 1).v === 111, wb().get('S', 0, 1).v + ' ' + wb().get('S', 1, 1).v);
+  type(p, 'A1', '2');
+  check('... also after a change (102, 112)', wb().get('S', 0, 1).v === 102 && wb().get('S', 1, 1).v === 112, wb().get('S', 0, 1).v + ' ' + wb().get('S', 1, 1).v);
+  let s = await b.sent();
+  check('it is written hidden', s.rows['2'] === 0 && s.cols.C === 0 && s.hidden === undefined, JSON.stringify([s.rows, s.cols, s.hidden]));
+  p.active = 0; p.sel = { ranges: [{ r0: 1, c0: 0, r1: 1, c1: 0 }], cur: { r: 1, c: 0 }, anchor: { r: 1, c: 0 } };
+  p.hideRows(false);
+  check('shown again, it counts again', wb().get('S', 0, 1).v === 112, wb().get('S', 0, 1).v);
+  s = await b.sent();
+  check('... and is written shown', s.rows['2'] === undefined, JSON.stringify(s.rows));
+}
+{
+  // a row the filter leaves out goes out as high as it was, not as one hidden by hand
+  const b = await imported({ active: 0, sheets: [{ name: 'S', cells: { A1: { v: 'h', t: 's' }, A2: { v: 'x', t: 's' }, A3: { v: 'y', t: 's' } }, cols: {}, rows: { 3: 50 }, merges: [] }] });
+  uis()[0].filter = { r0: 0, c0: 0, r1: 2, c1: 0, cols: { 0: ['x'] }, hidden: [], was: {} };
+  b.p.refilter(uis()[0]);
+  const s = await b.sent();
+  check('a filtered row is written with its height', uis()[0].rows.get(2) === 0 && s.rows['3'] === 50, JSON.stringify(s.rows));
+}
+
 console.log(failed ? failed + ' FAILED' : 'ALL PASS');
 process.exit(failed ? 1 : 0);

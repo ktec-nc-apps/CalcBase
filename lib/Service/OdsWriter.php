@@ -77,22 +77,20 @@ final class OdsWriter {
 			}
 		}
 		$out = '<table:table table:name="' . $esc($sheet['name']) . '" table:style-name="ta1">';
+		$gone = array_fill_keys(array_map(Cells::colIndex(...), $sheet['hidden']['cols'] ?? []), true);
+		$away = array_fill_keys($sheet['hidden']['rows'] ?? [], true);
 		// Columns, equal neighbours folded into one with a repeat count.
 		$run = null;
 		$runN = 0;
 		$flush = static function () use (&$out, &$run, &$runN): void {
 			if ($runN > 0) {
-				$out .= '<table:table-column' . ($run !== '' ? ' table:style-name="' . $run . '"' : '')
-					. ($runN > 1 ? ' table:number-columns-repeated="' . $runN . '"' : '') . ' table:default-cell-style-name="Default"/>';
+				$out .= '<table:table-column' . $run . ($runN > 1 ? ' table:number-columns-repeated="' . $runN . '"' : '') . ' table:default-cell-style-name="Default"/>';
 			}
 		};
-		$last = $cols;
-		foreach ($sheet['cols'] as $col => $_) {
-			$last = max($last, Cells::colIndex((string)$col) + 1);
-		}
+		$last = max([$cols, ...array_map(static fn ($col): int => Cells::colIndex((string)$col) + 1, array_keys($sheet['cols'])), ...array_map(static fn (int $c): int => $c + 1, array_keys($gone))]);
 		for ($c = 0; $c < $last; $c++) {
 			// A column the book has no width for is as wide as the screen shows it, not Calc's 2.258 cm.
-			$st = $this->colStyle((int)($sheet['cols'][Cells::colName($c)] ?? Model::DEFAULT_COL_PX));
+			$st = ' table:style-name="' . $this->colStyle((int)($sheet['cols'][Cells::colName($c)] ?? Model::DEFAULT_COL_PX)) . '"' . (isset($gone[$c]) ? ' table:visibility="collapse"' : '');
 			if ($st === $run) {
 				$runN++;
 			} else {
@@ -102,9 +100,9 @@ final class OdsWriter {
 			}
 		}
 		$flush();
+		$look = fn (int $r): string => (isset($sheet['rows'][(string)($r + 1)]) ? ' table:style-name="' . $this->rowStyle($sheet['rows'][(string)($r + 1)]) . '"' : '') . (isset($away[$r + 1]) ? ' table:visibility="collapse"' : '');
 		for ($r = 0; $r < $rows; $r++) {
-			$height = $sheet['rows'][(string)($r + 1)] ?? null;
-			$out .= '<table:table-row' . ($height === null ? '' : ' table:style-name="' . $this->rowStyle($height) . '"') . '>';
+			$out .= '<table:table-row' . $look($r) . '>';
 			$empty = 0;
 			for ($c = 0; $c < $cols; $c++) {
 				$ref = Cells::ref($r, $c);
@@ -124,13 +122,13 @@ final class OdsWriter {
 			}
 			$out .= self::emptyRun($empty) . '</table:table-row>';
 		}
-		// heights set by hand below the last row with something in it, the rows between them counted
+		// heights set by hand, and rows not shown, below the last row with something in it; the rows between them counted
 		$at = $rows;
-		foreach (Cells::beyond($sheet['rows'], $rows) as $r => $height) {
+		foreach (array_keys(Cells::beyond($sheet['rows'] + $away, $rows)) as $r) {
 			if ($r > $at) {
 				$out .= '<table:table-row table:number-rows-repeated="' . ($r - $at) . '"><table:table-cell/></table:table-row>';
 			}
-			$out .= '<table:table-row table:style-name="' . $this->rowStyle($height) . '"><table:table-cell/></table:table-row>';
+			$out .= '<table:table-row' . $look($r) . '><table:table-cell/></table:table-row>';
 			$at = $r + 1;
 		}
 		return $out . $this->namedExpressions($sheet['names'] ?? []) . '</table:table>';

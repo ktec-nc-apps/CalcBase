@@ -103,15 +103,35 @@ final class Model {
 				}
 				$out['cells'][Cells::ref($at[0], $at[1])] = $clean;
 			}
+			// A column or row that is not shown: listed by a file's reader, a size of 0 on the page.
+			$hidden = ['cols' => [], 'rows' => []];
+			foreach (is_array($sheet['hidden']['cols'] ?? null) ? $sheet['hidden']['cols'] : [] as $col) {
+				if (is_string($col) && Cells::colIndex($col) >= 0) {
+					$hidden['cols'][strtoupper($col)] = true;
+				}
+			}
+			foreach (is_array($sheet['hidden']['rows'] ?? null) ? $sheet['hidden']['rows'] : [] as $row) {
+				if (preg_match('/^[1-9]\d{0,6}$/D', is_scalar($row) ? (string)$row : '')) {
+					$hidden['rows'][(string)$row] = true;
+				}
+			}
 			foreach (is_array($sheet['cols'] ?? null) ? $sheet['cols'] : [] as $col => $px) {
 				if (Cells::colIndex((string)$col) >= 0 && is_numeric($px) && (float)$px >= 1 && (float)$px <= 4000) {
 					$out['cols'][strtoupper((string)$col)] = (int)round((float)$px);
+				} elseif (Cells::colIndex((string)$col) >= 0 && is_numeric($px) && (float)$px === 0.0) {
+					$hidden['cols'][strtoupper((string)$col)] = true;
 				}
 			}
 			foreach (is_array($sheet['rows'] ?? null) ? $sheet['rows'] : [] as $row => $px) {
 				if (preg_match('/^[1-9]\d{0,6}$/', (string)$row) && is_numeric($px) && (float)$px >= 1 && (float)$px <= 2000) {
 					$out['rows'][(string)$row] = (int)round((float)$px);
+				} elseif (preg_match('/^[1-9]\d{0,6}$/', (string)$row) && is_numeric($px) && (float)$px === 0.0) {
+					$hidden['rows'][(string)$row] = true;
 				}
+			}
+			$hidden = array_filter(array_map(static fn (array $list): array => array_map(strval(...), array_keys($list)), $hidden));
+			if ($hidden !== []) {
+				$out['hidden'] = $hidden;
 			}
 			foreach (is_array($sheet['merges'] ?? null) ? $sheet['merges'] : [] as $m) {
 				$box = is_string($m) ? Cells::parseRange($m) : null;

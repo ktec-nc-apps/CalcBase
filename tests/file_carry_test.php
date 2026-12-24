@@ -176,4 +176,54 @@ $cols = $m['sheets'][0]['cols'];
 check('xlsx: every column in use has it, beyond the 65th too', count(array_unique([$cols['A'] ?? 0, $cols['BM'] ?? 0, $cols['BN'] ?? 0, $cols['CV'] ?? 0])) === 1 && $cols['A'] < 40, json_encode([$cols['A'] ?? 0, $cols['BM'] ?? 0, $cols['BN'] ?? 0, $cols['CV'] ?? 0]));
 check('xlsx: a range to the end of the sheet is not written out to the end', !isset($cols['CW']) && isset($cols['CX']) && count($cols) < 200, (string)count($cols));
 
+echo "--- hidden columns and rows ---\n";
+foreach ($read as $from => $m) {
+	$want = ['cols' => ['C'], 'rows' => ['4']];
+	check("$from: column C and row 4 are hidden", ($m['sheets'][0]['hidden'] ?? null) === $want, json_encode($m['sheets'][0]['hidden'] ?? null));
+	check("$from: ... and what is in them came in", ($m['sheets'][0]['cells']['C2']['v'] ?? 0) === 7 && ($m['sheets'][0]['cells']['B4']['v'] ?? 0) === 100);
+	foreach (['ods', 'xlsx'] as $to) {
+		$a = $again($written[$from][$to], $to);
+		check("$from to $to: read back the same", ($a['hidden'] ?? null) === $want, json_encode($a['hidden'] ?? null));
+	}
+}
+foreach ($seen as $way => $x) {
+	$got = [];
+	$first = $x->query('//*[local-name()="table" and namespace-uri()="urn:oasis:names:tc:opendocument:xmlns:table:1.0"]')->item(0);
+	foreach (['column', 'row'] as $kind) {
+		$at = 0;
+		foreach ($first->getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:table:1.0', 'table-' . $kind) as $el) {
+			$at++;
+			if ($el->getAttributeNS('urn:oasis:names:tc:opendocument:xmlns:table:1.0', 'visibility') === 'collapse') {
+				$got[] = $kind . ' ' . $at;
+			}
+			$at += max(1, (int)$el->getAttributeNS('urn:oasis:names:tc:opendocument:xmlns:table:1.0', 'number-' . $kind . 's-repeated')) - 1;
+		}
+	}
+	check("$way: LibreOffice hides the same", $got === ['column 3', 'row 4'], json_encode($got));
+}
+// the page says "hidden" with a size of 0
+$m = Model::clean(['sheets' => [['name' => 'S', 'cells' => ['A1' => ['v' => 1, 't' => 'n']], 'cols' => ['A' => 120, 'B' => 0, 'F' => 0], 'rows' => ['2' => 0, '9' => 0, '10' => 30]]]]);
+foreach (['ods' => OdsFormat::export($m), 'xlsx' => XlsxFormat::export($m)] as $to => $bytes) {
+	$a = $again($bytes, $to);
+	check("$to: hidden columns and rows beyond the cells", ($a['hidden'] ?? null) === ['cols' => ['B', 'F'], 'rows' => ['2', '9']] && $a['rows'] === [10 => 30] && ($a['cols']['A'] ?? 0) === 120, json_encode($a));
+}
+// rows a filter leaves out are not rows hidden by hand (SUBTOTAL counts the two differently)
+foreach ([
+	['a filter with a condition', '<autoFilter ref="A3:B5"><filterColumn colId="0"><filters><filter val="turned"/></filters></filterColumn></autoFilter>', null],
+	['a filter that shows every row', '<autoFilter ref="A3:B5"><filterColumn colId="1" hiddenButton="1"/></autoFilter>', ['4']],
+	['a filter elsewhere', '<autoFilter ref="A5:B8"><filterColumn colId="0"><filters><filter val="end"/></filters></filterColumn></autoFilter>', ['4']],
+] as [$what, $xml, $want]) {
+	$got = XlsxFormat::import(new ZipReader($changed(static fn (string $x): string => str_replace('</sheetData>', '</sheetData>' . $xml, $x))))['sheets'][0]['hidden']['rows'] ?? null;
+	check("xlsx: row 4 under $what: " . ($want === null ? 'shown' : 'hidden'), $got === $want, json_encode($got));
+}
+$zip = new ZipReader((string)file_get_contents(__DIR__ . '/fixtures/carry.xlsx'));
+$all = [];
+foreach ($zip->names() as $n) {
+	$all[$n] = $zip->read($n);
+}
+$all['xl/tables/table1.xml'] = '<?xml version="1.0"?><table xmlns="' . XlsxFormat::NS_MAIN . '" id="1" name="T" displayName="T" ref="A3:B5"><autoFilter ref="A3:B5"><filterColumn colId="0"><customFilters><customFilter operator="notEqual" val="hidden row"/></customFilters></filterColumn></autoFilter></table>';
+$all['xl/worksheets/_rels/sheet1.xml.rels'] = str_replace('</Relationships>', '<Relationship Id="rId9" Type="' . XlsxFormat::NS_REL . '/table" Target="../tables/table1.xml"/></Relationships>', $all['xl/worksheets/_rels/sheet1.xml.rels']);
+$got = XlsxFormat::import(new ZipReader(ZipWriter::build($all)))['sheets'][0]['hidden'] ?? null;
+check('xlsx: a table that filters leaves its rows shown too', $got === ['cols' => ['C']], json_encode($got));
+
 finish();

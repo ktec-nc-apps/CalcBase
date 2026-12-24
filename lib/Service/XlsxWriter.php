@@ -222,18 +222,24 @@ final class XlsxWriter {
 		}
 		// A column with no width of its own is as wide as the screen shows it.
 		$out .= '</sheetViews><sheetFormatPr defaultColWidth="' . Cells::number(round(XlsxFormat::charsOfPx(Model::DEFAULT_COL_PX), 4)) . '" defaultRowHeight="18" customHeight="1"/>';
-		if ($sheet['cols'] !== []) {
+		$list = [];
+		foreach ($sheet['cols'] as $col => $px) {
+			$list[Cells::colIndex((string)$col) + 1] = $px;
+		}
+		$gone = [];
+		foreach ($sheet['hidden']['cols'] ?? [] as $col) {
+			$gone[Cells::colIndex($col) + 1] = true;
+		}
+		$list += array_fill_keys(array_keys($gone), Model::DEFAULT_COL_PX);
+		if ($list !== []) {
 			$out .= '<cols>';
-			$list = [];
-			foreach ($sheet['cols'] as $col => $px) {
-				$list[Cells::colIndex($col) + 1] = $px;
-			}
 			ksort($list);
 			foreach ($list as $n => $px) {
-				$out .= '<col min="' . $n . '" max="' . $n . '" width="' . Cells::number(round(XlsxFormat::charsOfPx((float)$px), 4)) . '" customWidth="1"/>';
+				$out .= '<col min="' . $n . '" max="' . $n . '" width="' . Cells::number(round(XlsxFormat::charsOfPx((float)$px), 4)) . '"' . (isset($gone[$n]) ? ' hidden="1"' : '') . ' customWidth="1"/>';
 			}
 			$out .= '</cols>';
 		}
+		$away = array_fill_keys($sheet['hidden']['rows'] ?? [], true);
 		$out .= '<sheetData>';
 		for ($r = 0; $r < $rows; $r++) {
 			$cells = '';
@@ -245,15 +251,15 @@ final class XlsxWriter {
 				}
 				$cells .= $this->cell($cell, $ref);
 			}
-			$height = $sheet['rows'][(string)($r + 1)] ?? null;
-			if ($cells === '' && $height === null) {
+			$look = self::rowLook($sheet['rows'][(string)($r + 1)] ?? null, isset($away[$r + 1]));
+			if ($cells === '' && $look === '') {
 				continue;
 			}
-			$out .= '<row r="' . ($r + 1) . '"' . ($height === null ? '' : ' ht="' . Cells::number(round($height * 72 / 96, 2)) . '" customHeight="1"') . '>' . $cells . '</row>';
+			$out .= '<row r="' . ($r + 1) . '"' . $look . '>' . $cells . '</row>';
 		}
-		// heights set by hand below the last row with something in it
-		foreach (Cells::beyond($sheet['rows'], $rows) as $r => $height) {
-			$out .= '<row r="' . ($r + 1) . '" ht="' . Cells::number(round($height * 72 / 96, 2)) . '" customHeight="1"/>';
+		// heights set by hand, and rows not shown, below the last row with something in it
+		foreach (array_keys(Cells::beyond($sheet['rows'] + $away, $rows)) as $r) {
+			$out .= '<row r="' . ($r + 1) . '"' . self::rowLook($sheet['rows'][(string)($r + 1)] ?? null, isset($away[$r + 1])) . '/>';
 		}
 		$out .= '</sheetData>';
 		if ($sheet['merges'] !== []) {
@@ -265,6 +271,11 @@ final class XlsxWriter {
 		}
 		$out .= $this->hyperlinks($sheet, $number);
 		return $out . '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>';
+	}
+
+	/** The attributes of a row with a height of its own (pixels), or one that is not shown. */
+	private static function rowLook(?int $height, bool $hidden): string {
+		return ($height === null ? '' : ' ht="' . Cells::number(round($height * 72 / 96, 2)) . '" customHeight="1"') . ($hidden ? ' hidden="1"' : '');
 	}
 
 	private function cell(array $cell, string $ref): string {

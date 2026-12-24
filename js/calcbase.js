@@ -957,8 +957,11 @@
         if (meta.link && safeLink(meta.link)) { cell.link = meta.link; }
       });
       if (withShown) { Object.keys(s.cells).forEach((key) => { const cell = s.cells[key]; if (cell.t) { cell.d = Calc.format(cell.v, cell.t, cell.fmt || '', 'ja'); } }); }
+      // a size of 0 is a hidden column or row; one the filter leaves out has the height it had
       s.cols = {}; ui.cols.forEach((w, c) => { s.cols[colName(c)] = w; });
-      s.rows = {}; ui.rows.forEach((h, r) => { s.rows[String(r + 1)] = h; });
+      const out = new Set((ui.filter && ui.filter.hidden) || []); const was = (ui.filter && ui.filter.was) || {};
+      s.rows = {}; ui.rows.forEach((h, r) => { const now = out.has(r) ? was[r] : h; if (now != null) { s.rows[String(r + 1)] = now; } });
+      delete s.hidden;
       s.merges = ui.merges.map(rangeName);
       if (ui.freeze) { s.freeze = refName(ui.freeze.r, ui.freeze.c); }
       s.grid = ui.grid !== false;
@@ -982,6 +985,9 @@
       });
       Object.keys(s.cols || {}).forEach((cn) => { const p = parseRef(cn + '1'); if (p && Number(s.cols[cn]) > 0) { ui.cols.set(p.c, Math.round(Number(s.cols[cn]))); } });
       Object.keys(s.rows || {}).forEach((rn) => { const r = Number(rn) - 1; if (r >= 0 && Number(s.rows[rn]) >= 0) { ui.rows.set(r, Math.round(Number(s.rows[rn]))); } });
+      const hidden = s.hidden || {};
+      (hidden.cols || []).forEach((cn) => { const p = parseRef(cn + '1'); if (p) { ui.cols.set(p.c, 0); } });
+      (hidden.rows || []).forEach((rn) => { const r = Number(rn) - 1; if (r >= 0 && r < MAX_ROWS) { ui.rows.set(r, 0); } });
       (s.merges || []).forEach((mr) => { const g = parseRange(mr); if (g && (g.r1 > g.r0 || g.c1 > g.c0)) { ui.merges.push(g); } });
       const fz = s.freeze ? parseRef(s.freeze) : null;
       if (fz && (fz.r || fz.c)) { ui.freeze = { r: fz.r, c: fz.c }; }
@@ -4398,6 +4404,7 @@
           UIS = uisFromModel(model);
           wb = Calc.workbook({ locale: calcLocaleOf(this.bookLang) }); wb.load(model); if (wb.recalc) { wb.recalc(); }
           if (Calc.standardDecimals) { Calc.standardDecimals(wb.calc ? wb.calc.decimals : null); }
+          this.syncRowState();
           this.active = Math.min(model.active || 0, UIS.length - 1);
           this.names = typeof wb.getNames === 'function' ? wb.getNames() : (model.names || {});
           // A formula's cell keeps the file's General: Calc shows =DATE(…) of a file as the number the file

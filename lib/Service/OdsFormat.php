@@ -122,13 +122,17 @@ final class OdsFormat {
 					$sheet = [
 						'name' => $reader->getAttributeNs('name', self::NS_TABLE) ?: ('Sheet' . (count($sheets) + 1)),
 						'cells' => [], 'cols' => [], 'rows' => [], 'merges' => [],
-						'r' => 0, 'c' => 0, 'colStyles' => [], 'colRest' => [], 'colDefaults' => [], 'maxc' => 0,
+						'r' => 0, 'c' => 0, 'colStyles' => [], 'colRest' => [], 'colHidden' => [], 'rowHidden' => [], 'colDefaults' => [], 'maxc' => 0,
 					];
 				} elseif ($sheet !== null && $name === 'table:table-column') {
 					$rep = max(1, (int)($reader->getAttributeNs('number-columns-repeated', self::NS_TABLE) ?: 1));
 					$st = (string)$reader->getAttributeNs('style-name', self::NS_TABLE);
 					$def = (string)$reader->getAttributeNs('default-cell-style-name', self::NS_TABLE);
+					$gone = $reader->getAttributeNs('visibility', self::NS_TABLE) === 'collapse';
 					for ($i = 0; $i < $rep && $sheet['c'] < Cells::MAX_COLS; $i++, $sheet['c']++) {
+						if ($gone) {
+							$sheet['colHidden'][] = $sheet['c'];
+						}
 						if ($st !== '' && isset($styles['col'][$st])) {
 							$sheet['colStyles'][$sheet['c']] = $styles['col'][$st];
 						}
@@ -494,13 +498,20 @@ final class OdsFormat {
 		if ($st !== '' && isset($styles['row'][$st])) {
 			$height = $styles['row'][$st];
 		}
+		// (a row a filter leaves out, visibility "filter", comes in shown: the book has no filter of the file's)
+		$gone = $row->getAttributeNS(self::NS_TABLE, 'visibility') === 'collapse';
 		if (($cells === [] && $merges === []) || (!$filled && $merges === [] && $rep > self::VISIBLE_RUN_STOP)) {
 			// An empty row, however often repeated, is only a count; so are rows of
 			// painted empty cells repeated past the point where Calc stops counting.
 			// A height set by hand is kept, on a spacer row between the data as on one
 			// after it -- not that of the whole rest of the sheet.
-			for ($k = 0; $height !== null && $rep <= self::MAX_REPEAT && $k < $rep && $sheet['r'] + $k < Cells::MAX_ROWS; $k++) {
-				$sheet['rows'][(string)($sheet['r'] + $k + 1)] = $height;
+			for ($k = 0; ($height !== null || $gone) && $rep <= self::MAX_REPEAT && $k < $rep && $sheet['r'] + $k < Cells::MAX_ROWS; $k++) {
+				if ($height !== null) {
+					$sheet['rows'][(string)($sheet['r'] + $k + 1)] = $height;
+				}
+				if ($gone) {
+					$sheet['rowHidden'][] = (string)($sheet['r'] + $k + 1);
+				}
 			}
 			$sheet['r'] = min(Cells::MAX_ROWS, $sheet['r'] + $rep);
 			return;
@@ -524,6 +535,9 @@ final class OdsFormat {
 			}
 			if ($height !== null) {
 				$sheet['rows'][(string)($r + 1)] = $height;
+			}
+			if ($gone) {
+				$sheet['rowHidden'][] = (string)($r + 1);
 			}
 			$sheet['r']++;
 		}
@@ -709,6 +723,14 @@ final class OdsFormat {
 			if (($c < $upto || !isset($sheet['colRest'][$c])) && $px !== Model::DEFAULT_COL_PX) {
 				$out['cols'][Cells::colName($c)] = $px;
 			}
+		}
+		foreach ($sheet['colHidden'] as $c) {
+			if ($c < $upto || !isset($sheet['colRest'][$c])) {
+				$out['hidden']['cols'][] = Cells::colName($c);
+			}
+		}
+		if ($sheet['rowHidden'] !== []) {
+			$out['hidden']['rows'] = $sheet['rowHidden'];
 		}
 		return $out;
 	}
