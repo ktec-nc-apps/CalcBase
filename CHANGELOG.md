@@ -24,6 +24,9 @@ Fixes for wrong results, files, printing and data from other apps, and much fast
 - Links and comments made in CalcBase are written to the exported file. (CalcBase で付けたリンクとコメントを、書き出したファイルにも入れます。)
 - An empty cell that has only a format is exported empty, so `COUNTA` gives the same count as in the book. (書式だけの空のセルを、空のまま書き出します。書き出し先でも、`COUNTA` の答えが同じになります。)
 
+### Fixed: hidden rows and columns
+- Shown again, a hidden row or column has the size it had, also after the book is saved, and the rows and columns selected with it keep theirs. They were all set to the default size. (隠した行や列をもう一度表示すると、元の高さと幅に戻ります。ブックを保存した後でも同じです。一緒に選んだ、見えている行や列の大きさも変わりません。これまでは、選んだ行や列がすべて標準の大きさになっていました。)
+
 ### Fixed: printing
 - Cells beside a merged range with hidden rows or columns in it are printed in their places. (非表示の行・列を含む結合セルの隣で、セルが消えたり 1 列ずれたりしないようにしました。)
 - Pictures over repeated rows, and pictures cut by a page break, are printed on every page they belong to. (繰り返し行に重なる画像と、改ページをまたぐ画像の続きを印刷します。)

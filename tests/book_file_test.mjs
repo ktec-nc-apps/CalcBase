@@ -2,7 +2,7 @@
 // book is saved and opened. The page's real code, on the DOM of mini_dom.mjs.
 // Run: node tests/book_file_test.mjs
 //   CB_SCREEN=path runs the same checks against another copy of calcbase.js
-import { page, server, type, reopen, uis, wb, hooks } from './page.mjs';
+import { page, select, server, type, reopen, uis, wb, hooks } from './page.mjs';
 
 let failed = 0;
 const check = (name, ok, detail) => { console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (!ok && detail !== undefined ? '  (' + detail + ')' : '')); if (!ok) { failed += 1; } };
@@ -53,12 +53,12 @@ async function imported(model) {
 {
   const model = { active: 0, sheets: [{ name: 'S', cells: { A1: { v: 1, t: 'n' }, A2: { v: 10, t: 'n' }, A3: { v: 100, t: 'n' }, B1: { f: '=SUBTOTAL(109,A1:A3)', v: 101, t: 'n' }, B2: { f: '=SUBTOTAL(9,A1:A3)', v: 111, t: 'n' } }, cols: { C: 120 }, rows: {}, merges: [], hidden: { cols: ['C'], rows: ['2'] }, freeze: 'A2' }] };
   const b = await imported(model); const { p } = b;
-  check('a hidden row of a file is hidden in the book', uis()[0].rows.get(1) === 0 && uis()[0].cols.get(2) === 0, list(uis()[0].rows) + list(uis()[0].cols));
+  check('a hidden row of a file is hidden in the book', uis()[0].rows.get(1) === 0 && uis()[0].cols.get(2) === -120, list(uis()[0].rows) + list(uis()[0].cols));
   check('SUBTOTAL(109) leaves it out, SUBTOTAL(9) does not', wb().get('S', 0, 1).v === 101 && wb().get('S', 1, 1).v === 111, wb().get('S', 0, 1).v + ' ' + wb().get('S', 1, 1).v);
   type(p, 'A1', '2');
   check('... also after a change (102, 112)', wb().get('S', 0, 1).v === 102 && wb().get('S', 1, 1).v === 112, wb().get('S', 0, 1).v + ' ' + wb().get('S', 1, 1).v);
   let s = await b.sent();
-  check('it is written hidden', s.rows['2'] === 0 && s.cols.C === 0 && s.hidden === undefined, JSON.stringify([s.rows, s.cols, s.hidden]));
+  check('it is written hidden', JSON.stringify(s.hidden) === '{"cols":["C"],"rows":["2"]}' && !s.rows['2'], JSON.stringify([s.rows, s.cols, s.hidden]));
   p.active = 0; p.sel = { ranges: [{ r0: 1, c0: 0, r1: 1, c1: 0 }], cur: { r: 1, c: 0 }, anchor: { r: 1, c: 0 } };
   p.hideRows(false);
   check('shown again, it counts again', wb().get('S', 0, 1).v === 112, wb().get('S', 0, 1).v);
@@ -90,6 +90,38 @@ async function imported(model) {
   b.p.setMeta(uis()[0], 0, 0, { note: 'one\ntwo' }); b.p.setMeta(uis()[0], 4, 2, { note: 'alone' });
   const s = await b.sent();
   check('the comments made in the book are in what is written', at(4, 2) === 'alone' && s.cells.A1.note === 'one\ntwo' && s.cells.C5.note === 'alone', JSON.stringify(s.cells));
+}
+
+// ---- hidden columns and rows keep the size they had ----
+{
+  const p = page(); const ui = () => uis()[0]; const W = () => [0, 1, 2, 3, 4].map((c) => (ui().cols.has(c) ? Math.max(0, ui().cols.get(c)) : 80)).join(' '); const H = () => [0, 1, 2, 3].map((r) => (ui().rows.has(r) ? Math.max(0, ui().rows.get(r)) : 24)).join(' ');
+  type(p, 'E4', '1'); select(p, 'A:A'); p.sizeLines('col', [0], 120); p.sizeLines('col', [1], 200); p.sizeLines('col', [3], 60); p.sizeLines('row', [0], 40); p.sizeLines('row', [1], 50);
+  select(p, 'B:C'); p.hideCols(true); check('two columns are hidden', W() === '120 0 0 60 80', W());
+  select(p, 'A:D'); p.hideCols(false); check('shown again they are as wide as they were, and the columns beside them keep their width', W() === '120 200 80 60 80', W());
+  p.undo(); check('... undone', W() === '120 0 0 60 80', W()); p.undo(); check('... twice', W() === '120 200 80 60 80', W()); p.redo(); p.redo(); check('... and done again', W() === '120 200 80 60 80', W());
+  const steps = p.history.length; p.hideCols(false); check('nothing hidden among them: nothing done', p.history.length === steps && W() === '120 200 80 60 80', W());
+  select(p, '1:3'); p.hideRows(true); p.hideRows(true); check('three rows are hidden', H() === '0 0 0 24', H()); select(p, '1:4'); p.hideRows(false); check('shown again they are as high as they were', H() === '40 50 24 24', H());
+  // through the file, and beside a column put in
+  select(p, 'B:B'); p.hideCols(true); select(p, '2:2'); p.hideRows(true); p.sizeLines('col', [30], 150); p.sizeLines('col', [30], 0);
+  const html = p.currentHtml(); const q = page(html); check('hidden after the book is opened again', W() === '120 0 80 60 80' && H() === '40 0 24 24' && ui().cols.get(30) === -150, W() + ' | ' + H() + ' ' + ui().cols.get(30));
+  check('the file says 0 px, as before', html.includes('<col style="width:0px">') && html.includes('style="height:0px"'));
+  check('the file is the same when it is written again', q.currentHtml() === html);
+  select(q, 'A:A'); q.insertCols(false); check('a column put in before it moves it on', W() === '80 120 0 80 60', W()); select(q, 'A:E'); q.hideCols(false); check('... and it still knows its width', W() === '80 120 200 80 60', W());
+  select(q, '1:3'); q.hideRows(false); check('the row too', H() === '40 50 24 24', H());
+}
+{
+  // out of a file and into one: the width is there, and that it is hidden
+  const b = await imported({ active: 0, sheets: [{ name: 'S', cells: { A1: { v: 1, t: 'n' }, D4: { v: 1, t: 'n' } }, cols: { B: 96, C: 25 }, rows: { 2: 50 }, hidden: { cols: ['B'], rows: ['2'] }, merges: [] }] });
+  let s = await b.sent(); check('a hidden column goes out hidden, with its width', s.cols.B === 96 && s.cols.C === 25 && s.rows['2'] === 50 && JSON.stringify(s.hidden) === '{"cols":["B"],"rows":["2"]}', JSON.stringify([s.cols, s.rows, s.hidden]));
+  select(b.p, 'A:C'); b.p.hideCols(false); s = await b.sent(); check('... and shown, with the same width', s.cols.B === 96 && s.cols.C === 25 && JSON.stringify(s.hidden) === '{"cols":[],"rows":["2"]}', JSON.stringify([s.cols, s.hidden]));
+}
+{
+  // rows the filter leaves out are the filter's: "show hidden rows" does not bring them back, the filter does, each as it was
+  const p = page(); const ui = () => uis()[0]; const H = () => [0, 1, 2, 3, 4].map((r) => (ui().rows.has(r) ? Math.max(0, ui().rows.get(r)) : 24)).join(' ');
+  ['h', 'x', 'y', 'x', 'y'].forEach((v, r) => type(p, 'A' + (r + 1), v)); p.sizeLines('row', [2], 50); p.sizeLines('row', [4], 60); select(p, '5:5'); p.hideRows(true);
+  ui().filter = { r0: 0, c0: 0, r1: 4, c1: 0, cols: { 0: ['x'] }, hidden: [], was: {} }; p.refilter(ui()); check('the filter leaves out two rows', H() === '24 24 0 24 0', H());
+  select(p, '1:5'); p.hideRows(false); check('they stay out', H() === '24 24 0 24 0', H());
+  const html = p.currentHtml(); page(html); const q = page(html); q.showFiltered(ui()); check('without the filter the one hidden by hand is still hidden, the other as high as it was', H() === '24 24 50 24 0', H()); select(q, '5:5'); q.hideRows(false); check('... and shown it is as high as it was', H() === '24 24 50 24 60', H());
 }
 
 console.log(failed ? failed + ' FAILED' : 'ALL PASS');

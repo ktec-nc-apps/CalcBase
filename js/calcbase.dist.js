@@ -8897,19 +8897,22 @@
   }
   /** Positions. Rows have default heights except for the few in `rows`, so a
    *  row's top is its index times the default plus the extra of the odd ones
-   *  above it; the odd ones are walked, which is cheap while they are few. */
+   *  above it; the odd ones are walked, which is cheap while they are few.
+   *  A size of 0 is a hidden row or column; one that was not of the default size
+   *  when it was hidden keeps what it had as a number below 0 (-96: hidden, 96 px
+   *  wide when it is shown again). */
   function rowTop(sh, r) {
     let y = r * DEF_ROW_H;
-    sh.rows.forEach((h, i) => { if (i < r) { y += h - DEF_ROW_H; } });
+    sh.rows.forEach((h, i) => { if (i < r) { y += Math.max(0, h) - DEF_ROW_H; } });
     return y;
   }
   function colLeft(sh, c) {
     let x = c * DEF_COL_W;
-    sh.cols.forEach((w, i) => { if (i < c) { x += w - DEF_COL_W; } });
+    sh.cols.forEach((w, i) => { if (i < c) { x += Math.max(0, w) - DEF_COL_W; } });
     return x;
   }
-  const rowH = (sh, r) => (sh.rows.has(r) ? sh.rows.get(r) : DEF_ROW_H);
-  const colW = (sh, c) => (sh.cols.has(c) ? sh.cols.get(c) : DEF_COL_W);
+  const rowH = (sh, r) => (sh.rows.has(r) ? Math.max(0, sh.rows.get(r)) : DEF_ROW_H);
+  const colW = (sh, c) => (sh.cols.has(c) ? Math.max(0, sh.cols.get(c)) : DEF_COL_W);
   /** The row at a y (monotonic, so a binary search over the index). */
   function rowAtY(sh, y, maxRow) {
     if (y <= 0) { return 0; }
@@ -9446,30 +9449,39 @@
    * { cols: { "F:H": 120 }, rows: { "9:11": 40 } } in pixels, null when there are none.
    */
   function sizesForFile(sh, used) {
-    const runs = (map, from, name) => {
+    const runs = (map, from, name, size) => {
       const out = {}; let n = 0; let run = null;
       const flush = () => { if (run) { out[name(run.a) + ':' + name(run.b)] = run.v; n += 1; } };
-      Array.from(map.keys()).filter((i) => i > from).sort((a, b) => a - b).forEach((i) => {
-        const v = Math.round(map.get(i));
+      Array.from(map.keys()).filter((i) => i > from && size(map.get(i)) != null).sort((a, b) => a - b).forEach((i) => {
+        const v = Math.round(size(map.get(i)));
         if (run && run.b === i - 1 && run.v === v) { run.b = i; } else { flush(); run = { a: i, b: i, v }; }
       });
       flush();
       return n ? out : null;
     };
-    const cols = runs(sh.cols, used.c1, colName); const rows = runs(sh.rows, used.r1, (r) => String(r + 1));
-    return cols || rows ? Object.assign({}, cols ? { cols } : {}, rows ? { rows } : {}) : null;
+    const shown = (v) => Math.max(0, v); const rowName = (r) => String(r + 1);
+    const cols = runs(sh.cols, used.c1, colName, shown); const rows = runs(sh.rows, used.r1, rowName, shown);
+    // the size a hidden column or row had, wherever it is
+    const had = (v) => (v < 0 ? -v : null);
+    const hc = runs(sh.cols, -1, colName, had); const hr = runs(sh.rows, -1, rowName, had);
+    const was = hc || hr ? Object.assign({}, hc ? { cols: hc } : {}, hr ? { rows: hr } : {}) : null;
+    return cols || rows || was ? Object.assign({}, cols ? { cols } : {}, rows ? { rows } : {}, was ? { was } : {}) : null;
   }
   function sizesFromFile(o, ui) {
     if (!o || typeof o !== 'object') { return; }
-    const take = (list, re, index, map, end, most, def) => {
+    const take = (list, re, index, map, end, most, def, was) => {
       Object.keys(list && typeof list === 'object' ? list : {}).forEach((k) => {
         const m = re.exec(k); const v = Math.round(Number(list[k]));
         if (!m || !(v >= 0 && v <= most) || v === def) { return; }
-        for (let i = index(m[1]); i <= Math.min(index(m[2]), end - 1); i += 1) { if (!map.has(i)) { map.set(i, v); } }
+        for (let i = index(m[1]); i <= Math.min(index(m[2]), end - 1); i += 1) { if (was ? v > 0 && map.get(i) === 0 : !map.has(i)) { map.set(i, was ? -v : v); } }
       });
     };
-    take(o.cols, /^([A-Z]{1,3}):([A-Z]{1,3})$/, (x) => { const p = parseRef(x + '1'); return p ? p.c : MAX_COLS; }, ui.cols, MAX_COLS, 4000, DEF_COL_W);
-    take(o.rows, /^([1-9]\d{0,6}):([1-9]\d{0,6})$/, (x) => Number(x) - 1, ui.rows, MAX_ROWS, 2000, DEF_ROW_H);
+    const both = (list, was) => {
+      take(list.cols, /^([A-Z]{1,3}):([A-Z]{1,3})$/, (x) => { const p = parseRef(x + '1'); return p ? p.c : MAX_COLS; }, ui.cols, MAX_COLS, 4000, DEF_COL_W, was);
+      take(list.rows, /^([1-9]\d{0,6}):([1-9]\d{0,6})$/, (x) => Number(x) - 1, ui.rows, MAX_ROWS, 2000, DEF_ROW_H, was);
+    };
+    both(o, false);
+    if (o.was && typeof o.was === 'object') { both(o.was, true); }
   }
   /** The autofilter for the file: its range, what each column shows, the rows it hides (they are also written with height 0) and the heights they had. */
   function filterForFile(sh) {
@@ -9491,7 +9503,7 @@
       for (let r = Number(m[1]) - 1; r <= Math.min(MAX_ROWS, Number(m[2] || m[1])) - 1; r += 1) { if (r > g.r0 && ui.rows.get(r) === 0) { f.hidden.push(r); } }
     });
     const hid = new Set(f.hidden);
-    Object.keys(o.heights || {}).forEach((k) => { const r = Number(k) - 1; const h = Math.round(Number(o.heights[k])); if (hid.has(r) && h >= 0 && h <= 2000) { f.was[r] = h; } });
+    Object.keys(o.heights || {}).forEach((k) => { const r = Number(k) - 1; const h = Math.round(Number(o.heights[k])); if (hid.has(r) && h >= -2000 && h <= 2000) { f.was[r] = h; } });
     return f;
   }
   /** A1 to the last used row/column: the cells the engine holds, the styled cells, the merges. */
@@ -9673,10 +9685,11 @@
       });
       if (withShown) { Object.keys(s.cells).forEach((key) => { const cell = s.cells[key]; if (cell.t) { cell.d = Calc.format(cell.v, cell.t, cell.fmt || '', 'ja'); } }); }
       // a size of 0 is a hidden column or row; one the filter leaves out has the height it had
-      s.cols = {}; ui.cols.forEach((w, c) => { s.cols[colName(c)] = w; });
+      s.cols = {}; const gone = { cols: [], rows: [] };
+      ui.cols.forEach((w, c) => { if (w) { s.cols[colName(c)] = Math.abs(w); } if (w <= 0) { gone.cols.push(colName(c)); } });
       const out = new Set((ui.filter && ui.filter.hidden) || []); const was = (ui.filter && ui.filter.was) || {};
-      s.rows = {}; ui.rows.forEach((h, r) => { const now = out.has(r) ? was[r] : h; if (now != null) { s.rows[String(r + 1)] = now; } });
-      delete s.hidden;
+      s.rows = {}; ui.rows.forEach((h, r) => { const now = out.has(r) ? was[r] : h; if (now == null) { return; } if (now) { s.rows[String(r + 1)] = Math.abs(now); } if (now <= 0) { gone.rows.push(String(r + 1)); } });
+      if (gone.cols.length || gone.rows.length) { s.hidden = gone; } else { delete s.hidden; }
       s.merges = ui.merges.map(rangeName);
       // (the engine still has what the file it was loaded from said)
       if (ui.freeze) { s.freeze = refName(ui.freeze.r, ui.freeze.c); } else { delete s.freeze; }
@@ -9702,8 +9715,8 @@
       Object.keys(s.cols || {}).forEach((cn) => { const p = parseRef(cn + '1'); if (p && Number(s.cols[cn]) > 0) { ui.cols.set(p.c, Math.round(Number(s.cols[cn]))); } });
       Object.keys(s.rows || {}).forEach((rn) => { const r = Number(rn) - 1; if (r >= 0 && Number(s.rows[rn]) >= 0) { ui.rows.set(r, Math.round(Number(s.rows[rn]))); } });
       const hidden = s.hidden || {};
-      (hidden.cols || []).forEach((cn) => { const p = parseRef(cn + '1'); if (p) { ui.cols.set(p.c, 0); } });
-      (hidden.rows || []).forEach((rn) => { const r = Number(rn) - 1; if (r >= 0 && r < MAX_ROWS) { ui.rows.set(r, 0); } });
+      (hidden.cols || []).forEach((cn) => { const p = parseRef(cn + '1'); if (p) { ui.cols.set(p.c, -Math.abs(ui.cols.get(p.c) || 0) || 0); } });
+      (hidden.rows || []).forEach((rn) => { const r = Number(rn) - 1; if (r >= 0 && r < MAX_ROWS) { ui.rows.set(r, -Math.abs(ui.rows.get(r) || 0) || 0); } });
       (s.merges || []).forEach((mr) => { const g = parseRange(mr); if (g && (g.r1 > g.r0 || g.c1 > g.c0)) { ui.merges.push(g); } });
       const fz = s.freeze ? parseRef(s.freeze) : null;
       if (fz && (fz.r || fz.c)) { ui.freeze = { r: fz.r, c: fz.c }; }
@@ -19720,15 +19733,19 @@ return function render(_ctx, _cache) {
         };
         document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
       },
-      /** Sets the width of columns or the height of rows, as one undoable step. */
+      /** Sets the width of columns or the height of rows, as one undoable step. 0 hides them, null shows the hidden ones among them, each as large as it was. */
       sizeLines(kind, indexes, value) {
         const sh = this.sheet(); if (!sh) { return; }
         // looked up each time: the sheet's map is another one after rows or columns moved
         const mapOf = () => (kind === 'col' ? sh.cols : sh.rows); const def = kind === 'col' ? DEF_COL_W : DEF_ROW_H;
         const before = indexes.map((i) => [i, mapOf().has(i) ? mapOf().get(i) : null]);
         const apply = (pairs) => { const map = mapOf(); pairs.forEach(([i, v]) => { if (v == null || v === def) { map.delete(i); } else { map.set(i, v); } }); if (kind === 'row') { this.syncRowState(); } this.layout(); this.touch(); };
-        apply(indexes.map((i) => [i, value]));
-        this.pushStep({ undo: () => apply(before), redo: () => apply(indexes.map((i) => [i, value])) });
+        const byFilter = kind === 'row' ? this.filteredSet(sh) : new Set(); // (those come back with the filter)
+        const after = before.filter(([i, was]) => (value == null ? was != null && was <= 0 : value > 0 || was == null || was > 0) && !(value == null && byFilter.has(i)))
+          .map(([i, was]) => [i, value == null ? -was || def : value > 0 ? value : was && was !== def ? -was : 0]);
+        if (!after.length) { return; }
+        apply(after);
+        this.pushStep({ undo: () => apply(before), redo: () => apply(after) });
       },
       gridDblClick(e) {
         if (!this.book.id) { return; }
@@ -20809,8 +20826,8 @@ return function render(_ctx, _cache) {
         const cols = []; for (let c = at; c < at + Math.min(n, 1000); c += 1) { cols.push(c); }
         this.sizeLines('col', cols, clamp(Math.round(this.unitToPx(v)), 0, 2000));
       },
-      hideRows(hide) { const { at, n } = this.selRows(); const rows = []; for (let r = at; r < at + Math.min(n, 10000); r += 1) { rows.push(r); } this.sizeLines('row', rows, hide ? 0 : DEF_ROW_H); },
-      hideCols(hide) { const { at, n } = this.selCols(); const cols = []; for (let c = at; c < at + Math.min(n, 1000); c += 1) { cols.push(c); } this.sizeLines('col', cols, hide ? 0 : DEF_COL_W); },
+      hideRows(hide) { const { at, n } = this.selRows(); const rows = []; for (let r = at; r < at + Math.min(n, 10000); r += 1) { rows.push(r); } this.sizeLines('row', rows, hide ? 0 : null); },
+      hideCols(hide) { const { at, n } = this.selCols(); const cols = []; for (let c = at; c < at + Math.min(n, 1000); c += 1) { cols.push(c); } this.sizeLines('col', cols, hide ? 0 : null); },
       /** Optimal width: as wide as the widest text in the column (the first 5,000 rows are measured). */
       fitCols(list) {
         const sh = this.sheet(); const cols = list || (() => { const { at, n } = this.selCols(); const a = []; for (let c = at; c < at + Math.min(n, 200); c += 1) { a.push(c); } return a; })();
@@ -23005,7 +23022,7 @@ return function render(_ctx, _cache) {
         UIS.forEach((sh) => {
           const filtered = sh.filter && Array.isArray(sh.filter.hidden) ? sh.filter.hidden.slice().sort((a, b) => a - b) : [];
           const byFilter = new Set(filtered);
-          const hidden = []; sh.rows.forEach((h, r) => { if (h === 0 && !byFilter.has(r)) { hidden.push(r); } });
+          const hidden = []; sh.rows.forEach((h, r) => { if (h <= 0 && !byFilter.has(r)) { hidden.push(r); } });
           hidden.sort((a, b) => a - b);
           const key = hidden.join(',') + '|' + filtered.join(',');
           if ((known.get(sh.name) || '|') === key) { return; }
