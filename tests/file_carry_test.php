@@ -1,0 +1,95 @@
+<?php
+/**
+ * What a file carries besides its cells comes in and goes out again: opening an
+ * XLSX or ODS file, changing one cell and writing it out must not lose what the
+ * book itself can hold.
+ *
+ * The files are fixtures/src/carry.fods as LibreOffice wrote it (carry.ods,
+ * carry.xlsx); what the written files hold is read by LibreOffice, not by the
+ * readers under test.
+ *
+ * Run: php tests/file_carry_test.php
+ */
+declare(strict_types=1);
+require __DIR__ . '/boot.php';
+require __DIR__ . '/lo_helper.php';
+
+use OCA\CalcBase\Service\Model;
+use OCA\CalcBase\Service\OdsFormat;
+use OCA\CalcBase\Service\XlsxFormat;
+use OCA\CalcBase\Service\ZipReader;
+use OCA\CalcBase\Service\ZipWriter;
+
+$lo = sofficeAvailable();
+if (!$lo) {
+	echo "SKIP  soffice is not installed: the written files are read back by CalcBase only\n";
+}
+$read = [];
+$written = [];
+foreach (['ods', 'xlsx'] as $from) {
+	$bytes = (string)file_get_contents(__DIR__ . '/fixtures/carry.' . $from);
+	$read[$from] = Model::clean($from === 'ods' ? OdsFormat::import(new ZipReader($bytes)) : XlsxFormat::import(new ZipReader($bytes)));
+	foreach (['ods', 'xlsx'] as $to) {
+		$written[$from][$to] = $to === 'ods' ? OdsFormat::export($read[$from]) : XlsxFormat::export($read[$from]);
+	}
+}
+$again = static fn (string $bytes, string $ext): array => Model::clean($ext === 'ods' ? OdsFormat::import(new ZipReader($bytes)) : XlsxFormat::import(new ZipReader($bytes)))['sheets'][0];
+$seen = [];
+if ($lo) {
+	foreach ($written as $from => $list) {
+		foreach ($list as $to => $bytes) {
+			$seen["$from to $to"] = loFlat($bytes, $to);
+			check("$from to $to: LibreOffice opens it", $seen["$from to $to"] !== null);
+		}
+	}
+	$seen = array_filter($seen);
+}
+
+echo "--- hyperlinks ---\n";
+$url = 'https://example.com/a?b=1&c=2';
+foreach ($read as $from => $m) {
+	$c = $m['sheets'][0]['cells'];
+	check("$from: a web address", ($c['A2']['link'] ?? '') === $url && ($c['A2']['v'] ?? '') === 'Site', json_encode($c['A2'] ?? null));
+	check("$from: a mail address", ($c['D6']['link'] ?? '') === 'mailto:a@example.com', json_encode($c['D6'] ?? null));
+	check("$from: a place in the file itself is not a link of the book", isset($c['A7']) && !isset($c['A7']['link']), json_encode($c['A7'] ?? null));
+	foreach (['ods', 'xlsx'] as $to) {
+		$a = $again($written[$from][$to], $to)['cells'];
+		check("$from to $to: read back the same", ($a['A2']['link'] ?? '') === $url && ($a['D6']['link'] ?? '') === 'mailto:a@example.com', json_encode([$a['A2'] ?? null, $a['D6'] ?? null]));
+	}
+}
+foreach ($seen as $way => $x) {
+	$links = [];
+	foreach ($x->query('//*[local-name()="a" and namespace-uri()="urn:oasis:names:tc:opendocument:xmlns:text:1.0"]') as $a) {
+		$links[$a->textContent] = $a->getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+	}
+	ksort($links);
+	check("$way: LibreOffice has both links", $links === ['Site' => $url, 'a@example.com' => 'mailto:a@example.com'], json_encode($links));
+}
+$m = Model::clean(['sheets' => [['name' => 'S', 'cells' => [
+	'A1' => ['v' => 'call', 't' => 's', 'link' => 'tel:+81-3-1234-5678'], 'A2' => ['v' => 12, 't' => 'n', 'link' => $url], 'A3' => ['link' => $url],
+	'B1' => ['v' => 'x', 't' => 's', 'link' => 'javascript:alert(1)'], 'B2' => ['v' => 'y', 't' => 's', 'link' => 'https://example.com/"><b>'], 'B3' => ['v' => 'z', 't' => 's', 'link' => 'file:///etc/passwd'],
+]]]]);
+$c = $m['sheets'][0]['cells'];
+check('a telephone number is a link, as the page has it', ($c['A1']['link'] ?? '') === 'tel:+81-3-1234-5678');
+check('no other kind of address is', !isset($c['B1']['link']) && !isset($c['B2']['link']) && !isset($c['B3']['link']), json_encode($c));
+foreach (['ods' => OdsFormat::export($m), 'xlsx' => XlsxFormat::export($m)] as $to => $bytes) {
+	$a = $again($bytes, $to)['cells'];
+	check("$to: a link on a number and on an empty cell", ($a['A2']['link'] ?? '') === $url && ($a['A2']['v'] ?? 0) === 12 && ($a['A3']['link'] ?? '') === $url && ($a['A1']['link'] ?? '') === 'tel:+81-3-1234-5678', json_encode($a));
+}
+$parts = new ZipReader(XlsxFormat::export($m));
+check('xlsx: one relationship for an address however often it is used', substr_count($parts->read('xl/worksheets/_rels/sheet1.xml.rels'), '<Relationship ') === 2, $parts->read('xl/worksheets/_rels/sheet1.xml.rels'));
+$odd = XlsxFormat::export(Model::clean(['sheets' => [['name' => 'S', 'cells' => ['A1' => ['v' => 'q', 't' => 's', 'link' => 'https://example.com/?a[]=1&b=50%|{x}%41日本']]]]]));
+check('xlsx: the characters an address may not have are escaped', str_contains((new ZipReader($odd))->read('xl/worksheets/_rels/sheet1.xml.rels'), 'Target="https://example.com/?a%5B%5D=1&amp;b=50%25%7C%7Bx%7D%41日本"'), (new ZipReader($odd))->read('xl/worksheets/_rels/sheet1.xml.rels'));
+$plain = new ZipReader(XlsxFormat::export(Model::clean(['sheets' => [['name' => 'S', 'cells' => ['A1' => ['v' => 1, 't' => 'n']]]]])));
+check('xlsx: a sheet without links has no relationships file', !$plain->has('xl/worksheets/_rels/sheet1.xml.rels'));
+// a hyperlink of a range, and one with a place in the page it goes to
+$parts = new ZipReader((string)file_get_contents(__DIR__ . '/fixtures/carry.xlsx'));
+$all = [];
+foreach ($parts->names() as $n) {
+	$all[$n] = $parts->read($n);
+}
+$all['xl/worksheets/sheet1.xml'] = str_replace('<hyperlink ref="A2" ', '<hyperlink ref="A4:B8" location="top" ', $all['xl/worksheets/sheet1.xml']);
+$c = XlsxFormat::import(new ZipReader(ZipWriter::build($all)))['sheets'][0]['cells'];
+check('xlsx: a link of a range is on each of its cells with something in it', ($c['A4']['link'] ?? '') === $url . '#top' && ($c['B4']['link'] ?? '') === $url . '#top' && ($c['A8']['link'] ?? '') === $url . '#top' && !isset($c['B7']) && !isset($c['A2']['link']), json_encode($c));
+
+finish();

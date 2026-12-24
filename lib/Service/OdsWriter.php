@@ -10,7 +10,7 @@ namespace OCA\CalcBase\Service;
  * them at the top of content.xml where the format wants them.
  */
 final class OdsWriter {
-	private const NS = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:calcext="urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0" xmlns:ooo="http://openoffice.org/2004/office" xmlns:dc="http://purl.org/dc/elements/1.1/" office:version="1.3"';
+	private const NS = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:calcext="urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0" xmlns:ooo="http://openoffice.org/2004/office" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.3"';
 
 	/** @var array<string, string> style key (json) => cell style name */
 	private array $cellStyles = [];
@@ -201,6 +201,13 @@ final class OdsWriter {
 			$attrs .= ' table:number-columns-spanned="' . $span[0] . '" table:number-rows-spanned="' . $span[1] . '"';
 		}
 		$body = '';
+		if (isset($cell['link'])) {
+			// the text of a linked cell is the link (<text:a>), as Calc writes it
+			foreach ($paras === [] ? [''] : $paras as $p) {
+				$body .= '<text:p><text:a xlink:type="simple" xlink:href="' . $esc($cell['link']) . '">' . self::inline($p) . '</text:a></text:p>';
+			}
+			$paras = [];
+		}
 		foreach ($paras as $p) {
 			$body .= '<text:p>' . self::inline($p) . '</text:p>';
 		}

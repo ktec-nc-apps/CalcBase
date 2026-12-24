@@ -26,6 +26,7 @@ final class OdsFormat {
 	private const NS_TABLE = 'urn:oasis:names:tc:opendocument:xmlns:table:1.0';
 	private const NS_FO = 'urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0';
 	private const NS_SVG = 'urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0';
+	private const NS_XLINK = 'http://www.w3.org/1999/xlink';
 	private const NS_CALCEXT = 'urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0';
 	/** A row with something in it repeated more often than this is written out this many times only. */
 	private const MAX_REPEAT = 10000;
@@ -599,10 +600,30 @@ final class OdsFormat {
 		// a number format -- is not: Calc leaves such attributes out of the used
 		// area too (ScAttrArray::GetLastVisibleAttr), and a column's default style
 		// of that kind otherwise made every empty cell down to row 1048576 a cell.
-		if (!isset($out['t']) && !isset($out['f']) && !self::visible($out['s'] ?? [])) {
+		$link = self::linkOf($el);
+		if ($link !== null) {
+			$out['link'] = $link;
+		}
+		if (!isset($out['t']) && !isset($out['f']) && $link === null && !self::visible($out['s'] ?? [])) {
 			return null;
 		}
 		return $out === [] ? null : $out;
+	}
+
+	/** The first address the text of a cell links to (<text:a>), of the kinds the book has; null without one. */
+	private static function linkOf(\DOMElement $cell): ?string {
+		foreach ($cell->childNodes as $p) {
+			if (!($p instanceof \DOMElement) || $p->namespaceURI !== self::NS_TEXT || $p->localName !== 'p') {
+				continue;
+			}
+			foreach ($p->getElementsByTagNameNS(self::NS_TEXT, 'a') as $a) {
+				$link = Model::link($a->getAttributeNS(self::NS_XLINK, 'href'));
+				if ($link !== null) {
+					return $link;
+				}
+			}
+		}
+		return null;
 	}
 
 	/** Whether a style shows on an empty cell: a fill or a border. */

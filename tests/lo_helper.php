@@ -63,3 +63,20 @@ function loSheets(string $file, bool $asShown): array {
 	}
 	return $sheets;
 }
+
+/** A spreadsheet file as LibreOffice sees it: opened, and saved as one flat OpenDocument file; null when that failed. */
+function loFlat(string $bytes, string $ext): ?DOMXPath {
+	$dir = sys_get_temp_dir() . '/calcbase-lo-flat-' . getmypid();
+	if (!is_dir($dir)) {
+		mkdir($dir, 0700, true);
+	}
+	file_put_contents($dir . '/f.' . $ext, $bytes);
+	shell_exec('timeout 180 soffice --headless -env:UserInstallation=file://' . loProfile() . ' --convert-to fods --outdir ' . escapeshellarg($dir) . ' ' . escapeshellarg($dir . '/f.' . $ext) . ' 2>&1');
+	$doc = new DOMDocument();
+	$ok = is_file($dir . '/f.fods') && $doc->load($dir . '/f.fods');
+	foreach (glob($dir . '/*') ?: [] as $f) {
+		unlink($f);
+	}
+	rmdir($dir);
+	return $ok ? new DOMXPath($doc) : null;
+}

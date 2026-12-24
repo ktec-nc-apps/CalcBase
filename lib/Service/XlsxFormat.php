@@ -98,7 +98,7 @@ final class XlsxFormat {
 		foreach ($sheetsMeta as $meta) {
 			$xml = $zip->read($meta['part']);
 			ZipReader::assertWellFormed($xml, $meta['part']);
-			$sheets[] = self::sheet($xml, $meta['name'], $strings, $xfs, $date1904, $count, $digitMm);
+			$sheets[] = self::sheet($xml, $meta['name'], $strings, $xfs, $date1904, $count, $digitMm, self::partRels($zip, $meta['part']));
 		}
 		// Defined names (Formulas ▸ Name Manager): the book's, and a sheet's own (localSheetId, the
 		// sheet's place in <sheets>). Excel's own (_xlnm.Print_Area, _xlnm._FilterDatabase) are not names one uses.
@@ -194,6 +194,37 @@ final class XlsxFormat {
 		foreach ($zip->dom($part)->getElementsByTagNameNS(self::NS_PKG_REL, 'Relationship') as $rel) {
 			$target = $rel->getAttribute('Target');
 			$out[$rel->getAttribute('Id')] = str_starts_with($target, '/') ? ltrim($target, '/') : $base . $target;
+		}
+		return $out;
+	}
+
+	/**
+	 * What a part names in its own relationships file (xl/worksheets/_rels/sheet1.xml.rels).
+	 *
+	 * @return array<string, array{type: string, target: string}> rId => the kind (the last word of its type) and the target:
+	 *         an address outside the file as it is written, a part of the package as its name
+	 */
+	private static function partRels(ZipReader $zip, string $part): array {
+		$out = [];
+		$dir = dirname($part);
+		$file = $dir . '/_rels/' . basename($part) . '.rels';
+		if (!$zip->has($file)) {
+			return $out;
+		}
+		foreach ($zip->dom($file)->getElementsByTagNameNS(self::NS_PKG_REL, 'Relationship') as $rel) {
+			$target = $rel->getAttribute('Target');
+			if ($rel->getAttribute('TargetMode') !== 'External') {
+				$path = [];
+				foreach (explode('/', str_starts_with($target, '/') ? $target : $dir . '/' . $target) as $step) {
+					if ($step === '..') {
+						array_pop($path);
+					} elseif ($step !== '' && $step !== '.') {
+						$path[] = $step;
+					}
+				}
+				$target = implode('/', $path);
+			}
+			$out[$rel->getAttribute('Id')] = ['type' => basename($rel->getAttribute('Type')), 'target' => $target];
 		}
 		return $out;
 	}
@@ -473,8 +504,12 @@ final class XlsxFormat {
 		};
 	}
 
-	/** One worksheet part into a model sheet. */
-	private static function sheet(string $xml, string $name, array $strings, array $xfs, bool $date1904, int &$count, float $digitMm): array {
+	/**
+	 * One worksheet part into a model sheet.
+	 *
+	 * @param array<string, array{type: string, target: string}> $rels what the part names in its relationships
+	 */
+	private static function sheet(string $xml, string $name, array $strings, array $xfs, bool $date1904, int &$count, float $digitMm, array $rels = []): array {
 		$reader = new \XMLReader();
 		if (!$reader->XML($xml, 'UTF-8', LIBXML_NONET)) {
 			throw new \InvalidArgumentException('a worksheet cannot be read');
@@ -536,6 +571,16 @@ final class XlsxFormat {
 						$box = Cells::parseRange($reader->getAttribute('ref'));
 						if ($box !== null && ($box[0] !== $box[2] || $box[1] !== $box[3])) {
 							$sheet['merges'][] = Cells::rangeName(...$box);
+						}
+						break;
+					case 'hyperlink':
+						$rid = (string)$reader->getAttributeNs('id', self::NS_REL);
+						$place = (string)$reader->getAttribute('location');
+						// a place in the workbook itself has no target; the book has no such link
+						$link = isset($rels[$rid]) ? Model::link($rels[$rid]['target'] . ($place === '' ? '' : '#' . $place)) : null;
+						$box = Cells::parseRange((string)$reader->getAttribute('ref'));
+						if ($link !== null && $box !== null) {
+							self::link($sheet, $box, $link, $count);
 						}
 						break;
 					case 'drawing':
@@ -625,6 +670,26 @@ final class XlsxFormat {
 				}
 			}
 			$c++;
+		}
+	}
+
+	/** A hyperlink of the sheet onto its cells: the first one, and those of the rest that have something in them. */
+	private static function link(array &$sheet, array $box, string $link, int &$count): void {
+		$first = Cells::ref($box[0], $box[1]);
+		if (!isset($sheet['cells'][$first]) && ++$count > Model::MAX_CELLS) {
+			throw new \InvalidArgumentException(Model::TOO_MANY_CELLS);
+		}
+		$sheet['cells'][$first]['link'] = $link;
+		if (($box[2] - $box[0] + 1) * ($box[3] - $box[1] + 1) > 10000) {
+			return;
+		}
+		for ($r = $box[0]; $r <= $box[2]; $r++) {
+			for ($c = $box[1]; $c <= $box[3]; $c++) {
+				$ref = Cells::ref($r, $c);
+				if (isset($sheet['cells'][$ref]['t']) || isset($sheet['cells'][$ref]['f'])) {
+					$sheet['cells'][$ref]['link'] = $link;
+				}
+			}
 		}
 	}
 

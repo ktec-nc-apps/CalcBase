@@ -40,6 +40,13 @@ final class XlsxWriter {
 	/** Whether a formula spills (the book then carries xl/metadata.xml). */
 	private bool $dynamic = false;
 
+	/** Excel takes this many hyperlinks on a sheet and repairs a file that has more. */
+	private const MAX_LINKS = 65530;
+	/** @var array<int, list<array{0: string, 1: string, 2: bool}>> sheet number => its relationships: kind, target, outside the file; rId1 is the first */
+	private array $sheetRels = [];
+	/** @var array<string, int> json(sheet number, relationship) => its place, from 1 */
+	private array $relIndex = [];
+
 	public function __construct(private array $model) {
 	}
 
@@ -47,7 +54,7 @@ final class XlsxWriter {
 		$names = $this->sheetNames();
 		$sheets = [];
 		foreach ($this->model['sheets'] as $i => $sheet) {
-			$sheets[] = $this->worksheet($sheet, $i === $this->model['active']);
+			$sheets[] = $this->worksheet($sheet, $i === $this->model['active'], $i + 1);
 		}
 		$parts = [
 			'[Content_Types].xml' => $this->contentTypes(count($sheets), $this->dynamic),
@@ -72,6 +79,13 @@ final class XlsxWriter {
 		}
 		foreach ($sheets as $i => $xml) {
 			$parts['xl/worksheets/sheet' . ($i + 1) . '.xml'] = $xml;
+		}
+		foreach ($this->sheetRels as $n => $rels) {
+			$xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n" . '<Relationships xmlns="' . XlsxFormat::NS_PKG_REL . '">';
+			foreach ($rels as $k => [$kind, $target, $outside]) {
+				$xml .= '<Relationship Id="rId' . ($k + 1) . '" Type="' . XlsxFormat::NS_REL . '/' . $kind . '" Target="' . self::esc($target) . '"' . ($outside ? ' TargetMode="External"' : '') . '/>';
+			}
+			$parts['xl/worksheets/_rels/sheet' . $n . '.xml.rels'] = $xml . '</Relationships>';
 		}
 		return ZipWriter::build($parts);
 	}
@@ -164,7 +178,36 @@ final class XlsxWriter {
 
 	// ---- one worksheet ----
 
-	private function worksheet(array $sheet, bool $active): string {
+	/** A relationship of a sheet, one for each target however often it is used; answers its rId. */
+	private function sheetRel(int $n, string $kind, string $target, bool $outside): string {
+		$one = [$kind, $target, $outside];
+		$key = json_encode([$n, $one]);
+		if (!isset($this->relIndex[$key])) {
+			$this->sheetRels[$n][] = $one;
+			$this->relIndex[$key] = count($this->sheetRels[$n]);
+		}
+		return 'rId' . $this->relIndex[$key];
+	}
+
+	/** An address as a relationship may name it: the characters no address may have are escaped after its host (Excel refuses a file with others). */
+	private static function uri(string $url): string {
+		preg_match('#^[a-z]+:(?://[^/?\#]*)?#i', $url, $host);
+		return $host[0] . preg_replace_callback('/%(?![0-9A-Fa-f]{2})|[\[\]\\\\^`{}|]/', static fn (array $m): string => rawurlencode($m[0]), substr($url, strlen($host[0])));
+	}
+
+	/** The hyperlinks of a sheet's cells (<hyperlinks>), their targets in the sheet's relationships. */
+	private function hyperlinks(array $sheet, int $n): string {
+		$out = '';
+		$left = self::MAX_LINKS;
+		foreach ($sheet['cells'] as $ref => $cell) {
+			if (isset($cell['link']) && $left-- > 0) {
+				$out .= '<hyperlink ref="' . $ref . '" r:id="' . $this->sheetRel($n, 'hyperlink', self::uri($cell['link']), true) . '"/>';
+			}
+		}
+		return $out === '' ? '' : '<hyperlinks>' . $out . '</hyperlinks>';
+	}
+
+	private function worksheet(array $sheet, bool $active, int $number): string {
 		[$rows, $cols] = Cells::extent($sheet['cells'], $sheet['merges']);
 		$out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
 			. '<worksheet xmlns="' . XlsxFormat::NS_MAIN . '" xmlns:r="' . XlsxFormat::NS_REL . '">'
@@ -216,6 +259,7 @@ final class XlsxWriter {
 			}
 			$out .= '</mergeCells>';
 		}
+		$out .= $this->hyperlinks($sheet, $number);
 		return $out . '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>';
 	}
 

@@ -238,15 +238,22 @@ final class Model {
 		if (is_string($cell['fmt'] ?? null) && $cell['fmt'] !== '' && $cell['fmt'] !== 'General') {
 			$out['fmt'] = mb_substr($cell['fmt'], 0, 255);
 		}
-		// A link on the cell (a URL from RegiBase, a web table's anchor): http(s) or mailto only.
-		if (is_string($cell['link'] ?? null) && preg_match('#^(https?://|mailto:)\S{1,2040}$#i', trim($cell['link']))) {
-			$out['link'] = trim($cell['link']);
+		// A link on the cell (a URL from RegiBase, a web table's anchor, a file's hyperlink).
+		$link = is_string($cell['link'] ?? null) ? self::link($cell['link']) : null;
+		if ($link !== null) {
+			$out['link'] = $link;
 		}
 		$style = self::style(is_array($cell['s'] ?? null) ? $cell['s'] : []);
 		if ($style !== []) {
 			$out['s'] = $style;
 		}
 		return $out === [] ? null : $out;
+	}
+
+	/** An address a cell may link to, the kinds the page follows (safeLink in calcbase.js): http(s), mailto, tel; or null. */
+	public static function link(string $url): ?string {
+		$url = trim($url);
+		return preg_match('#^(https?://|mailto:|tel:)[^\s"<>]{1,2040}$#iD', $url) === 1 ? $url : null;
 	}
 
 	/**
