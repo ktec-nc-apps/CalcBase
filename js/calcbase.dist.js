@@ -2811,7 +2811,8 @@
   const timeParts = (v) => { const s = Math.floor(secondsOfDay(v)); return { h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 }; };
   def('HOUR', 1, 1, (A) => timeParts(dateArg(A, 0)).h);
   def('MINUTE', 1, 1, (A) => timeParts(dateArg(A, 0)).m);
-  def('SECOND', 1, 1, (A) => timeParts(dateArg(A, 0)).s);
+  // (the second is the nearest one, 1.5 seconds are 2; the hour and the minute are those begun, as in Calc)
+  def('SECOND', 1, 1, (A) => { const s = secondsOfDay(dateArg(A, 0)); return (Math.floor(s) + (s - Math.floor(s) >= 0.5 ? 1 : 0)) % 60; });
   def('WEEKDAY', 1, 2, (A) => {
     const d = dayOfWeek(dateArg(A, 0)); const type = A.given(1) ? Math.trunc(A.num(1)) : 1;
     if (type === 1) { return d + 1; }

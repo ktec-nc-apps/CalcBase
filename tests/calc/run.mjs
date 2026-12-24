@@ -70,6 +70,11 @@ function unit() {
     const known = { 'OR(G1={"b";"a"})': '1', 'SUM(COUNTIF(G1:G8;{"a";"b"}))': '4', 'SUM(SUMIF(G1:G8;{"東京";"大阪"};H1:H8))': '90', 'SUM(LEN("banana")-LEN(SUBSTITUTE("banana";{"a";"b"};"")))': '4', 'VLOOKUP("b";CHOOSE({1;2};G1:G8;H1:H8);2;0)': '20', 'SUM(LARGE(H1:H8;{1;2;3}))': '210', 'SUM(INDEX(F1:H4;2))': '21', 'SUM(INDEX({1;2|3;4};2))': '7', 'SUM(INDEX({1;2|3;4};0;2))': '6', 'INDEX(F1:H4;2)': '1', 'COLUMNS(INDEX(F1:H4;2))': '3', 'SUMPRODUCT((H1:H3=H1:H4)*1)': '#VALUE!', 'SUM({1;2}*{3;4})': '11' };
     eq('typed arrays: the usual formulas', Object.keys(known).filter((f) => said(f) !== known[f]).map((f) => f + ' ' + said(f)).join('; '), '');
   }
+  // SECOND is the nearest second, HOUR and MINUTE those begun (LibreOffice's answers)
+  {
+    const wb = C.workbook({ locale: 'ja' }); const said = (f) => { wb.setCell(0, 0, 0, { f: '=' + f }); return wb.sheets[0].cell(0, 0).v; };
+    for (const [x, h, m, s] of [['0.99999999', 23, 59, 0], ['0.99999', 23, 59, 59], ['1.5/86400', 0, 0, 2], ['2.5/86400', 0, 0, 3], ['59.4/86400', 0, 0, 59], ['59.5/86400', 0, 0, 0], ['3599.6/86400', 0, 59, 0], ['86399.4/86400', 23, 59, 59], ['46082+86399.6/86400', 23, 59, 0], ['1/1440', 0, 1, 0], ['-0.25', 18, 0, 0], ['0.5', 12, 0, 0]]) { eq('the parts of the time ' + x, ['HOUR', 'MINUTE', 'SECOND'].map((f) => said(f + '(' + x + ')')).join(':'), h + ':' + m + ':' + s); }
+  }
   // Several ranges at once (OFFSET and INDIRECT with arrays), arrays worked out in INDEX, the rows of a range, ranges
   // that end where a function says, ISBLANK of a range, R1C1: the answers are LibreOffice's where it has one (row 1
   // to 9 of F, G, H and I below), and else counted by hand (what Excel says: SUMIF over several ranges, INDEX(…*2;3)).

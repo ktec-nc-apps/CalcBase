@@ -14,6 +14,7 @@ Fixes for wrong results, files, printing and data from other apps, and much fast
 - A sum that comes to nothing but for the rounding of decimals is 0, as in LibreOffice: `=SUM(0.1;0.2;-0.3)=0` is TRUE. (小数の誤差だけが残る合計は、LibreOffice と同じく 0 になります。`=SUM(0.1;0.2;-0.3)=0` は TRUE です。)
 - Lookups in sorted data do not tell capitals from small letters, as in LibreOffice and Excel. (並べ替え済みの表の検索で、LibreOffice や Excel と同じく、大文字と小文字を区別しません。)
 - A range may end where a function says, `SUM(A1:INDEX(A:A;5))`; `INDEX(A1:C9;2)` is the whole row; `INDIRECT` reads `"RC[-1]"` and `"R1C1:R5C1"`. These gave errors or the first value only. (`SUM(A1:INDEX(A:A;5))` のように、範囲の端を関数で決められます。`INDEX(A1:C9;2)` は行全体を返します。`INDIRECT` は `"RC[-1]"` や `"R1C1:R5C1"` も読めます。これまでは、エラーか、最初の値だけになっていました。)
+- `SECOND` gives the nearest second, as in LibreOffice and Excel: 1.5 seconds are 2, not 1. (`SECOND` は、LibreOffice や Excel と同じく、最も近い秒を返します。1.5 秒は、1 ではなく 2 になります。)
 - A `MULTIPLE.OPERATIONS` formula that needs its own result shows `Err:522`, as in LibreOffice. The formula typed was lost, and a file with one could not be imported. (自分自身の結果を必要とする `MULTIPLE.OPERATIONS` の式は、LibreOffice と同じく `Err:522` を表示します。これまでは、入力した式が消え、そのような式のあるファイルは取り込めませんでした。)
 
 ### Fixed: XLSX and ODS files
