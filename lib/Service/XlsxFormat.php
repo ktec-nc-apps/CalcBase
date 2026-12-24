@@ -107,7 +107,13 @@ final class XlsxFormat {
 					}
 				}
 			}
-			$sheets[] = self::sheet($xml, $meta['name'], $strings, $xfs, $date1904, $count, $digitMm, $rels, array_values(array_filter($filters)));
+			$sheet = self::sheet($xml, $meta['name'], $strings, $xfs, $date1904, $count, $digitMm, $rels, array_values(array_filter($filters)));
+			foreach ($rels as $rel) {
+				if ($rel['type'] === 'comments' && $zip->has($rel['target'])) {
+					self::comments($zip->dom($rel['target']), $sheet, $count);
+				}
+			}
+			$sheets[] = $sheet;
 		}
 		// Defined names (Formulas ▸ Name Manager): the book's, and a sheet's own (localSheetId, the
 		// sheet's place in <sheets>). Excel's own (_xlnm.Print_Area, _xlnm._FilterDatabase) are not names one uses.
@@ -709,6 +715,27 @@ final class XlsxFormat {
 				}
 			}
 			$c++;
+		}
+	}
+
+	/** The comments part of a sheet: each comment's text onto its cell. */
+	private static function comments(\DOMDocument $doc, array &$sheet, int &$count): void {
+		foreach ($doc->getElementsByTagNameNS(self::NS_MAIN, 'comment') as $el) {
+			$at = Cells::parseRef($el->getAttribute('ref'));
+			$text = '';
+			foreach ($el->childNodes as $child) {
+				if ($child instanceof \DOMElement && $child->localName === 'text') {
+					$text = self::richText($child);
+				}
+			}
+			if ($at === null || trim($text) === '') {
+				continue;
+			}
+			$ref = Cells::ref(...$at);
+			if (!isset($sheet['cells'][$ref]) && ++$count > Model::MAX_CELLS) {
+				throw new \InvalidArgumentException(Model::TOO_MANY_CELLS);
+			}
+			$sheet['cells'][$ref]['note'] = $text;
 		}
 	}
 

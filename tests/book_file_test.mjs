@@ -82,5 +82,14 @@ async function imported(model) {
   check('... and no longer once it is not', !uis()[0].freeze && s.freeze === undefined, JSON.stringify([uis()[0].freeze, s.freeze]));
 }
 
+{
+  const b = await imported({ active: 0, sheets: [{ name: 'S', cells: { A1: { v: 1, t: 'n', note: 'one\ntwo' }, C5: { note: 'alone' } }, cols: {}, rows: {}, merges: [] }] });
+  b.p.sel = { ranges: [{ r0: 4, c0: 2, r1: 4, c1: 2 }], cur: { r: 4, c: 2 }, anchor: { r: 4, c: 2 } };
+  check('the comments of a file are the book\'s', b.p.curNote === 'alone', b.p.curNote);
+  check('... and are in its file', /data-note="one\ntwo"/.test(b.file()) && /data-note="alone"/.test(b.file()));
+  const s = await b.sent();
+  check('... and in what is written', s.cells.A1.note === 'one\ntwo' && s.cells.C5.note === 'alone', JSON.stringify(s.cells));
+}
+
 console.log(failed ? failed + ' FAILED' : 'ALL PASS');
 process.exit(failed ? 1 : 0);

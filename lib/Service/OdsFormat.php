@@ -626,10 +626,24 @@ final class OdsFormat {
 		if ($link !== null) {
 			$out['link'] = $link;
 		}
-		if (!isset($out['t']) && !isset($out['f']) && $link === null && !self::visible($out['s'] ?? [])) {
+		$note = self::noteOf($el);
+		if ($note !== '') {
+			$out['note'] = $note;
+		}
+		if (!isset($out['t']) && !isset($out['f']) && $link === null && $note === '' && !self::visible($out['s'] ?? [])) {
 			return null;
 		}
 		return $out === [] ? null : $out;
+	}
+
+	/** The text of the comment on a cell (<office:annotation>), '' without one. */
+	private static function noteOf(\DOMElement $cell): string {
+		foreach ($cell->childNodes as $node) {
+			if ($node instanceof \DOMElement && $node->namespaceURI === self::NS_OFFICE && $node->localName === 'annotation') {
+				return trim(self::text($node));
+			}
+		}
+		return '';
 	}
 
 	/** The first address the text of a cell links to (<text:a>), of the kinds the book has; null without one. */

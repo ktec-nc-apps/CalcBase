@@ -949,12 +949,13 @@
       // the look is the page's to say: what the engine was loaded with may have been taken off since
       Object.keys(s.cells).forEach((k) => { delete s.cells[k].s; });
       ui.meta.forEach((meta, k) => {
-        if (isEmptyObj(meta) || (!meta.fmt && isEmptyObj(meta.s) && !meta.link)) { return; }
+        if (isEmptyObj(meta) || (!meta.fmt && isEmptyObj(meta.s) && !meta.link && !meta.note)) { return; }
         const key = refName(KR(k), KC(k));
         const cell = s.cells[key] || (s.cells[key] = { v: '', t: '' });
         if (meta.fmt === 'General') { delete cell.fmt; } else if (meta.fmt) { cell.fmt = meta.fmt; }
         if (!isEmptyObj(meta.s)) { cell.s = Object.assign({}, meta.s); }
         if (meta.link && safeLink(meta.link)) { cell.link = meta.link; }
+        if (meta.note) { cell.note = meta.note; }
       });
       if (withShown) { Object.keys(s.cells).forEach((key) => { const cell = s.cells[key]; if (cell.t) { cell.d = Calc.format(cell.v, cell.t, cell.fmt || '', 'ja'); } }); }
       // a size of 0 is a hidden column or row; one the filter leaves out has the height it had
@@ -976,10 +977,10 @@
       Object.keys(s.cells || {}).forEach((key) => {
         const p = parseRef(key); if (!p) { return; }
         const cell = s.cells[key];
-        const link = safeLink(cell.link);
-        if (cell.fmt || !isEmptyObj(cell.s) || link) {
+        const link = safeLink(cell.link); const note = String(cell.note || '').slice(0, 5000);
+        if (cell.fmt || !isEmptyObj(cell.s) || link || note) {
           const meta = { fmt: cell.fmt || '', s: cleanStyle(cell.s) };
-          if (link) { meta.link = link; }
+          if (link) { meta.link = link; } if (note) { meta.note = note; }
           ui.meta.set(K(p.r, p.c), meta);
         }
         if (p.r > ui.maxR) { ui.maxR = p.r; } if (p.c > ui.maxC) { ui.maxC = p.c; }
@@ -8321,6 +8322,7 @@
               puts.push({ s: sh.name, r, c, raw });
               const patch = { fmt: cell.fmt || '', s: cell.s || null };
               const link = safeLink(cell.link); if (link) { patch.link = link; }
+              if (cell.note) { patch.note = String(cell.note).slice(0, 5000); }
               looks.push([r, c, patch]);
               r1 = Math.max(r1, r); c1 = Math.max(c1, c);
             });

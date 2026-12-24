@@ -185,7 +185,8 @@ final class CsvFormat {
 	 * @param array<string, mixed> $sheet a cleaned sheet of the model
 	 */
 	public static function export(array $sheet, string $sep = ','): string {
-		[$rows, $cols] = Cells::extent($sheet['cells'], $sheet['merges'] ?? []);
+		// (a cell with nothing but a comment on it has nothing to write)
+		[$rows, $cols] = Cells::extent(array_filter($sheet['cells'], static fn (array $cell): bool => array_keys($cell) !== ['note']), $sheet['merges'] ?? []);
 		$out = "\xEF\xBB\xBF";
 		for ($r = 0; $r < $rows; $r++) {
 			$line = [];

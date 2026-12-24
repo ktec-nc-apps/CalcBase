@@ -38,7 +38,7 @@ $seen = [];
 if ($lo) {
 	foreach ($written as $from => $list) {
 		foreach ($list as $to => $bytes) {
-			$seen["$from to $to"] = loFlat($bytes, $to);
+			$seen["$from to $to"] = loContent($bytes, $to);
 			check("$from to $to: LibreOffice opens it", $seen["$from to $to"] !== null);
 		}
 	}
@@ -225,5 +225,74 @@ $all['xl/tables/table1.xml'] = '<?xml version="1.0"?><table xmlns="' . XlsxForma
 $all['xl/worksheets/_rels/sheet1.xml.rels'] = str_replace('</Relationships>', '<Relationship Id="rId9" Type="' . XlsxFormat::NS_REL . '/table" Target="../tables/table1.xml"/></Relationships>', $all['xl/worksheets/_rels/sheet1.xml.rels']);
 $got = XlsxFormat::import(new ZipReader(ZipWriter::build($all)))['sheets'][0]['hidden'] ?? null;
 check('xlsx: a table that filters leaves its rows shown too', $got === ['cols' => ['C']], json_encode($got));
+
+echo "--- comments ---\n";
+$words = "first line\nsecond line";
+/** The comments LibreOffice has: cell address => text. */
+$comments = static function (DOMXPath $x): array {
+	$out = [];
+	$table = 'urn:oasis:names:tc:opendocument:xmlns:table:1.0';
+	foreach ($x->query('//*[local-name()="table" and namespace-uri()="' . $table . '"]') as $sheet) {
+		$r = 0;
+		foreach ($sheet->getElementsByTagNameNS($table, 'table-row') as $row) {
+			$c = 0;
+			foreach ($row->childNodes as $cell) {
+				if (!($cell instanceof DOMElement) || !in_array($cell->localName, ['table-cell', 'covered-table-cell'], true)) {
+					continue;
+				}
+				foreach ($cell->childNodes as $a) {
+					if ($a instanceof DOMElement && $a->localName === 'annotation') {
+						$lines = [];
+						foreach ($a->getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:text:1.0', 'p') as $p) {
+							$lines[] = $p->textContent;
+						}
+						$out[$sheet->getAttributeNS($table, 'name') . '.' . OCA\CalcBase\Service\Cells::ref($r, $c)] = implode("\n", $lines) . ($a->getAttributeNS('urn:oasis:names:tc:opendocument:xmlns:office:1.0', 'display') === 'true' ? ' (always shown)' : '');
+					}
+				}
+				$c += max(1, (int)$cell->getAttributeNS($table, 'number-columns-repeated'));
+			}
+			$r += max(1, (int)$row->getAttributeNS($table, 'number-rows-repeated'));
+		}
+	}
+	return $out;
+};
+foreach ($read as $from => $m) {
+	check("$from: the comment on B2, and its cell's value", ($m['sheets'][0]['cells']['B2']['note'] ?? '') === $words && ($m['sheets'][0]['cells']['B2']['v'] ?? 0) === 3, json_encode($m['sheets'][0]['cells']['B2'] ?? null));
+	foreach (['ods', 'xlsx'] as $to) {
+		$a = $again($written[$from][$to], $to)['cells']['B2'] ?? [];
+		check("$from to $to: read back the same", ($a['note'] ?? '') === $words && ($a['v'] ?? 0) === 3, json_encode($a));
+	}
+}
+foreach ($seen as $way => $x) {
+	check("$way: LibreOffice has it, shown when pointed at", $comments($x) === ['Data.B2' => $words], json_encode($comments($x)));
+}
+// on an empty cell, at the edges of the sheet, on two sheets, with characters XML has other uses for
+$note = "a <b> & \"c\"  two spaces\n\n日本語";
+$m = Model::clean(['sheets' => [
+	['name' => 'S', 'cells' => ['A1' => ['v' => 1, 't' => 'n', 'note' => $note], 'C5' => ['note' => 'alone'], 'XFD1' => ['note' => 'edge'], 'A2' => ['v' => 2, 't' => 'n', 'note' => "  \n "]]],
+	['name' => 'None', 'cells' => ['A1' => ['v' => 1, 't' => 'n']]],
+	['name' => 'T', 'cells' => ['B2' => ['v' => 'x', 't' => 's', 'note' => 'third', 'link' => $url]]],
+]]);
+check('an empty comment is none', !isset($m['sheets'][0]['cells']['A2']['note']));
+foreach (['ods' => OdsFormat::export($m), 'xlsx' => XlsxFormat::export($m)] as $to => $bytes) {
+	$a = $again($bytes, $to)['cells'];
+	check("$to: comments of odd places come back", ($a['A1']['note'] ?? '') === $note && ($a['C5']['note'] ?? '') === 'alone' && ($a['XFD1']['note'] ?? '') === 'edge' && !isset($a['C5']['t']), json_encode($a, JSON_UNESCAPED_UNICODE));
+	$x = $lo ? loContent($bytes, $to) : null;
+	if ($x !== null) {
+		// (a second space is an element of its own in ODF, <text:s/>)
+		check("$to: ... in LibreOffice", $comments($x) === ['S.A1' => str_replace('  ', ' ', $note), 'S.XFD1' => 'edge', 'S.C5' => 'alone', 'T.B2' => 'third'], json_encode($comments($x), JSON_UNESCAPED_UNICODE));
+	}
+}
+$zip = new ZipReader(XlsxFormat::export($m));
+check('xlsx: a comments part and a drawing for the sheets that have comments only', $zip->has('xl/comments1.xml') && $zip->has('xl/drawings/vmlDrawing1.vml') && !$zip->has('xl/comments2.xml') && $zip->has('xl/comments3.xml') && !$zip->has('xl/worksheets/_rels/sheet2.xml.rels'), implode(' ', $zip->names()));
+preg_match_all('/data="([\d,]+)"/', $zip->read('xl/drawings/vmlDrawing1.vml') . $zip->read('xl/drawings/vmlDrawing3.vml'), $blocks);
+check('xlsx: the boxes of two sheets have numbers of their own', $blocks[1] === ['1', '2'] && str_contains($zip->read('xl/drawings/vmlDrawing3.vml'), '_x0000_s2049'), json_encode($blocks[1]));
+$many = [];
+for ($i = 1; $i <= 1500; $i++) {
+	$many['A' . $i] = ['v' => $i, 't' => 'n', 'note' => 'n' . $i];
+}
+$zip = new ZipReader(XlsxFormat::export(Model::clean(['sheets' => [['name' => 'S', 'cells' => $many], ['name' => 'T', 'cells' => ['A1' => ['note' => 'x']]]]])));
+check('xlsx: ... also with more than a block of 1,024 on one', str_contains($zip->read('xl/drawings/vmlDrawing1.vml'), 'data="1,2"') && str_contains($zip->read('xl/drawings/vmlDrawing2.vml'), 'data="3"') && str_contains($zip->read('xl/drawings/vmlDrawing2.vml'), '_x0000_s3073'));
+check('csv: a comment alone adds no rows', OCA\CalcBase\Service\CsvFormat::export(['cells' => ['A1' => ['v' => 1, 't' => 'n'], 'C9' => ['note' => 'x']]]) === "\xEF\xBB\xBF1\r\n");
 
 finish();

@@ -44,6 +44,9 @@ final class XlsxWriter {
 	private const MAX_LINKS = 65530;
 	/** @var array<int, list<array{0: string, 1: string, 2: bool}>> sheet number => its relationships: kind, target, outside the file; rId1 is the first */
 	private array $sheetRels = [];
+	/** @var array<int, array{0: string, 1: string}> sheet number => its comments part and the drawing of their boxes */
+	private array $comments = [];
+	private int $shapeBlock = 1;
 	/** @var array<string, int> json(sheet number, relationship) => its place, from 1 */
 	private array $relIndex = [];
 
@@ -57,7 +60,7 @@ final class XlsxWriter {
 			$sheets[] = $this->worksheet($sheet, $i === $this->model['active'], $i + 1);
 		}
 		$parts = [
-			'[Content_Types].xml' => $this->contentTypes(count($sheets), $this->dynamic),
+			'[Content_Types].xml' => $this->contentTypes(count($sheets), $this->dynamic, array_keys($this->comments)),
 			'_rels/.rels' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
 				. '<Relationships xmlns="' . XlsxFormat::NS_PKG_REL . '">'
 				. '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
@@ -79,6 +82,10 @@ final class XlsxWriter {
 		}
 		foreach ($sheets as $i => $xml) {
 			$parts['xl/worksheets/sheet' . ($i + 1) . '.xml'] = $xml;
+		}
+		foreach ($this->comments as $n => [$comments, $boxes]) {
+			$parts['xl/comments' . $n . '.xml'] = $comments;
+			$parts['xl/drawings/vmlDrawing' . $n . '.vml'] = $boxes;
 		}
 		foreach ($this->sheetRels as $n => $rels) {
 			$xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n" . '<Relationships xmlns="' . XlsxFormat::NS_PKG_REL . '">';
@@ -119,11 +126,12 @@ final class XlsxWriter {
 		. '<cellMetadata count="1"><bk><rc t="1" v="0"/></bk></cellMetadata>'
 		. '</metadata>';
 
-	private function contentTypes(int $n, bool $dynamic = false): string {
+	private function contentTypes(int $n, bool $dynamic = false, array $comments = []): string {
 		$out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
 			. '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
 			. '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
 			. '<Default Extension="xml" ContentType="application/xml"/>'
+			. ($comments === [] ? '' : '<Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>')
 			. '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
 			. '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
 			. '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
@@ -131,6 +139,9 @@ final class XlsxWriter {
 			. '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>';
 		for ($i = 1; $i <= $n; $i++) {
 			$out .= '<Override PartName="/xl/worksheets/sheet' . $i . '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+		}
+		foreach ($comments as $i) {
+			$out .= '<Override PartName="/xl/comments' . $i . '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml"/>';
 		}
 		if ($dynamic) {
 			$out .= '<Override PartName="/xl/metadata.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheetMetadata+xml"/>';
@@ -270,7 +281,46 @@ final class XlsxWriter {
 			$out .= '</mergeCells>';
 		}
 		$out .= $this->hyperlinks($sheet, $number);
-		return $out . '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>';
+		return $out . '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>' . $this->notes($sheet, $number) . '</worksheet>';
+	}
+
+	/**
+	 * The comments of a sheet's cells: their part, the drawing with a box for each (Excel
+	 * shows no comment without one, and keeps it hidden until the cell is pointed at), and
+	 * the sheet's word of that drawing. '' without comments.
+	 */
+	private function notes(array $sheet, int $number): string {
+		$list = '';
+		$boxes = '';
+		$k = 0;
+		foreach ($sheet['cells'] as $ref => $cell) {
+			if (!isset($cell['note'])) {
+				continue;
+			}
+			[$r, $c] = Cells::parseRef((string)$ref);
+			$k++;
+			$list .= '<comment ref="' . $ref . '" authorId="0"><text><r><rPr><sz val="9"/><color indexed="81"/><rFont val="Tahoma"/><family val="2"/></rPr><t xml:space="preserve">' . self::esc($cell['note']) . '</t></r></text></comment>';
+			// the box: from the next column to two further on (before the cell at the right edge), four rows high
+			$left = $c + 3 < Cells::MAX_COLS ? $c + 1 : $c - 3;
+			$top = min(max(0, $r - 1), Cells::MAX_ROWS - 5);
+			$boxes .= '<v:shape id="_x0000_s' . (1024 * $this->shapeBlock + $k) . '" type="#_x0000_t202" style="position:absolute;margin-left:60pt;margin-top:2pt;width:108pt;height:60pt;z-index:' . $k . ';visibility:hidden" fillcolor="#ffffe1" o:insetmode="auto">'
+				. '<v:fill color2="#ffffe1"/><v:shadow on="t" color="black" obscured="t"/><v:path o:connecttype="none"/><v:textbox style="mso-direction-alt:auto"><div style="text-align:left"></div></v:textbox>'
+				. '<x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:Anchor>' . $left . ', 15, ' . $top . ', 2, ' . ($left + 2) . ', 15, ' . ($top + 4) . ', 4</x:Anchor><x:AutoFill>False</x:AutoFill><x:Row>' . $r . '</x:Row><x:Column>' . $c . '</x:Column></x:ClientData></v:shape>';
+		}
+		if ($k === 0) {
+			return '';
+		}
+		// the shapes are numbered in blocks of 1,024, no block on two sheets
+		$last = $this->shapeBlock + intdiv($k, 1024);
+		$ids = implode(',', range($this->shapeBlock, $last));
+		$this->shapeBlock = $last + 1;
+		$this->comments[$number] = [
+			'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n" . '<comments xmlns="' . XlsxFormat::NS_MAIN . '"><authors><author></author></authors><commentList>' . $list . '</commentList></comments>',
+			'<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="' . $ids . '"/></o:shapelayout>'
+				. '<v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>' . $boxes . '</xml>',
+		];
+		$this->sheetRel($number, 'comments', '../comments' . $number . '.xml', false);
+		return '<legacyDrawing r:id="' . $this->sheetRel($number, 'vmlDrawing', '../drawings/vmlDrawing' . $number . '.vml', false) . '"/>';
 	}
 
 	/** The attributes of a row with a height of its own (pixels), or one that is not shown. */

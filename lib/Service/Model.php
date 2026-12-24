@@ -47,6 +47,7 @@ final class Model {
 	/** The most a formula or a text may be, in characters. */
 	public const MAX_TEXT = 32767;
 	public const MAX_FORMULA = 8192;
+	public const MAX_NOTE = 5000;
 
 	/** Defined names a book may have, the book's and each sheet's together. */
 	public const MAX_NAMES = 10000;
@@ -262,6 +263,11 @@ final class Model {
 		$link = is_string($cell['link'] ?? null) ? self::link($cell['link']) : null;
 		if ($link !== null) {
 			$out['link'] = $link;
+		}
+		// The comment on the cell, as the page keeps one (data-note, 5,000 characters).
+		$note = is_string($cell['note'] ?? null) ? mb_substr(trim(str_replace(["\r\n", "\r"], "\n", $cell['note'])), 0, self::MAX_NOTE) : '';
+		if ($note !== '') {
+			$out['note'] = $note;
 		}
 		$style = self::style(is_array($cell['s'] ?? null) ? $cell['s'] : []);
 		if ($style !== []) {

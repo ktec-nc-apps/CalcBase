@@ -212,6 +212,14 @@ final class OdsWriter {
 			$attrs .= ' table:number-columns-spanned="' . $span[0] . '" table:number-rows-spanned="' . $span[1] . '"';
 		}
 		$body = '';
+		if (isset($cell['note'])) {
+			// the comment comes first in the cell
+			$body .= '<office:annotation office:display="false">';
+			foreach (explode("\n", $cell['note']) as $p) {
+				$body .= '<text:p>' . self::inline($p) . '</text:p>';
+			}
+			$body .= '</office:annotation>';
+		}
 		if (isset($cell['link'])) {
 			// the text of a linked cell is the link (<text:a>), as Calc writes it
 			foreach ($paras === [] ? [''] : $paras as $p) {

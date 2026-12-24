@@ -64,19 +64,27 @@ function loSheets(string $file, bool $asShown): array {
 	return $sheets;
 }
 
-/** A spreadsheet file as LibreOffice sees it: opened, and saved as one flat OpenDocument file; null when that failed. */
-function loFlat(string $bytes, string $ext): ?DOMXPath {
-	$dir = sys_get_temp_dir() . '/calcbase-lo-flat-' . getmypid();
-	if (!is_dir($dir)) {
-		mkdir($dir, 0700, true);
+/**
+ * A spreadsheet file as LibreOffice sees it: opened, saved as ODS, and that file's
+ * content.xml; null when that failed. (Not as flat ODF: a headless soffice leaves
+ * the comments out of that.)
+ */
+function loContent(string $bytes, string $ext): ?DOMXPath {
+	$dir = sys_get_temp_dir() . '/calcbase-lo-content-' . getmypid();
+	if (!is_dir($dir . '/out')) {
+		mkdir($dir . '/out', 0700, true);
 	}
 	file_put_contents($dir . '/f.' . $ext, $bytes);
-	shell_exec('timeout 180 soffice --headless -env:UserInstallation=file://' . loProfile() . ' --convert-to fods --outdir ' . escapeshellarg($dir) . ' ' . escapeshellarg($dir . '/f.' . $ext) . ' 2>&1');
+	shell_exec('timeout 180 soffice --headless -env:UserInstallation=file://' . loProfile() . ' --convert-to ods --outdir ' . escapeshellarg($dir . '/out') . ' ' . escapeshellarg($dir . '/f.' . $ext) . ' 2>&1');
 	$doc = new DOMDocument();
-	$ok = is_file($dir . '/f.fods') && $doc->load($dir . '/f.fods');
-	foreach (glob($dir . '/*') ?: [] as $f) {
-		unlink($f);
+	$zip = new ZipArchive();
+	$ok = $zip->open($dir . '/out/f.ods', ZipArchive::RDONLY) === true && $doc->loadXML((string)$zip->getFromName('content.xml'));
+	foreach ([$dir . '/out/f.ods', $dir . '/f.' . $ext] as $f) {
+		if (is_file($f)) {
+			unlink($f);
+		}
 	}
+	rmdir($dir . '/out');
 	rmdir($dir);
 	return $ok ? new DOMXPath($doc) : null;
 }
