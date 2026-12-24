@@ -263,6 +263,7 @@ class SourceSheets {
 	/** The device inventory as one sheet. */
 	public function netbase(string $userId): array {
 		$devices = $this->connectors->netbaseDevices($userId);
+		$zone = $this->connectors->timeZone();
 		$header = ['Name', 'IP address', 'MAC address', 'Vendor', 'Kind', 'Place', 'First seen', 'Last seen', 'Online'];
 		$rows = [];
 		foreach ($devices as $d) {
@@ -273,8 +274,8 @@ class SourceSheets {
 				TextValues::text($d['vendor']),
 				TextValues::text($d['type']),
 				TextValues::text(trim($d['location'] . ' ' . $d['room'])),
-				$d['firstSeen'] !== null ? TextValues::unix($d['firstSeen']) : null,
-				$d['lastSeen'] !== null ? TextValues::unix($d['lastSeen']) : null,
+				$d['firstSeen'] !== null ? TextValues::unix($d['firstSeen'], $zone) : null,
+				$d['lastSeen'] !== null ? TextValues::unix($d['lastSeen'], $zone) : null,
 				['v' => $d['online'], 't' => 'b'],
 			];
 		}

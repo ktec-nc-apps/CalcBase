@@ -118,7 +118,7 @@ foreach ($cases as [$text, $want]) {
 	$got = TextValues::cell($text);
 	check('"' . $text . '"', $got == $want, json_encode($got));
 }
-check('a Unix time is a date-time serial', TextValues::unix(1791170400)['fmt'] === 'yyyy/mm/dd h:mm' && abs(TextValues::unix(0)['v'] - 25569) < 1e-9);
+check('a Unix time is a date-time serial', TextValues::unix(1791170400, new DateTimeZone('UTC'))['fmt'] === 'yyyy/mm/dd h:mm' && abs(TextValues::unix(0, new DateTimeZone('UTC'))['v'] - 25569) < 1e-9);
 check('an ISO date-time from another app', TextValues::date('2026-10-05T10:30:00+09:00', true) == ['v' => 46300.4375, 't' => 'n', 'fmt' => 'yyyy/mm/dd h:mm'], json_encode(TextValues::date('2026-10-05T10:30:00+09:00', true)));
 check('an ISO date alone', TextValues::date('2026-10-05') == ['v' => 46300, 't' => 'n', 'fmt' => 'yyyy/mm/dd']);
 

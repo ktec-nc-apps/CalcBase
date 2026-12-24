@@ -199,7 +199,7 @@ $mapper = obj(['findAll' => static fn ($limit = 5000) => [
 ]]);
 $allowed = false;
 $perm = obj(['can' => static function ($tool) use (&$allowed) { return $tool === 'devices' && $allowed; }]);
-$c = new TestConnectors(['DeviceMapper' => $mapper, 'netbase.perm' => $perm]);
+$c = new TestConnectors(['DeviceMapper' => $mapper, 'netbase.perm' => $perm, 'IDateTimeZone' => obj(['getTimeZone' => static fn () => new DateTimeZone('Asia/Tokyo')])]);
 $sources = new SourceSheets($c);
 check('without NetBase\'s permission the source is not available', $c->available('alice')['netbase'] === false);
 $e = null;
@@ -214,6 +214,8 @@ $fragmentOk('NetBase', $f, 'netbase');
 $cells = (array)($f['sheets'][0]['cells'] ?? []);
 check('the header', ($cells['A1']['v'] ?? '') === 'Name' && ($cells['I1']['v'] ?? '') === 'Online', json_encode($cells['A1'] ?? null));
 check('a device row: name, address, vendor, kind, place, when seen, online', ($cells['A2']['v'] ?? '') === 'printer' && ($cells['B2']['v'] ?? '') === '192.168.0.9' && ($cells['D2']['v'] ?? '') === 'RICOH' && ($cells['F2']['v'] ?? '') === 'Office 2F' && ($cells['H2']['fmt'] ?? '') === 'yyyy/mm/dd h:mm' && ($cells['I2'] ?? null) == ['v' => true, 't' => 'b'], json_encode([$cells['F2'] ?? null, $cells['H2'] ?? null, $cells['I2'] ?? null]));
+// 1791170400 is 2026-10-05 03:20:00 UTC (date -u -d @1791170400): 12:20 in Tokyo, serial 46300 and a fraction
+check('when it was seen is the time on the clock in Tokyo', abs(($cells['H2']['v'] ?? 0) - (46300 + (12 * 60 + 20) / 1440)) < 1e-6, json_encode($cells['H2'] ?? null));
 check('the notes are never in the sheet', !str_contains(json_encode($f), 'hunter2'));
 check('a device never seen has no dates', !isset($cells['G3']) && !isset($cells['H3']) && ($cells['I3'] ?? null) == ['v' => false, 't' => 'b'], json_encode($cells['I3'] ?? null));
 

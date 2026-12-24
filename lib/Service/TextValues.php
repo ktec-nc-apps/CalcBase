@@ -101,9 +101,9 @@ final class TextValues {
 		return self::cell($iso);
 	}
 
-	/** A Unix time as a date-time cell. */
-	public static function unix(int $time): array {
-		return ['v' => $time / 86400 + 25569, 't' => 'n', 'fmt' => 'yyyy/mm/dd h:mm'];
+	/** A Unix time as a date-time cell, as a clock in the zone given shows it. */
+	public static function unix(int $time, \DateTimeZone $zone): array {
+		return ['v' => ($time + $zone->getOffset(new \DateTimeImmutable('@' . $time))) / 86400 + 25569, 't' => 'n', 'fmt' => 'yyyy/mm/dd h:mm'];
 	}
 
 	/** A text cell, never read as anything else (a name, a note). */
