@@ -180,7 +180,8 @@ if ($fbLib !== '' && class_exists(OCA\FormulaBase\Service\FormulaCompiler::class
 	check('the result is a live formula over the variables\' cells, with the value worked out', ($cells['B5']['f'] ?? '') === '=B3*B4' && ($cells['B5']['v'] ?? null) == 12 && ($cells['C5']['v'] ?? '') === 'm²', json_encode($cells['B5'] ?? null));
 	// The second formula starts after a blank row: row 7 (1-based).
 	check('a function the engine has is converted (sqrt, ^)', ($cells['B11']['f'] ?? '') === '=SQRT(POWER(B9;2)+POWER(B10;2))' && ($cells['B11']['v'] ?? null) == 5, json_encode($cells['B11'] ?? null));
-	check('a function the engine does not have is written as the value only', !isset($cells['B16']['f']) && is_numeric($cells['B16']['v'] ?? null) && abs(($cells['B16']['v'] ?? 0) - 24) < 1e-9, json_encode($cells['B16'] ?? null));
+	check('... every function the engine has, GAMMA too', ($cells['B16']['f'] ?? '') === '=GAMMA(B15)' && abs(($cells['B16']['v'] ?? 0) - 24) < 1e-9, json_encode($cells['B16'] ?? null));
+	check('a function the engine does not have is written as the value only', SourceSheets::resultCell(['value' => 24.0, 'odf' => 'NOSUCH([.B15])', 'decimals' => 2]) == ['v' => 24.0, 't' => 'n'], json_encode(SourceSheets::resultCell(['value' => 24.0, 'odf' => 'NOSUCH([.B15])', 'decimals' => 2])));
 	$e = null;
 	try {
 		$sources->formulabase('bob', 3);
@@ -190,7 +191,7 @@ if ($fbLib !== '' && class_exists(OCA\FormulaBase\Service\FormulaCompiler::class
 } else {
 	echo "SKIP  FormulaBase's compiler is not on this machine\n";
 }
-check('a formula naming an unknown function is known as such', SourceSheets::functionsKnown('=SUM(A1:A3)+IF(B1>0;1;0)') && !SourceSheets::functionsKnown('=GAMMA(B3)') && SourceSheets::functionsKnown('="GAMMA(" & A1'));
+check('a formula naming an unknown function is known as such', SourceSheets::functionsKnown('=SUM(A1:A3)+IF(B1>0;1;0)') && SourceSheets::functionsKnown('=SIN(B3)*COMBIN(5;2)+GAMMA(B4)') && !SourceSheets::functionsKnown('=NOSUCH(B3)') && SourceSheets::functionsKnown('="NOSUCH(" & A1'));
 
 echo "--- NetBase ---\n";
 $device = static fn (array $j) => obj(['jsonSerialize' => static fn () => $j + ['id' => 1, 'key' => 'k', 'hostname' => '', 'label' => '', 'mac' => '', 'ip' => '', 'vendor' => '', 'type' => '', 'location' => '', 'room' => '', 'firstSeen' => null, 'lastSeen' => null, 'online' => false, 'notes' => 'router password: hunter2']]);

@@ -6413,18 +6413,23 @@
     for (let i = 1; i + 1 < A.n; i += 2) { const old = cellArg(i); const nw = cellArg(i + 1); subs.push({ old, v: ctx.cellValue(nw.sheet, nw.r0, nw.c0) }); }
     const memo = new Map();
     let depth = 0;
+    // The cells being worked out, by this formula and by the table formulas it is read through:
+    // one that needs itself is a circle here as in Calc, not a table within a table for ever.
+    const running = ctx.tables || new Set([ctx.cell]);
     const read = (target, r, c) => {
       for (const s of subs) { if (target === s.old.sheet && r === s.old.r0 && c === s.old.c0) { return s.v; } }
       const cell = target.cells.get(r * MAXC + c);
       if (!cell || !cell.f || !cell.ast || cell.err || cell.arr || cell.spill) { return ctx.cellValue(target, r, c); }
       const k = target.id + ':' + (r * MAXC + c);
       if (memo.has(k)) { return memo.get(k); }
-      if (depth > NEST) { return new CalcError(ERR.CIRC); }
+      if (depth > NEST || running.has(cell)) { return new CalcError(ERR.CIRC); }
       memo.set(k, new CalcError(ERR.CIRC));
       depth++;
+      running.add(cell);
       let v;
-      try { v = ev(cell.ast, Object.assign({}, ctx, { sheet: target, at: { r, c }, cell, arr: false, arrView: undefined, over: null, lets: null, cellValue: read })); v = deref(v, ctx); if (v === EMPTY_PATH) { v = false; } } catch (e) { if (!isErr(e)) { throw e; } v = e; }
+      try { v = ev(cell.ast, Object.assign({}, ctx, { sheet: target, at: { r, c }, cell, arr: false, arrView: undefined, over: null, lets: null, cellValue: read, tables: running })); v = deref(v, ctx); if (v === EMPTY_PATH) { v = false; } } catch (e) { if (!isErr(e)) { throw e; } v = e; }
       depth--;
+      running.delete(cell);
       memo.set(k, v);
       return v;
     };

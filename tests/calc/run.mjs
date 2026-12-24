@@ -4,6 +4,7 @@
 //   recorded in lo-expected.json), and the performance figures.
 import { createRequire } from 'module';
 import { createHash } from 'crypto';
+import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { haveSoffice, loRun, readCache, writeCache } from './lo.mjs';
@@ -27,6 +28,23 @@ const eq = (name, got, want) => {
 // ---- unit tests -------------------------------------------------------------
 
 function unit() {
+  // The server writes a formula from FormulaBase as one only when it names functions of this list: one left behind made
+  // 7 % of FormulaBase's own formulas (all with SIN, COS, COMBIN …) come in as numbers that no longer follow their variables.
+  {
+    const php = readFileSync(join(here, '..', '..', 'lib', 'Service', 'SourceSheets.php'), 'utf8');
+    const listed = [...php.slice(php.indexOf('const FUNCTIONS'), php.indexOf('];', php.indexOf('const FUNCTIONS'))).matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    eq('the functions the server knows of are the engine\'s: missing there', C.FUNCS.map((f) => f.name).filter((n) => !listed.includes(n)).join(' '), '');
+    eq('... and none that is not the engine\'s', listed.filter((n) => !C.FUNCS.some((f) => f.name === n)).join(' '), '');
+  }
+  // A table formula (MULTIPLE.OPERATIONS) that needs itself is a circle, Err:522 as LibreOffice 24.2 has it, and not
+  // a table within a table until the stack runs out: the formula typed was lost, and a file with one could not be opened.
+  {
+    const table = (cells) => { const wb = C.workbook({ locale: 'ja' }); const sh = wb.sheets[0]; wb.gridBounds = { rows: 200, cols: 4 }; for (const [k, v] of Object.entries(cells)) { const r = C.parseRef(k); wb.put(sh, r.r, r.c, typeof v === 'string' ? { f: v } : { v, t: 'n' }, [], false); } wb.recalc(); return (k) => { const r = C.parseRef(k); return sh.cell(r.r, r.c).v; }; };
+    const at = table({ A1: 2, A2: '=A1*10', C1: 5, C2: 0, D1: '=MULTIPLE.OPERATIONS(D1;A1;C1)', D2: '=MULTIPLE.OPERATIONS(A2;A1;D2)', D3: '=MULTIPLE.OPERATIONS(A2;D3;C1)', A5: '=MULTIPLE.OPERATIONS(A6;A1;C1)', A6: '=MULTIPLE.OPERATIONS(A5;A1;C1)', B5: '=B6+1', B6: '=MULTIPLE.OPERATIONS(B5;A1;C1)', C5: '=IFERROR(MULTIPLE.OPERATIONS(C5;A1;C1);7)', D5: '=MULTIPLE.OPERATIONS(D6;A1;C1)', D6: '=A1+D7', D7: '=D6', B1: '=IF(A1>1;MULTIPLE.OPERATIONS(B1;A1;C2);7)' });
+    for (const [k, want] of Object.entries({ D1: 'Err:522', D2: 'Err:522', D3: 20, A5: 'Err:522', A6: 'Err:522', B5: 'Err:522', B6: 'Err:522', C5: 7, D5: 'Err:522', B1: 'Err:522' })) { eq('a table formula in a circle: ' + k, at(k), want); }
+    const long = { A1: 2, C1: 5, B150: '=A1*10' }; for (let r = 149; r >= 1; r--) { long['B' + r] = `=MULTIPLE.OPERATIONS(B${r + 1};A1;C1)+1`; }
+    eq('149 table formulas, each over the next, are no circle', table(long)('B1'), 50 + 149);
+  }
   const P = (t, l) => { const p = C.parseInput(t, l); return p.fmt ? [p.v, p.t, p.fmt] : [p.v, p.t]; };
   // typed input, as LibreOffice reads it (measured with the CSV import in ja-JP and en-US)
   eq('ja 1,234.5', P('1,234.5', 'ja'), [1234.5, 'n']);

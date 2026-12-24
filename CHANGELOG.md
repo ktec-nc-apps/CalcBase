@@ -19,11 +19,15 @@ Fixes for files, printing and data from other apps, and much faster recalculatio
 - Pictures over repeated rows, and pictures cut by a page break, are printed on every page they belong to. (繰り返し行に重なる画像と、改ページをまたぐ画像の続きを印刷します。)
 
 ### Fixed: data from other apps
+- FormulaBase: formulas with trigonometric, probability and other functions come in as formulas that follow their variables; about one in fourteen came in as a number only. (FormulaBase：三角関数や確率などの関数を使う式も、変数の値を変えると計算し直される数式として入ります。これまでは、約 14 本に 1 本の式が数値だけになっていました。)
 - Calendar: events have the time of your clock (they were nine hours early in Japan), the last day of the range is included, and an event that has a length instead of an end gets its end. (カレンダー：予定の時刻が、画面の時計のとおりになります。これまでは、日本では 9 時間早く入っていました。期間の最終日も含まれます。終了の代わりに長さが書かれた予定にも、終了の時刻が入ります。)
 - RegiBase: a field of several choices comes in as the choices, not as FALSE. (RegiBase：複数選択の欄が、FALSE ではなく、選んだ項目として入ります。)
 - NetBase: first seen and last seen are in your time zone, and a device with a randomised address has no maker instead of an internal sign. (NetBase：初回と最終の検出時刻が、使う人の時間帯で入ります。ランダムなアドレスの機器のメーカー欄は、内部の記号ではなく空欄になります。)
 - Contacts: the company and its departments come in without the separator ";". (連絡先：会社名と部署名の間に、区切り記号の「;」が入らないようにしました。)
 - Tables: links and people are readable text, and check boxes are TRUE or FALSE. (Tables：リンクと人の欄が、読める文字で入ります。チェック欄は TRUE か FALSE になります。)
+
+### Fixed: calculation
+- A `MULTIPLE.OPERATIONS` formula that needs its own result shows `Err:522`, as in LibreOffice. The formula typed was lost, and a file with one could not be imported. (自分自身の結果を必要とする `MULTIPLE.OPERATIONS` の式は、LibreOffice と同じく `Err:522` を表示します。これまでは、入力した式が消え、そのような式のあるファイルは取り込めませんでした。)
 
 ### Faster
 - Running totals, `VLOOKUP`, `MATCH`, `LOOKUP` and `XLOOKUP` over long columns: a running total of 20,000 rows takes under a second instead of 39. Every result was compared with 0.1.5, to the last bit. (長い列の累計と `VLOOKUP`・`MATCH`・`LOOKUP`・`XLOOKUP` が速くなりました。20,000 行の累計は、39 秒から 1 秒以内になりました。結果は、最後の 1 ビットまで 0.1.5 と同じであることを確かめています。)
