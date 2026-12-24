@@ -144,4 +144,29 @@ $flat = '<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:of
 $m = OdsFormat::import(new ZipReader(ZipWriter::build(['content.xml' => $flat], 'mimetype')));
 check('ods: a size of the whole rest of the sheet is not written out row by row', $m['sheets'][0]['rows'] === ['1' => 76] || $m['sheets'][0]['rows'] === [1 => 76], json_encode($m['sheets'][0]['rows']) . json_encode($m['sheets'][0]['cols']));
 
+echo "--- frozen rows and columns ---\n";
+/** The XLSX fixture with something of its first sheet's part changed. */
+$changed = static function (callable $edit): string {
+	$zip = new ZipReader((string)file_get_contents(__DIR__ . '/fixtures/carry.xlsx'));
+	$all = [];
+	foreach ($zip->names() as $n) {
+		$all[$n] = $zip->read($n);
+	}
+	$all['xl/worksheets/sheet1.xml'] = $edit($all['xl/worksheets/sheet1.xml']);
+	return ZipWriter::build($all);
+};
+// What LibreOffice 24.2 freezes in the same files (opened, and stored as ODS: HorizontalSplitPosition, VerticalSplitPosition)
+foreach ([
+	['A1', 'xSplit="1" ySplit="2" topLeftCell="F20" activePane="bottomRight" state="frozen"', 'B3', 'saved while scrolled down to row 20'],
+	['A1', 'ySplit="1" topLeftCell="A40" activePane="bottomLeft" state="frozen"', 'A2', 'one heading row, saved while scrolled down to row 40'],
+	['A1', 'ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"', 'A2', 'not scrolled'],
+	['B5', 'xSplit="1" ySplit="2" topLeftCell="F20" activePane="bottomRight" state="frozen"', 'C7', 'frozen while the view began at B5'],
+	['A1', 'xSplit="1" ySplit="2" topLeftCell="F20" activePane="bottomRight" state="frozenSplit"', 'B3', 'state frozenSplit'],
+	['A1', 'xSplit="1" ySplit="2" activePane="bottomRight" state="frozen"', 'B3', 'no topLeftCell'],
+	['A1', 'xSplit="2000" ySplit="1500" topLeftCell="F20" activePane="bottomRight"', null, 'split, not frozen'],
+] as [$view, $pane, $want, $what]) {
+	$got = attempt("xlsx: $what", static fn () => XlsxFormat::import(new ZipReader($changed(static fn (string $x): string => (string)preg_replace('#<sheetViews>.*</sheetViews>#s', '<sheetViews><sheetView workbookViewId="0" topLeftCell="' . $view . '"><pane ' . $pane . '/></sheetView></sheetViews>', $x)))));
+	check("xlsx: $what", $got !== null && ($got['sheets'][0]['freeze'] ?? null) === $want, json_encode($got['sheets'][0]['freeze'] ?? null));
+}
+
 finish();

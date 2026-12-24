@@ -517,6 +517,7 @@ final class XlsxFormat {
 		$sheet = ['name' => mb_substr($name, 0, 64), 'cells' => [], 'cols' => [], 'rows' => [], 'merges' => []];
 		$shared = [];
 		$spans = [];
+		$first = [0, 0];
 		$defaultChars = null;
 		$baseChars = 8.0;
 		$doc = new \DOMDocument();
@@ -546,12 +547,14 @@ final class XlsxFormat {
 						}
 						break;
 					case 'pane':
-						if ($reader->getAttribute('state') === 'frozen') {
-							$top = $reader->getAttribute('topLeftCell');
-							if (Cells::parseRef($top) !== null) {
-								$sheet['freeze'] = strtoupper($top);
-							} else {
-								$sheet['freeze'] = Cells::ref((int)$reader->getAttribute('ySplit'), (int)$reader->getAttribute('xSplit'));
+						// Frozen are xSplit columns and ySplit rows from the first one the view shows, as
+						// Calc reads it. The pane's own topLeftCell is where the rest was scrolled to
+						// when the file was saved, and need not be there.
+						if (in_array($reader->getAttribute('state'), ['frozen', 'frozenSplit'], true)) {
+							$across = (int)$reader->getAttribute('xSplit');
+							$down = (int)$reader->getAttribute('ySplit');
+							if ($across > 0 || $down > 0) {
+								$sheet['freeze'] = Cells::ref(min(Cells::MAX_ROWS - 1, $down > 0 ? $first[0] + $down : 0), min(Cells::MAX_COLS - 1, $across > 0 ? $first[1] + $across : 0));
 							}
 						}
 						break;
@@ -559,6 +562,7 @@ final class XlsxFormat {
 						if (in_array($reader->getAttribute('showGridLines'), ['0', 'false'], true)) {
 							$sheet['grid'] = false;
 						}
+						$first = Cells::parseRef((string)$reader->getAttribute('topLeftCell')) ?? [0, 0];
 						break;
 					case 'row':
 						$row = $reader->expand($doc);
