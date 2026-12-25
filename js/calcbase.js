@@ -1913,6 +1913,8 @@
   let clipSerial = 0;
   // When the context menu was opened by a long press, so the lift of the finger does not shut it.
   let ctxAt = 0;
+  // What counts as a phone: the same words as the last part of css/calcbase.css.
+  const PHONE = '(max-width: 620px), (max-height: 480px) and (pointer: coarse)';
 
   // ---- the page ---------------------------------------------------------------------
   const TEMPLATE = `
@@ -1980,11 +1982,18 @@
       <input class="title-input" v-model="book.name" :placeholder="t('Untitled book')" @change="applyTitle" :disabled="!book.id || book.readOnly">
       <span class="state" :class="{ dirty: dirty, ro: book.readOnly }">{{ stateText }}</span>
       <button class="cb-btn" @click="save(true)" :disabled="!book.id || saving || book.readOnly" :title="t('Save') + ' (Ctrl+S)'">💾 <span class="lbl">{{ t('Save') }}</span></button>
+      <!-- On a phone these four are in the ⋯ menu: the bar is one row there. -->
+      <template v-if="!phone">
       <button class="cb-btn" @click="openPrint" :disabled="!book.id" :title="t('Print / PDF')">🖨 <span class="lbl">{{ t('Print / PDF') }}</span></button>
       <button class="cb-btn" @click="webPreview" :disabled="!book.id" :title="t('Web preview')">🌐 <span class="lbl">{{ t('Web preview') }}</span></button>
       <button class="cb-btn ghost" @click="openPaper()" :disabled="!book.id" :title="t('Paper setup')"><span v-html="icons.paper"></span> <span class="lbl">{{ t('Paper setup') }}</span></button>
       <button class="cb-btn ghost" @click="showSource" :disabled="!book.id" :title="t('View the HTML')">&lt;/&gt;</button>
+      </template>
       <button class="cb-btn ghost" @click="menuOpen = !menuOpen" :title="t('More')">⋯</button>
+      <!-- A phone on its side has no room for a bar at the foot, so there the assistant is opened from here. -->
+      <button class="cb-btn ghost cb-aitop" v-if="phone && book.id && ai.show" :class="{ on: ai.open }" @click="aiToggle" :title="(ai.open ? t('Hide') : t('Show')) + ' — ' + t('AI assistant')">{{ t('AI') }} {{ ai.open ? '▼' : '▲' }}</button>
+      <!-- The two rows of tools. On a phone they are one strip that a finger pushes sideways (as EditBase's). -->
+      <div class="cb-strip">
       <!-- The first row of tools, as EditBase keeps it: the named style, the
            typeface and the size, which need width; then undo, redo and the zoom. -->
       <span class="headtools" v-if="book.id">
@@ -2113,12 +2122,19 @@
         <button class="cb-tb" @mousedown.prevent @click="openCellProps('number')" :disabled="book.readOnly" :title="t('Cell properties…') + ' (Ctrl+1)'" v-html="icons.settings"></button>
         <button class="cb-tb" :class="{ on: find.open }" @mousedown.prevent @click="toggleFind()" :title="t('Find and replace') + ' (Ctrl+F)'" v-html="icons.search"></button>
       </span>
+      </div>
       <!-- The "More" window, as EditBase's: what is done to the book as a whole. -->
       <div v-if="menuOpen" class="cb-modal-back" @click="menuOpen = false">
         <div class="cb-modal cb-more" style="width:min(360px,100%)" @click.stop>
           <h3>{{ book.name || t('Untitled book') }}</h3>
           <div class="body" style="display:flex;flex-direction:column;gap:6px;padding-bottom:16px">
             <button class="cb-btn wide primary" @click="menuOpen = false; newBook()">＋ {{ t('New book') }}</button>
+            <template v-if="phone">
+              <button class="cb-btn wide" @click="menuOpen = false; openPrint()" :disabled="!book.id">🖨 {{ t('Print / PDF') }}</button>
+              <button class="cb-btn wide" @click="menuOpen = false; webPreview()" :disabled="!book.id">🌐 {{ t('Web preview') }}</button>
+              <button class="cb-btn wide" @click="menuOpen = false; openPaper()" :disabled="!book.id"><span v-html="icons.paper"></span> {{ t('Paper setup') }}</button>
+              <button class="cb-btn wide" @click="menuOpen = false; showSource()" :disabled="!book.id">&lt;/&gt; {{ t('View the HTML') }}</button>
+            </template>
             <template v-if="narrow && books.length">
               <div class="cb-menu-books">
                 <button v-for="b in books" :key="b.id" class="cb-btn wide ghost" :class="{ on: b.id === book.id }" @click="menuOpen = false; openBook(b.id)">{{ b.title || b.name }}</button>
@@ -2230,7 +2246,7 @@
 
     <div class="cb-center">
     <!-- the formula bar -->
-    <div class="cb-fbar" v-if="view.fbar">
+    <div class="cb-fbar" :class="{ editing: edit.on, typing: fbarFocused }" v-if="view.fbar">
       <input class="namebox" :value="nameBoxText" list="cb-names-list" @keydown.enter.prevent="goToName($event.target.value); $event.target.blur()" @keydown.esc.prevent="$event.target.value = nameBoxText; $event.target.blur()" @focus="$event.target.select()" :title="t('Name box: the cell or range, or type an address or a name to go there')" spellcheck="false">
       <datalist id="cb-names-list"><option v-for="n in nameList" :key="n.name" :value="n.name">{{ n.ref }}</option></datalist>
       <button class="cb-tb fx" @mousedown.prevent @click="openFx" :title="t('Insert function…')" :disabled="book.readOnly">fx</button>
@@ -2296,7 +2312,8 @@
 
     <!-- The handles for the bars on the right, at the height of the eye (as
          EditBase's): pointing left pulls a bar out, pointing right pushes it away. -->
-    <div class="cb-tabs" v-if="(ai.show && !ai.open) || !narrow">
+    <button class="cb-aifoot" v-if="phone && ai.show" @click="aiToggle" :title="(ai.open ? t('Hide') : t('Show')) + ' — ' + t('AI assistant')"><span class="hnd">{{ ai.open ? '▼' : '▲' }}</span>{{ t('AI assistant') }}</button>
+    <div class="cb-tabs" v-if="!phone && ((ai.show && !ai.open) || !narrow)">
       <div class="tab ai ai-bar" v-if="ai.show && !ai.open">
         <button type="button" class="hnd" :title="t('Show') + ' — ' + t('AI assistant')" :aria-label="t('Show') + ' — ' + t('AI assistant')" @click="aiToggle">{{ narrow ? '▲' : '◀' }}</button>
         <span class="lb ai-lb">{{ t('AI assistant') }}</span>
@@ -3651,6 +3668,8 @@
         sideOpen: true,
         narrow: false,
         coarse: false,
+        // A phone, upright or on its side: the same line the stylesheet draws (PHONE).
+        phone: false,
         i18nTick: 0,
         // bumped whenever the sheets (kept outside Vue) change in a way the chrome shows
         tick: 0,
@@ -3868,6 +3887,8 @@
         const base = this.edit.source === 'bar' ? (this.$refs.finput && this.$refs.finput.getBoundingClientRect()) : (this.$refs.editor && this.$refs.editor.getBoundingClientRect());
         if (!base) { return { display: 'none' }; }
         const left = Math.min(base.left, window.innerWidth - 300);
+        // a phone has no room to push it up over the cell being typed in: above the cell then
+        if (this.phone && base.bottom + 164 > window.innerHeight) { return { left: Math.max(4, left) + 'px', bottom: Math.round(window.innerHeight - base.top + 4) + 'px' }; }
         return { left: Math.max(4, left) + 'px', top: Math.min(base.bottom + 4, window.innerHeight - 160) + 'px' };
       },
       sigHtml() {
@@ -4831,7 +4852,7 @@
       aiToggle() {
         this.ai.open = !this.ai.open;
         window.localStorage.setItem('cb-ai-open', this.ai.open ? '1' : '0');
-        this.$nextTick(() => { this.layout(); if (this.ai.open) { const ta = this.$el && this.$el.querySelector('.ai-col textarea'); if (ta) { ta.focus(); } this.aiScroll(); } });
+        this.$nextTick(() => { this.layout(); if (this.ai.open) { const ta = this.$el && this.$el.querySelector('.ai-col textarea'); if (ta && !this.phone) { ta.focus(); } this.aiScroll(); } }); // not on a phone: the keyboard would come up over the conversation unasked
       },
       aiClear() {
         this.ai.ask += 1;
@@ -5304,6 +5325,7 @@
         if (!rc || !rc.visible) { this.edit.style = { left: '-9999px', top: '0px' }; return; }
         const meta = f.sh.meta.get(K(this.edit.r, this.edit.c));
         const font = this.cellFont(meta, f.z);
+        if (this.phone) { font.px = Math.max(16, font.px); } // under 16 px an iPhone zooms the page in on the box
         const s = (meta && meta.s) || {};
         const lines = String(this.edit.text).split('\n');
         let need = 0; lines.forEach((ln) => { need = Math.max(need, textWidth(ln, fontCss(s.b, font.px, font.family)) + 12 * f.z); });
@@ -5555,16 +5577,20 @@
       // touch: a tap selects, a long press opens the menu, the scroller scrolls by itself
       gridTouchStart(e) {
         const t = e.touches[0]; if (!t) { return; }
-        this._touch = { x: t.clientX, y: t.clientY, moved: false };
+        this._touch = { x: t.clientX, y: t.clientY, moved: false, el: e.target };
         clearTimeout(this._pressTimer);
         this._pressTimer = setTimeout(() => {
           if (!this._touch || this._touch.moved) { return; }
           const hit = this.hitTest(this._touch.x, this._touch.y);
-          if (hit.kind === 'cell') { if (!inRange(this.selRange(), hit.r, hit.c)) { this.setCur(hit.r, hit.c); } ctxAt = performance.now(); this.openCellCtx(this._touch.x, this._touch.y); }
+          if (hit.kind === 'cell') { if (!inRange(this.selRange(), hit.r, hit.c)) { this.setCur(hit.r, hit.c); } ctxAt = performance.now();
+            // The menu may stand under the finger, and the lift of the finger would press what is there.
+            // Asked of the element touched: redrawn meanwhile, it is not in the page any more.
+            this._touch.el.addEventListener('touchend', (ev) => ev.preventDefault(), { once: true, passive: false });
+            this.openCellCtx(this._touch.x, this._touch.y); }
           this._touch = null;
         }, 550);
       },
-      gridTouchMove(e) { const t = e.touches[0]; if (this._touch && t && (Math.abs(t.clientX - this._touch.x) > 8 || Math.abs(t.clientY - this._touch.y) > 8)) { this._touch.moved = true; clearTimeout(this._pressTimer); } },
+      gridTouchMove(e) { const t = e.touches[0]; if (this._touch && t && (Math.abs(t.clientX - this._touch.x) > 8 || Math.abs(t.clientY - this._touch.y) > 8)) { this._touch.moved = true; clearTimeout(this._pressTimer); if (this.notePop.text) { this.noteTapped(-1, -1); } } },
       gridTouchEnd(e) {
         clearTimeout(this._pressTimer);
         const tc = this._touch; this._touch = null;
@@ -5572,7 +5598,7 @@
         const hit = this.hitTest(tc.x, tc.y);
         if (hit.kind === 'cell') {
           const same = this.sel.cur.r === hit.r && this.sel.cur.c === hit.c;
-          if (same && !this.book.readOnly) { this.startEdit('full'); } else { if (this.edit.on) { this.commitEdit(); } this.setCur(hit.r, hit.c); }
+          if (same && !this.book.readOnly) { this.startEdit('full'); this.noteTapped(-1, -1); } else { if (this.edit.on) { this.commitEdit(); } this.setCur(hit.r, hit.c); this.noteTapped(this.sel.cur.r, this.sel.cur.c); }
           e.preventDefault();
         } else if (hit.kind === 'colhead') { this.selectCols(hit.c, hit.c); } else if (hit.kind === 'rowhead') { this.selectRows(hit.r, hit.r); }
       },
@@ -6746,7 +6772,9 @@
         const list = Array.from(values).sort((a, b) => a.localeCompare(b, 'ja', { numeric: true }));
         const rect = btn.getBoundingClientRect();
         const chosen = f.cols[c] ? new Set(f.cols[c]) : new Set(list);
-        this.filterPop = { open: true, x: Math.min(rect.left, window.innerWidth - 250), y: Math.min(rect.bottom + 2, window.innerHeight - 340), col: c, values: list, checked: chosen };
+        // on a phone it is wider and taller, and keeps below Nextcloud's header
+        const w = this.phone ? 306 : 250; const h = this.phone ? 366 : 340; const least = this.phone ? this.$el.getBoundingClientRect().top + 6 : -Infinity;
+        this.filterPop = { open: true, x: Math.max(this.phone ? 6 : -Infinity, Math.min(rect.left, window.innerWidth - w)), y: Math.max(least, Math.min(rect.bottom + 2, window.innerHeight - h)), col: c, values: list, checked: chosen };
       },
       filterCheck(v, on) { const s = new Set(this.filterPop.checked); if (on) { s.add(v); } else { s.delete(v); } this.filterPop.checked = s; },
       filterCheckAll(on) { this.filterPop.checked = on ? new Set(this.filterPop.values) : new Set(); },
@@ -7267,13 +7295,17 @@
       sheetCtx(e, i) { this.ctx.kind = 'sheet'; this.ctx.sheet = i; this.placeCtx(e.clientX, e.clientY); },
       placeCtx(x, y) {
         this.ctx.open = true; this.ctx.x = x; this.ctx.y = y; this.ctx.flip = false; this.ctx.tall = 0;
-        this.$nextTick(() => {
-          const el = this.$el.querySelector('.cb-ctxmenu'); if (!el) { return; }
-          const r = el.getBoundingClientRect();
-          if (r.right > window.innerWidth - 6) { this.ctx.x = Math.max(6, window.innerWidth - r.width - 6); this.ctx.flip = true; }
-          if (r.height > window.innerHeight - 16) { this.ctx.tall = window.innerHeight - 16; this.ctx.y = 8; }
-          else if (r.bottom > window.innerHeight - 6) { this.ctx.y = Math.max(6, window.innerHeight - r.height - 6); }
-        });
+        this.$nextTick(() => this.fitCtx());
+      },
+      fitCtx() {
+        const el = this.$el.querySelector('.cb-ctxmenu'); if (!el) { return; }
+        const r = el.getBoundingClientRect();
+        if (r.right > window.innerWidth - 6) { this.ctx.x = Math.max(6, window.innerWidth - r.width - 6); this.ctx.flip = true; }
+        // Nextcloud's header is drawn over the app: on a phone the menu keeps below it.
+        const head = this.phone ? this.$el.getBoundingClientRect().top : 0;
+        const room = window.innerHeight - head;
+        if (r.height > room - 16) { this.ctx.tall = room - 16; this.ctx.y = head + 8; }
+        else if (r.bottom > window.innerHeight - 6) { this.ctx.y = Math.max(head + 6, window.innerHeight - r.height - 6); }
       },
       closeCtx() { this.ctx.open = false; },
       closeCtxIfSettled() { const now = window.performance ? window.performance.now() : 0; if (now - ctxAt < 400) { return; } this.closeCtx(); },
@@ -7283,10 +7315,12 @@
         const menu = row.closest('.cb-ctxmenu');
         if (menu) { Array.from(menu.querySelectorAll('.has-sub.open')).forEach((n) => n.classList.remove('open')); }
         if (!was) { row.classList.add('open'); }
+        // on a phone the second menu opens inside the first, which grows by it
+        if (this.phone) { this.$nextTick(() => { this.fitCtx(); if (!was) { this.$nextTick(() => { if (row.scrollIntoView) { row.scrollIntoView({ block: 'nearest' }); } }); } }); }
       },
       placeFly(e) {
         const fly = e.currentTarget.querySelector('.fly'); if (!fly) { return; }
-        if (window.innerWidth <= 560) { fly.style.top = ''; fly.style.bottom = ''; return; }
+        if (this.phone) { fly.style.top = ''; fly.style.bottom = ''; return; }
         fly.style.top = '-6px'; fly.style.bottom = 'auto';
         const measure = () => { const r = fly.getBoundingClientRect(); if (!r.height) { return; } if (r.bottom > window.innerHeight - 8) { fly.style.top = 'auto'; fly.style.bottom = '-6px'; } };
         measure(); window.requestAnimationFrame(measure);
@@ -8168,6 +8202,15 @@
         } else if (this.notePop.text) { this.notePop = { text: '', x: 0, y: 0 }; }
         if (wrap) { wrap.classList.toggle('on-link', !!link); }
       },
+      /** The comment of a cell that was touched: there is no pointer to rest on it. Under the cell, or over it. */
+      noteTapped(r, c) {
+        if (!this.phone) { return; }
+        const sh = this.sheet(); const m = sh && sh.meta.get(K(r, c)); const rc = m && m.note ? this.cellRect(r, c) : null; const wrap = this.$refs.gridwrap;
+        this._hoverKey = -2;
+        if (!rc || !wrap) { if (this.notePop.text) { this.notePop = { text: '', x: 0, y: 0 }; } return; }
+        const w = wrap.clientWidth; const h = wrap.clientHeight; const below = rc.top + rc.h + 6;
+        this.notePop = { text: m.note, x: Math.max(4, Math.min(rc.left, w - 270)), y: below + 60 < h ? below : Math.max(4, rc.top - 66) };
+      },
       gridLeave() { this._hoverKey = -2; if (this.notePop.text) { this.notePop = { text: '', x: 0, y: 0 }; } },
 
       // ---- names for cells and ranges ----
@@ -8585,8 +8628,32 @@
         if (f === '=SUM()') { this.$nextTick(() => { const ed = this.$refs.editor; if (ed) { ed.setSelectionRange(5, 5); } this.edit.caret = 5; this.updateHints(); }); }
       },
 
+      /**
+       * On a phone every tool stands in a strip that scrolls, and a strip cuts off what
+       * hangs out of it: the colours, the borders and the number formats opened and were
+       * nowhere to be seen. So every menu is placed on the window, under its button or
+       * beside the rail, and kept clear of Nextcloud's header, which is drawn over the
+       * app. (As EditBase.)
+       */
+      fitMenuPhone() {
+        const el = this.$el && this.$el.querySelector('.cb-pop > .cb-menu');
+        if (!el) { return; }
+        const margin = 6;
+        const head = this.$el.getBoundingClientRect().top + margin;
+        const foot = window.innerHeight - margin;
+        const btn = el.parentNode.getBoundingClientRect();
+        const rail = el.closest('.cb-rail');
+        el.style.maxHeight = Math.max(120, foot - head) + 'px';
+        const box = el.getBoundingClientRect();
+        const left = rail ? rail.getBoundingClientRect().right + 4 : btn.left;
+        // Under the button if it stands there whole; otherwise as low as it goes.
+        const top = Math.min(rail ? btn.top : btn.bottom + 4, foot - box.height);
+        el.style.left = Math.round(Math.max(margin, Math.min(left, window.innerWidth - box.width - margin))) + 'px';
+        el.style.top = Math.round(Math.max(head, top)) + 'px';
+      },
       // ---- the rail's menus: beside the rail and inside the window (as EditBase's fitMenu) ----
       fitMenu() {
+        if (this.phone) { this.fitMenuPhone(); return; }
         const el = this.$el && this.$el.querySelector('.cb-rail .cb-menu');
         if (!el) { return; }
         const pop = el.closest('.cb-pop'); const rail = el.closest('.cb-rail');
@@ -8829,12 +8896,36 @@
       measureWidth() {
         const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
         this.coarse = coarse;
-        const narrow = window.innerWidth <= 860 || (coarse && window.innerWidth <= 1100);
+        this.phone = !!(window.matchMedia && window.matchMedia(PHONE).matches);
+        const narrow = this.phone || window.innerWidth <= 860 || (coarse && window.innerWidth <= 1100);
         const became = narrow && !this.narrow;
         this.narrow = narrow;
         if (became) { this.sideOpen = false; }
         if (!narrow && !this.sideOpen && window.innerWidth > 1100) { this.sideOpen = true; }
         this.$nextTick(() => this.layout());
+      },
+      /**
+       * A strip of tools with more beyond its edge says so: the stylesheet fades that
+       * edge. An attribute and not a class, for a redraw writes the classes anew. (As EditBase.)
+       */
+      markStrips() {
+        if (!this.$el || (!this.phone && !this._stripsMarked)) { return; }
+        this._stripsMarked = this.phone;
+        Array.from(this.$el.querySelectorAll('.cb-strip, .cb-sheets, .cb-rail, .cb-fp-tabs, .set-tabs')).forEach((el) => {
+          const down = el.classList.contains('cb-rail');
+          // The tab that was opened may lie beyond the edge: brought to the middle, once.
+          const tab = !this.phone || down || el.classList.contains('cb-strip') ? null : el.querySelector('.rename-input') || el.querySelector('.active, .on');
+          if (tab && el._tabShown !== tab) { el._tabShown = tab; el.scrollLeft += tab.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth - tab.offsetWidth) / 2; }
+          const at = down ? el.scrollTop : el.scrollLeft;
+          const over = down ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+          el.toggleAttribute('data-more-back', this.phone && over > 4 && at > 4);
+          el.toggleAttribute('data-more-on', this.phone && over > 4 && at < over - 4);
+        });
+      },
+      markStripsSoon() {
+        if (this._stripsAsked || (!this.phone && !this._stripsMarked)) { return; }
+        this._stripsAsked = true;
+        window.requestAnimationFrame(() => { this._stripsAsked = false; this.markStrips(); });
       },
       async boot() {
         const root = document.getElementById('calcbase-root');
@@ -8920,7 +9011,12 @@
     },
     mounted() {
       this.measureWidth();
-      window.addEventListener('resize', () => { this.measureWidth(); if (this.menu) { this.fitMenu(); } this.scheduleThumbs(); });
+      window.addEventListener('resize', () => { this.measureWidth(); if (this.menu) { this.fitMenu(); } this.scheduleThumbs(); this.markStripsSoon(); });
+      document.addEventListener('scroll', (e) => {
+        const tg = e.target;
+        if (!this.phone || !tg || tg.nodeType !== 1 || !tg.matches('.cb-strip, .cb-sheets, .cb-rail, .cb-fp-tabs, .set-tabs')) { return; }
+        this.markStripsSoon(); if (this.menu) { this.fitMenu(); }
+      }, { capture: true, passive: true });
       if (typeof ResizeObserver === 'function') {
         this._ro = new ResizeObserver(() => this.layout());
         const watchWrap = () => { const w = this.$refs.gridwrap; if (w && this._roTarget !== w) { if (this._roTarget) { this._ro.unobserve(this._roTarget); } this._ro.observe(w); this._roTarget = w; } };
@@ -9009,10 +9105,40 @@
         delete el.dataset.cbTip; delete el.dataset.cbTipOrig;
       });
       ['mousedown', 'keydown', 'wheel'].forEach((ev) => tipRoot.addEventListener(ev, hoverHide, { passive: true }));
+      // A finger does not hover, and most of the tools are a picture with no words: on a
+      // phone a finger held on a button shows the same tooltip, and the button is not
+      // pressed. (As EditBase.)
+      let tipHold = null;
+      let tipHeld = null;
+      const tipDrop = () => {
+        window.clearTimeout(tipHold);
+        tipHold = null;
+        const el = tipHeld;
+        tipHeld = null;
+        if (el) { window.setTimeout(() => el.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })), 1200); }
+      };
+      tipRoot.addEventListener('touchstart', (e) => {
+        tipDrop();
+        const t = this.phone && e.touches && e.touches.length === 1 ? e.touches[0] : null;
+        const el = t && e.target && e.target.closest ? e.target.closest('button[title], label[title]') : null;
+        if (!el || el.closest('.cb-layers, .cb-ctxmenu, .cb-booklist, .cb-sheets .tab')) { return; }
+        tipHold = window.setTimeout(() => {
+          tipHeld = el;
+          el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: t.clientX, clientY: t.clientY }));
+        }, 250);
+      }, { passive: true });
+      tipRoot.addEventListener('touchmove', tipDrop, { passive: true });
+      tipRoot.addEventListener('touchcancel', tipDrop, { passive: true });
+      tipRoot.addEventListener('touchend', (e) => {
+        const box = document.getElementById('cb-hovertip');
+        if (tipHeld && box && box.classList.contains('on')) { e.preventDefault(); }
+        tipDrop();
+      }, { passive: false });
       // for the harness and the browser console: the page's own state
       window.__cbvm = this;
       this.boot();
     },
+    updated() { this.markStripsSoon(); },
   });
   window.__cbtest = { parseBook, buildHtml, refsInFormula, cycleAbs, refSlot, parseTsv, tableFromHtml, paginate, normalisePaper, uis: () => UIS, wb: () => wb };
 

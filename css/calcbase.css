@@ -128,6 +128,9 @@
 .cb-topbar .title-input:focus { border-color: var(--primary); background: var(--surface-2); outline: none; }
 .cb-topbar .state { flex: 0 1 auto; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cb-topbar .state.dirty { color: var(--danger); }
+/* A wrapper for the phone (the end of this file): on any other screen it is not there,
+   and the two rows of tools in it stand in the bar themselves. */
+.cb-strip { display: contents; }
 .cb-topbar .state.ro { color: var(--accent); font-weight: 600; }
 .cb-topbar .grow { flex: 1 1 auto; }
 /* Undo and redo stay side by side when the row folds on a phone. */
@@ -1138,3 +1141,284 @@ body.cb-splitting, body.cb-splitting * { cursor: col-resize !important; user-sel
    is typed into or chosen from, so a row of them lines up (the book's settings). */
 #calcbase-root .cb-field select { background-image: var(--icon-triangle-s-dark); background-repeat: no-repeat; background-position: right 8px center; padding-inline-end: 28px; }
 #calcbase-root .cb-field input[type=text], #calcbase-root .cb-field input[type=number], #calcbase-root .cb-field select { height: 38px; min-height: 38px; box-sizing: border-box; }
+
+/* ---------- smartphones ----------
+   Upright (narrow) or on its side (low, and touched with a finger). The same words are
+   PHONE in js/calcbase.js, which asks the same question. The sheet has the screen: one
+   row for the title, one strip of tools, and nothing else that wraps. The same form as
+   EditBase's. */
+@media (max-width: 620px), (max-height: 480px) and (pointer: coarse) {
+  /* --- the bar at the top: ☰, the title, save and ⋯ --- */
+  #calcbase-root .cb-topbar { gap: 2px 4px; padding: 2px 4px 0; flex-wrap: wrap; }
+  #calcbase-root .cb-topbar > .cb-tb, #calcbase-root .cb-topbar > .cb-btn {
+    flex: 0 0 auto; min-width: 42px; height: 40px; padding: 0 8px; font-size: 16px;
+  }
+  .cb-topbar .title-input { flex: 1 1 60px; height: 40px; min-height: 0; margin: 0; font-size: 16px; padding: 4px 6px; text-overflow: ellipsis; }
+  #calcbase-root .cb-topbar > .cb-aitop { display: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+  /* --- the strips: one row that a finger pushes sideways. An edge with more beyond
+     it is faded (data-more-…, set by markStrips) --- */
+  #calcbase-root .cb-strip, #calcbase-root .cb-modal .cb-fp-tabs, #calcbase-root .set-tabs {
+    display: flex; flex-wrap: nowrap; align-items: center; min-width: 0;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  .cb-strip::-webkit-scrollbar, .cb-rail::-webkit-scrollbar, .cb-sheets::-webkit-scrollbar,
+  .cb-modal .cb-fp-tabs::-webkit-scrollbar, .set-tabs::-webkit-scrollbar { display: none; }
+  #calcbase-root [data-more-back]:not(.cb-rail)::before, #calcbase-root [data-more-on]:not(.cb-rail)::after {
+    content: ""; position: sticky; z-index: 3; flex: 0 0 26px; width: 26px; align-self: stretch; pointer-events: none;
+  }
+  #calcbase-root [data-more-back]:not(.cb-rail)::before { left: 0; order: -9; margin-right: -26px; background: linear-gradient(to right, var(--strip, var(--surface)) 15%, transparent); }
+  #calcbase-root [data-more-on]:not(.cb-rail)::after { right: 0; order: 99; margin-left: -26px; background: linear-gradient(to left, var(--strip, var(--surface)) 15%, transparent); }
+  .cb-strip { flex: 1 1 100%; height: 44px; }
+  #calcbase-root .cb-strip:not(:has(> .headtools)) { display: none; }
+  .cb-topbar .cb-strip > .headtools { display: contents; }
+  .cb-strip > .headtools > * { flex: 0 0 auto; order: 5; }
+  /* What a thumb reaches for first: back, the cell's style, B I U; then the rest as on a wide screen. */
+  #calcbase-root .cb-strip .hist { order: 1; gap: 0; }
+  .cb-topbar .cb-strip .tb-style { order: 2; width: 104px; min-width: 0; height: 38px; min-height: 0; margin: 0 4px 0 2px; padding: 4px 6px; font-size: 16px; }
+  .cb-strip > .fmttools > .cb-tb:nth-child(-n+3) { order: 3; }
+  .cb-strip .grow { display: none; }
+  .cb-topbar .cb-strip .sep { width: 1px; height: 22px; align-self: center; margin: 0 4px; }
+  #calcbase-root .cb-strip .cb-tb, #calcbase-root .cb-fbar .cb-tb, #calcbase-root .cb-find .cb-tb { min-width: 40px; height: 40px; }
+  #calcbase-root .cb-strip .cb-tb.caret { min-width: 30px; }
+  #calcbase-root .cb-strip .style-btn .lbl { display: none; }
+  #calcbase-root .cb-strip .font-btn .fname { max-width: 110px; font-size: 14px; }
+  /* the zoom has its place in the strip again: hidden at 560px while the bars wrapped */
+  .cb-topbar .cb-strip .cb-num, .cb-topbar .cb-strip .cb-num.zoom { display: inline-flex; height: 38px; }
+  #calcbase-root .cb-strip .cb-num .cb-tb { min-width: 34px; height: 36px; }
+  .cb-strip .cb-num input { width: 44px; height: 34px; min-height: 0; margin: 0; font-size: 16px; }
+
+  /* --- the menus: placed on the window (fitMenuPhone), or the strip cuts them off --- */
+  #calcbase-root .cb-pop > .cb-menu {
+    position: fixed; left: 0; top: 0; z-index: 120; max-width: calc(100vw - 12px); overscroll-behavior: contain;
+  }
+  #calcbase-root .cb-menu-item { min-height: 40px; font-size: 15px; }
+  #calcbase-root .cb-menu-item .k, #calcbase-root .cb-menu-item .ex { font-size: 12.5px; }
+  .cb-menu-label, .cb-menu-head { font-size: 12.5px; }
+  #calcbase-root .cb-menu .cb-swatches { grid-template-columns: repeat(6, 38px); gap: 6px; }
+  #calcbase-root .cb-menu .cb-swatches .sw { width: 38px; height: 38px; }
+  #calcbase-root .cb-menu .bgrid .bp { min-width: 56px; min-height: 50px; justify-content: center; font-size: 12px; }
+
+  /* --- the tools down the left: one button wide --- */
+  .cb-rail { width: 46px; padding: 2px; gap: 0; overscroll-behavior-y: contain; scrollbar-width: none; position: relative; }
+  #calcbase-root .cb-rail .cb-tb, #calcbase-root .cb-rail .cb-pop > .cb-tb.text { min-width: 41px; width: 41px; height: 40px; }
+  #calcbase-root .cb-rail .rail-cap {
+    font-size: 11px; font-weight: 600; letter-spacing: 0; line-height: 1.2; padding: 4px 0 2px; margin-top: 1px;
+    text-align: center; white-space: normal; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto;
+  }
+  #calcbase-root .cb-rail[data-more-back]::before, #calcbase-root .cb-rail[data-more-on]::after {
+    content: ""; position: sticky; z-index: 3; flex: 0 0 100%; height: 24px; pointer-events: none;
+  }
+  #calcbase-root .cb-rail[data-more-back]::before { top: -2px; margin-bottom: -24px; background: linear-gradient(to bottom, var(--surface) 15%, transparent); }
+  #calcbase-root .cb-rail[data-more-on]::after { bottom: -2px; margin-top: -24px; background: linear-gradient(to top, var(--surface) 15%, transparent); }
+
+  /* --- the cell's formula: one line of it, whole while it is typed --- */
+  .cb-fbar { align-items: flex-start; gap: 2px; padding: 2px 4px; }
+  .cb-fbar .namebox { flex: 0 0 80px; min-width: 0; height: 38px; min-height: 0; margin: 1px 0; padding: 4px; font-size: 16px; text-overflow: ellipsis; }
+  #calcbase-root .cb-fbar .cb-tb { min-width: 34px; padding: 0 4px; }
+  .cb-fbar .finput { min-width: 0; height: 38px; min-height: 0; margin: 1px 0; padding: 6px 8px; font-size: 16px; line-height: 24px; white-space: pre; }
+  .cb-fbar .finput.tall { min-height: 38px; white-space: pre-wrap; field-sizing: content; }
+  .cb-fbar.editing .namebox, .cb-fbar.editing .sum { display: none; }
+  .cb-hints { max-width: calc(100vw - 8px); font-size: 14px; }
+  #calcbase-root .cb-hints .hint-item { min-height: 40px; }
+
+  /* --- find and replace: what is looked for, what it becomes, and the choice --- */
+  .cb-find { flex: 0 0 auto; gap: 4px; padding: 4px 6px; }
+  .cb-find > * { order: 3; }
+  .cb-find > .ic, .cb-find > .ic + input, .cb-find > .count, .cb-find > .cb-tb { order: 1; }
+  .cb-find > .sep { order: 2; flex: 1 0 100%; height: 0; margin: 0; }
+  .cb-find::before { content: ""; order: 4; flex: 1 0 100%; height: 0; margin-bottom: -4px; }
+  .cb-find > .opt { order: 5; min-height: 32px; gap: 4px; margin-right: 6px; font-size: 13px; }
+  .cb-find > .opt input { margin: 0; }
+  .cb-find > .ic { display: none; }
+  .cb-find input[type=text] { flex: 1 1 60px; min-width: 0; height: 40px; min-height: 0; margin: 0; font-size: 16px; }
+  .cb-find .count { min-width: 0; padding: 0 4px; white-space: nowrap; }
+  #calcbase-root .cb-find .cb-btn { min-height: 40px; }
+
+  /* --- the sheet tabs --- */
+  .cb-sheets { --strip: var(--surface-2); padding: 3px 4px 0; gap: 3px; overscroll-behavior-x: contain; scrollbar-width: none; }
+  #calcbase-root .cb-sheets .tab { min-height: 36px; padding: 6px 14px; font-size: 14px; }
+  #calcbase-root .cb-sheets .add { min-width: 40px; height: 36px; margin: 0; }
+  #calcbase-root .cb-sheets .rename-input { flex: 0 0 auto; height: 36px; min-height: 0; margin: 0; font-size: 16px; }
+  .cb-notepop { font-size: 14px; }
+
+  /* --- the assistant lies over the sheet: under it there were two lines left for it --- */
+  #calcbase-root .cb-shell.narrow .cb-workarea, #calcbase-root .cb-shell.narrow .cb-workarea.aiopen { grid-template-rows: minmax(0, 1fr) auto; }
+  #calcbase-root .cb-shell.narrow .cb-workarea > .ai-col { grid-column: 1 / -1; grid-row: 1; z-index: 45; border-top: 0; font-size: 15px; }
+  #calcbase-root .ai-col .ai-head { min-height: 44px; padding: 2px 4px 2px 12px; }
+  #calcbase-root .ai-col .ai-head .cb-btn.xs { min-width: 40px; height: 40px; }
+  /* shut from the bar at the foot, or from the row at the top on its side */
+  #calcbase-root .ai-col .ai-head .hnd { display: none; }
+  #calcbase-root .ai-head .ai-model { font-size: 12px; }
+  #calcbase-root .ai-msg .did, #calcbase-root .ai-msg .ai-acts, #calcbase-root .ai-copied { font-size: 13px; }
+  #calcbase-root .ai-msgs .ai-msg { max-width: calc(100% - 42px); }
+  #calcbase-root .ai-copy { width: 36px; height: 36px; font-size: 15px; }
+  #calcbase-root .ai-foot { align-items: center; }
+  #calcbase-root .ai-foot textarea { min-height: 44px; margin: 0; font-size: 16px; resize: none; }
+  #calcbase-root .ai-foot .cb-btn { min-height: 44px; }
+  #calcbase-root .ai-thumb button { width: 28px; height: 28px; top: 0; right: 0; }
+
+  /* --- the foot: the assistant's bar, and the line that says what is chosen --- */
+  #calcbase-root .cb-aifoot {
+    grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 36px;
+    border-top: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600;
+  }
+  #calcbase-root .cb-aifoot .hnd { padding: 4px 14px; border-radius: 6px; background: var(--surface-2); font-size: 11px; line-height: 1.4; }
+  .cb-status { gap: 12px; padding: 4px 12px; padding-bottom: max(4px, env(safe-area-inset-bottom)); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .cb-status > span { flex: 0 0 auto; white-space: nowrap; }
+  .cb-status > .paper { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* the name stands at the top; what is chosen has the room, or the paper */
+  .cb-status .fname, .cb-status:has(.stat) .paper { display: none; }
+  .cb-status .zoomv { margin-left: auto; }
+
+  /* --- the list of books --- */
+  .cb-shell.narrow .cb-side { width: min(88vw, 340px); }
+  #calcbase-root .cb-shell.narrow .cb-side .brand { padding: 6px 6px 6px 12px; }
+  #calcbase-root .cb-side .side-close { min-width: 42px; height: 42px; }
+  #calcbase-root .cb-side .cb-btn { min-height: 42px; }
+  #calcbase-root .cb-bookitem .t { font-size: 15px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  #calcbase-root .cb-bookitem .m { font-size: 12.5px; }
+  .cb-side .side-foot { padding: 6px 12px max(6px, env(safe-area-inset-bottom)); }
+
+  /* --- the menu of a long press --- */
+  #calcbase-root .cb-ctxmenu { width: min(320px, calc(100vw - 16px)); max-height: min(72vh, 72dvh); overflow-y: auto; overscroll-behavior: contain; font-size: 15px; }
+  #calcbase-root .cb-ctxmenu .ci { min-height: 40px; padding: 8px 10px; }
+  #calcbase-root .cb-ctxmenu .ci.on { justify-content: flex-start; gap: 4px; }
+  .cb-ctxmenu .has-sub { flex-wrap: wrap; }
+  #calcbase-root .cb-ctxmenu .has-sub > .s { margin-left: auto; font-size: 16px; }
+  .cb-ctxmenu .fly, .cb-ctxmenu.flip .fly, .cb-ctxmenu.tall .fly {
+    position: static; flex: 1 0 100%; min-width: 0; margin: 4px 0 2px; max-height: none;
+    border: 0; border-left: 2px solid var(--border); border-radius: 0; box-shadow: none; padding: 0 0 0 8px;
+  }
+  .cb-ctxmenu .hd { max-width: none; font-size: 13px; }
+  #calcbase-root .cb-ctxmenu .cb-swatches.cat { display: grid; grid-template-columns: repeat(auto-fill, 36px); gap: 8px; }
+  #calcbase-root .cb-ctxmenu .cb-swatches.cat .sw { width: 36px; height: 36px; }
+  .cb-filterpop { width: min(300px, calc(100vw - 12px)); max-width: calc(100vw - 12px); font-size: 15px; }
+  .cb-filterpop .list { max-height: max(80px, min(240px, 100dvh - var(--header-height, 50px) - 130px)); }
+  .cb-filterpop .it { min-height: 40px; padding: 4px 6px; overflow-wrap: anywhere; }
+  .cb-filterpop .it input { width: 20px; height: 20px; flex: 0 0 auto; }
+  #calcbase-root .cb-filterpop .cb-btn { min-height: 40px; }
+
+  /* --- the dialogs: the whole width, under Nextcloud's header (it is drawn over the
+     app). The heading and the buttons stay where they are and the middle scrolls. A
+     short one stands at the top, where the keyboard does not cover its buttons. --- */
+  .cb-modal-back { inset: var(--header-height, 50px) 0 0 0; padding: 0; align-items: flex-start; }
+  #calcbase-root .cb-modal-back > .cb-modal {
+    display: flex; flex-direction: column; width: 100% !important; max-width: none; max-height: 100%; overflow: hidden;
+    border-radius: 0 0 14px 14px;
+  }
+  #calcbase-root .cb-modal-back > .cb-tabbed, #calcbase-root .cb-modal-back > .cb-fonts, #calcbase-root .cb-modal-back > .cb-cellprops,
+  #calcbase-root .cb-modal-back > .cb-settings, #calcbase-root .cb-modal-back > .cb-docset, #calcbase-root .cb-modal-back > .cb-styles { height: 100%; border-radius: 0; }
+  .cb-modal > h3, .cb-modal > .foot, .cb-modal > .cb-fp-tabs, .cb-modal > .set-head { flex: 0 0 auto; }
+  .cb-modal > h3 { padding: 12px 14px 8px; font-size: 17px; overflow-wrap: anywhere; }
+  #calcbase-root .cb-modal > .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 14px 10px; }
+  #calcbase-root .cb-modal > .foot { flex-wrap: wrap; padding: 8px 14px max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+  #calcbase-root .cb-modal .cb-btn { min-height: 40px; }
+  #calcbase-root .cb-modal .cb-tb { min-width: 40px; height: 40px; }
+  #calcbase-root .cb-modal input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),
+  #calcbase-root .cb-modal select, #calcbase-root .cb-modal textarea { font-size: 16px; }
+  #calcbase-root .cb-modal input:not([type=checkbox]):not([type=radio]):not([type=range]), #calcbase-root .cb-modal select { min-height: 40px; }
+  #calcbase-root .cb-modal input[type=checkbox], #calcbase-root .cb-modal input[type=radio] { width: 20px; height: 20px; flex: 0 0 auto; }
+  #calcbase-root .cb-modal .opt { min-height: 40px; font-size: 15px; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+  .cb-field label, .cb-tip { font-size: 13px; }
+  .cb-row { gap: 0 10px; }
+  .cb-row > * { min-width: 130px; flex-basis: 130px; }
+  /* the tabs: one strip, not two rows */
+  #calcbase-root .cb-modal .cb-fp-tabs { padding: 0 8px; align-items: stretch; }
+  #calcbase-root .cb-modal .cb-fp-tab { flex: 0 0 auto; min-height: 40px; padding: 7px 12px; font-size: 14.5px; white-space: nowrap; }
+  #calcbase-root .set-tabs { align-items: stretch; border-bottom: 2px solid var(--primary); }
+  #calcbase-root .set-tab { flex: 1 0 auto; min-height: 42px; padding: 8px 12px; border-radius: 8px 8px 0 0; margin: 0 -1px 0 0; font-size: 14px; overflow: visible; }
+  #calcbase-root .set-tab.active::after { bottom: 0; }
+
+  /* the format of the cells */
+  #calcbase-root .cb-nf-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); max-height: none; overflow: hidden; }
+  #calcbase-root .cb-nf-cat { min-height: 40px; padding: 6px 8px; font-size: 14.5px; }
+  #calcbase-root .cb-nf-examples { max-height: none; overflow: visible; }
+  #calcbase-root .cb-nf-ex { flex: 0 0 auto; min-height: 40px; font-size: 14px; }
+  #calcbase-root .cb-nf-ex code { font-size: 13px; overflow-wrap: anywhere; }
+  #calcbase-root .cb-bd-st { min-height: 40px; font-size: 14px; }
+  #calcbase-root .cb-fillpick .cb-swatches { grid-template-columns: repeat(auto-fill, 38px); gap: 7px; }
+  #calcbase-root .cb-fillpick .cb-swatches .sw { width: 38px; height: 38px; }
+  #calcbase-root .cb-fontpick .it { min-height: 40px; font-size: 15px; }
+  /* Nextcloud's padding left of a colour only a line in the middle of its box */
+  #calcbase-root .cb-modal input[type=color] { flex: 0 0 56px; width: 56px; height: 40px; min-height: 40px; margin: 0; padding: 3px; }
+  #calcbase-root .cb-modal input[type=date] { width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--text); }
+  .cb-modal textarea[readonly] { height: max(180px, 100dvh - var(--header-height, 50px) - 200px); }
+  .cb-modal .cb-fxlist .it, .cb-modal .fp-item { min-height: 40px; }
+  /* the typefaces: the name first, what kind it is under it where one line does not hold both */
+  #calcbase-root .cb-fonts .font-search { padding: 0 10px; }
+  #calcbase-root .cb-fonts .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #calcbase-root .cb-fonts .chip { flex: 0 0 auto; min-height: 36px; padding: 4px 13px; font-size: 14px; }
+  #calcbase-root .cb-fonts .chips select { min-width: 0; flex: 1 1 auto; }
+  #calcbase-root .cb-fonts .chips .count { flex: 0 0 auto; }
+  #calcbase-root .font-list { max-height: none; }
+  #calcbase-root .font-item { flex-wrap: wrap; gap: 0 10px; min-height: 44px; }
+  #calcbase-root .font-item .nm { flex: 1 1 auto; max-width: 100%; }
+  #calcbase-root .font-item .meta { font-size: 12.5px; }
+  /* the people and the versions */
+  #calcbase-root .cb-people li, #calcbase-root .cb-versions li { gap: 4px 8px; }
+  #calcbase-root .cb-people .who { flex-basis: 110px; }
+  #calcbase-root .cb-people .nm { font-size: 15px; white-space: normal; overflow-wrap: anywhere; }
+  #calcbase-root .cb-people .id { font-size: 12px; }
+  #calcbase-root .cb-people .cb-btn, #calcbase-root .cb-versions .cb-btn, #calcbase-root .cb-checks .cb-btn { padding: 3px 8px; font-size: 13.5px; }
+  #calcbase-root .cb-versions .cb-btn:last-child, #calcbase-root .cb-people .cb-btn:last-child { margin-left: auto; }
+  #calcbase-root .cb-versions li { font-size: 14px; }
+  /* lists of a word and what it means: Nextcloud sets every dt 130px wide, to the right */
+  #calcbase-root .cb-keys, #calcbase-root .cb-props { gap: 6px 12px; }
+  #calcbase-root .cb-keys { grid-template-columns: minmax(0, 42%) minmax(0, 1fr); font-size: 14px; }
+  #calcbase-root .cb-keys dt, #calcbase-root .cb-props dt { width: auto; text-align: start; }
+  #calcbase-root .cb-keys dt { padding: 3px 7px; white-space: normal; font-size: 12.5px; align-self: start; }
+  #calcbase-root .cb-props dt { padding: 4px 0; font-size: 13px; }
+  #calcbase-root .cb-keys dd, #calcbase-root .cb-props dd { padding: 3px 0; font-size: 14.5px; }
+
+  /* --- ⋯: a menu under its button --- */
+  .cb-modal-back:has(> .cb-more) { justify-content: flex-end; padding: 46px 6px 6px; }
+  #calcbase-root .cb-modal-back > .cb-more { width: min(330px, 100%) !important; border-radius: 14px; }
+  #calcbase-root .cb-more .cb-btn { flex: 0 0 auto; justify-content: flex-start; text-align: left; }
+  #calcbase-root .cb-more .cb-menu-books { flex: 0 0 auto; max-height: none; overflow: visible; }
+
+  /* --- the notice --- */
+  .cb-toast { left: 12px; right: 12px; bottom: 76px; max-width: none; transform: none; text-align: center; overflow-wrap: anywhere; }
+}
+
+/* On its side: the title and the tools share one row, there is no line at the foot,
+   and the assistant is opened from the row at the top. */
+@media (max-height: 480px) and (pointer: coarse) {
+  #calcbase-root .cb-topbar > .cb-aitop { display: inline-flex; }
+  #calcbase-root .cb-topbar > .cb-aitop.on { color: var(--primary); }
+  #calcbase-root .cb-aifoot, .cb-status { display: none; }
+  .cb-toast { bottom: 12px; }
+}
+@media (min-width: 621px) and (max-height: 480px) and (pointer: coarse) {
+  #calcbase-root .cb-topbar { flex-wrap: nowrap; padding-bottom: 2px; }
+  .cb-topbar .title-input { flex: 0 1 150px; min-width: 70px; }
+  .cb-topbar .title-input:focus { flex-basis: 300px; }
+  .cb-strip { flex: 1 1 0; height: 40px; }
+  .cb-fbar { padding: 0 4px; }
+  #calcbase-root .cb-fbar .cb-tb, .cb-fbar .namebox, .cb-fbar .finput { height: 36px; }
+  .cb-fbar .finput { padding: 5px 8px; }
+  .cb-sheets { padding-top: 1px; }
+  #calcbase-root .cb-sheets .tab, #calcbase-root .cb-sheets .rename-input { min-height: 32px; height: 32px; padding: 4px 14px; }
+  #calcbase-root .cb-sheets .add { height: 32px; }
+  .cb-find { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .cb-find::before { display: none; }
+  .cb-find > * { flex: 0 0 auto; order: 0 !important; }
+  .cb-find > .sep { flex: 0 0 1px; height: 22px; }
+  .cb-find input[type=text] { flex: 1 0 110px; }
+  .cb-find > .opt { white-space: nowrap; }
+  #calcbase-root .cb-find > .cb-tb:last-child { position: sticky; right: -6px; background: var(--surface); }
+  #calcbase-root .cb-shell.narrow .cb-workarea > .ai-col { margin-left: 40%; width: 60% !important; border-left: 1px solid var(--border); }
+  /* the list of books: its buttons in one row, the list has the height */
+  .cb-shell.narrow .cb-side { width: min(70vw, 460px); }
+  #calcbase-root .cb-shell.narrow .cb-side .brand { padding: 0 6px 0 12px; }
+  .cb-side .side-actions { flex-direction: row; padding: 6px 12px; }
+  .cb-side .side-actions > * { flex: 1 1 0; }
+  /* the dialogs: the heading and the tabs in one row */
+  #calcbase-root .cb-modal-back > .cb-modal:has(> .cb-fp-tabs) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .cb-modal:has(> .cb-fp-tabs) > .body, .cb-modal:has(> .cb-fp-tabs) > .foot { grid-column: 1 / -1; }
+  .cb-modal > h3 { padding: 8px 14px; }
+  .cb-modal:has(> .cb-fp-tabs) > h3 { align-self: center; border-bottom: 0; }
+  #calcbase-root .set-head { padding: 4px 14px; }
+  #calcbase-root .set-head .dim { display: none; }
+  #calcbase-root .cb-modal > .foot { padding: 4px 14px max(4px, env(safe-area-inset-bottom)); }
+}
