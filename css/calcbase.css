@@ -470,7 +470,11 @@
   }
   #calcbase-root .ai-foot .ai-photo:disabled { opacity: .4; cursor: default; }
   #calcbase-root .ai-foot .ai-photo svg { display: block; }
+  #calcbase-root .ai-foot .ai-photo.wait { opacity: 1; }
+  #calcbase-root .ai-foot .ai-photo.wait svg { display: none; }
+  #calcbase-root .ai-foot .ai-photo.wait::after { content: ''; width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: cb-photo-wait .8s linear infinite; }
 }
+@keyframes cb-photo-wait { to { transform: rotate(1turn); } }
 #calcbase-root .ai-col.is-drop { outline: 2px dashed var(--primary); outline-offset: -4px; }
 #calcbase-root .ai-msg.user .ai-imgs { margin: 0 0 3px; padding: 5px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
 #calcbase-root .ai-msg .ai-bubble:empty { display: none; }

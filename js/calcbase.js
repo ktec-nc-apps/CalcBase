@@ -2394,11 +2394,11 @@
           <p class="ai-attnote" v-if="ai.attNote" role="alert">{{ ai.attNote }}</p>
         </div>
         <!-- A finger has neither Ctrl+V nor anything to drop: this button asks the phone for its photos. -->
-        <button type="button" class="ai-photo" v-if="ai.imagesOk" @click="$refs.aiFile.click()" :disabled="!ai.ready" :title="t('Add images')" :aria-label="t('Add images')"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.6"/><circle cx="5.4" cy="6.2" r="1.15"/><path d="M2.2 11.8l3.4-3.1 2.4 2.1 2.9-3 3 3"/></svg></button>
+        <button type="button" class="ai-photo" :class="{ wait: ai.adding }" v-if="ai.imagesOk" @click="$refs.aiFile.click()" :disabled="!ai.ready || ai.adding" :title="t('Add images')" :aria-label="t('Add images')"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.6"/><circle cx="5.4" cy="6.2" r="1.15"/><path d="M2.2 11.8l3.4-3.1 2.4 2.1 2.9-3 3 3"/></svg></button>
         <input type="file" ref="aiFile" v-if="ai.imagesOk" multiple accept="image/jpeg,image/png,image/gif,image/webp" style="display:none" @change="aiPicked">
         <textarea v-model="ai.input" rows="2" :placeholder="ai.ready ? t('Message to the assistant…') : aiNotReady()" :disabled="!ai.ready"
           @keydown="aiKey($event)" @paste="aiPaste" @compositionstart="ai.composing = true" @compositionend="ai.composing = false"></textarea>
-        <button class="cb-btn primary" @click="aiSend" :disabled="ai.busy || !ai.ready || (!ai.input.trim() && !ai.images.length)">{{ t('Send') }}</button>
+        <button class="cb-btn primary" @click="aiSend" :disabled="ai.busy || ai.adding || !ai.ready || (!ai.input.trim() && !ai.images.length)">{{ t('Send') }}</button>
       </div>
     </aside>
     </div>
@@ -3727,7 +3727,7 @@
         // The AI assistant: shown only when AI-Hub is there and the administrator allows this person.
         ai: { show: false, ready: false, reason: '', model: '', open: false, msgs: [], input: '', busy: false, error: '', composing: false, ask: 0, read: [], busyText: '',
           // images waiting to go with the next question; whether this AI connection takes images
-          images: [], attNote: '', drop: false, imagesOk: false },
+          images: [], attNote: '', adding: false, drop: false, imagesOk: false },
         // ---- phase 2: the chrome as EditBase's ----
         // the categories (folders inside the save folder) and how the list is laid out
         folders: [], openCat: '', catColours: {}, bookOrder: {}, naming: false, catNew: '',
@@ -4925,11 +4925,17 @@
         e.preventDefault();
         this.aiAddFiles(Array.from(e.dataTransfer.files || []));
       },
-      /** Photos chosen with the button. The box is emptied, so that the same photo can be chosen again after × has taken it off. */
-      aiPicked(e) {
+      /**
+       * Photos chosen with the button. The box is emptied, so that the same photo can be chosen
+       * again after × has taken it off. A phone takes a moment to make large photos smaller: until
+       * then nothing is sent, or the question would go without them.
+       */
+      async aiPicked(e) {
         const files = Array.from(e.target.files || []);
         e.target.value = '';
-        if (files.length) { this.aiAddFiles(files); }
+        if (!files.length) { return; }
+        this.ai.adding = true;
+        try { await this.aiAddFiles(files); } finally { this.ai.adding = false; }
       },
       /**
        * Add images to the question: PNG, JPEG, GIF or WebP, up to 4, at most 5 MB each. A photo
@@ -7323,7 +7329,7 @@
       async aiSend() {
         const text = this.ai.input.trim();
         const images = this.ai.images.slice();
-        if ((!text && !images.length) || this.ai.busy || !this.ai.ready) { return; }
+        if ((!text && !images.length) || this.ai.busy || this.ai.adding || !this.ai.ready) { return; }
         this.ai.input = ''; this.ai.error = ''; this.ai.images = []; this.ai.attNote = '';
         this.ai.msgs.push({ role: 'user', text, images: images.map((im) => ({ url: im.url, name: im.name })) });
         this.aiScroll();
