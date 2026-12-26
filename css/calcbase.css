@@ -1330,8 +1330,8 @@ body.cb-splitting, body.cb-splitting * { cursor: col-resize !important; user-sel
   .cb-row > * { min-width: 130px; flex-basis: 130px; }
   /* a choice whose words do not fit half the width, and the column beside its order */
   .cb-row > .long { flex-basis: min(100%, 270px); }
-  .cb-row > .lead { flex: 3 1 170px; }
-  .cb-row > .lead + .cb-field { min-width: 105px; flex-basis: 105px; }
+  .cb-row > .lead { flex: 3 1 150px; }
+  .cb-row > .lead + .cb-field { min-width: 120px; flex-basis: 120px; }
   .cb-verview { max-height: min(260px, 45dvh); }
   /* the tabs: one strip, not two rows */
   #calcbase-root .cb-modal .cb-fp-tabs { padding: 0 8px; align-items: stretch; }
