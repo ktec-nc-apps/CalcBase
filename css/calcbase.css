@@ -1465,3 +1465,9 @@ body.cb-splitting, body.cb-splitting * { cursor: col-resize !important; user-sel
   #calcbase-root .set-head .dim { display: none; }
   #calcbase-root .cb-modal > .foot { padding: 4px 14px max(4px, env(safe-area-inset-bottom)); }
 }
+
+/* ---------- A tablet on its side ----------
+   The assistant leaves the sheet more than it takes: at its usual width three columns were to be seen. */
+@media (min-width: 621px) and (min-height: 481px) and (pointer: coarse) {
+  #calcbase-root .cb-shell:not(.narrow) .ai-col { max-width: 34vw; }
+}

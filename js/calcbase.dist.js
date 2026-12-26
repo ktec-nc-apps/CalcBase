@@ -21721,6 +21721,8 @@ return function render(_ctx, _cache) {
         const el = this.$el.querySelector('.cb-ctxmenu'); if (!el) { return; }
         const r = el.getBoundingClientRect();
         if (r.right > window.innerWidth - 6) { this.ctx.x = Math.max(6, window.innerWidth - r.width - 6); this.ctx.flip = true; }
+        // on a tablet the second menu (.fly, 224px and its edge) opens on the side where it can be seen whole
+        else if (this.coarse && !this.phone && r.right + 230 > window.innerWidth && r.left > window.innerWidth - r.right) { this.ctx.flip = true; }
         // Nextcloud's header is drawn over the app: on a phone the menu keeps below it.
         const head = this.phone ? this.$el.getBoundingClientRect().top : 0;
         const room = window.innerHeight - head;
@@ -23075,7 +23077,13 @@ return function render(_ctx, _cache) {
       fitMenu() {
         if (this.phone) { this.fitMenuPhone(); return; }
         const el = this.$el && this.$el.querySelector('.cb-rail .cb-menu');
-        if (!el) { return; }
+        if (!el) {
+          // a menu of the bar opens at its button; on a tablet, near the right edge, it is moved in until it can be seen whole
+          const m = this.coarse && this.$el && this.$el.querySelector('.cb-pop > .cb-menu:not(.right)'); if (!m) { return; }
+          const over = m.getBoundingClientRect().right - (window.innerWidth - 8);
+          if (over > 0) { m.style.left = -Math.ceil(over) + 'px'; }
+          return;
+        }
         const pop = el.closest('.cb-pop'); const rail = el.closest('.cb-rail');
         if (!pop || !rail) { return; }
         const btn = (pop.querySelector('button') || pop).getBoundingClientRect();
