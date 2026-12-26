@@ -2369,7 +2369,7 @@
       </div>
       <div class="ai-msgs" ref="aiMsgs">
         <p class="ai-hint" v-if="!ai.msgs.some((m) => !m.hidden)">{{ t('Ask how to do something in CalcBase, or say what to change in this book: the assistant can write into cells.') }}</p>
-        <p class="ai-hint" v-if="!ai.msgs.some((m) => !m.hidden) && ai.imagesOk">{{ t('You can also paste (Ctrl+V) or drop images here.') }}</p>
+        <p class="ai-hint ai-by-key" v-if="!ai.msgs.some((m) => !m.hidden) && ai.imagesOk">{{ t('You can also paste (Ctrl+V) or drop images here.') }}</p>
         <!-- Each message can be copied as it stands (the owner, 2026-10-06): the button shows while
              the pointer is on the message; images sent with a question are shown small above its words. -->
         <template v-for="(m, i) in ai.msgs" :key="i">

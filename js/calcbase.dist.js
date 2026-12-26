@@ -11007,7 +11007,7 @@ const _hoisted_290 = {
 }
 const _hoisted_291 = {
   key: 1,
-  class: "ai-hint"
+  class: "ai-hint ai-by-key"
 }
 const _hoisted_292 = {
   key: 0,

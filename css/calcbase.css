@@ -401,6 +401,8 @@
 #calcbase-root .ai-head .hnd:hover { background: var(--primary); color: var(--primary-ink, #fff); }
 #calcbase-root .ai-msgs { flex: 1 1 auto; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 #calcbase-root .ai-hint { color: var(--muted); margin: 4px 0; }
+/* a phone or tablet has neither Ctrl+V nor anything to drop */
+@media (pointer: coarse) { #calcbase-root .ai-hint.ai-by-key { display: none; } }
 #calcbase-root .ai-msg { display: flex; flex-direction: column; max-width: 92%; }
 #calcbase-root .ai-msg.user { align-self: flex-end; align-items: flex-end; }
 #calcbase-root .ai-msg.assistant { align-self: flex-start; }
