@@ -3,6 +3,17 @@
 All notable changes to CalcBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.9] — 2026-12-27
+
+Photos for the AI assistant, taken with a phone, a better screen on a tablet, and menus that stay on the screen. No calculation changes. (スマートフォンの写真を、AI アシスタントに送れるようになりました。タブレットの画面を改良し、メニューが画面からはみ出さないようにしました。計算は、何も変わりません。)
+
+### Added
+- On a smartphone or tablet, the AI assistant has a button to choose photos, up to four at a time. (スマートフォンやタブレットでは、AI アシスタントに写真を選ぶボタンが出ます。一度に 4 枚まで送れます。)
+
+### Fixed
+- The menu of number formats and the second menu of the right-click menu stay on the screen. They could run off its right edge, and in a low window the second menu was not to be seen at all. (表示形式のメニューと、右クリックメニューの 2 段目が、画面の中に収まります。これまでは、右にはみ出すことがあり、高さの低いウィンドウでは 2 段目がまったく見えませんでした。)
+- On a tablet held sideways, the AI assistant leaves more room for the sheet. (横向きのタブレットで、AI アシスタントを開いたときに、シートが広く見えます。)
+
 ## [0.1.8] — 2026-12-26
 
 CalcBase with a finger: select a range, set the width of a column and use the filter on a smartphone or tablet. Nothing changes with a mouse, and no calculation changes. (スマートフォンやタブレットで、範囲の選択、列の幅の変更、フィルターの操作が、指でできるようになりました。マウスでの操作と計算は、何も変わりません。)
