@@ -144,6 +144,7 @@ OC.L10N.register(
     "Copied": "Kopiert",
     "Thinking…": "Denkt nach…",
     "Remove image": "Bild entfernen",
+    "Add images": "Bilder hinzufügen",
     "Message to the assistant…": "Nachricht an den Assistenten…",
     "Send": "Senden",
     "Choose a book on the left, or make a new one.": "Wählen Sie links eine Arbeitsmappe aus oder erstellen Sie eine neue.",
@@ -1537,7 +1538,6 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "das Format muss csv, ods oder xlsx sein",
     "a part of that file is larger than 32 MB when unpacked": "ein Teil dieser Datei ist entpackt größer als 32 MB",
     "that file is larger than 96 MB when unpacked": "diese Datei ist entpackt größer als 96 MB",
-    "a part of that file is larger than it says it is": "ein Teil dieser Datei ist größer, als er angibt",
-    "Add images": "Bilder hinzufügen"
+    "a part of that file is larger than it says it is": "ein Teil dieser Datei ist größer, als er angibt"
 },
 "nplurals=2; plural=(n != 1);");

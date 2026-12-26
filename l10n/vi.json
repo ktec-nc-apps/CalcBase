@@ -143,6 +143,7 @@
         "Copied": "Đã sao chép",
         "Thinking…": "Đang suy nghĩ…",
         "Remove image": "Gỡ hình ảnh",
+        "Add images": "Thêm hình ảnh",
         "Message to the assistant…": "Tin nhắn gửi trợ lý…",
         "Send": "Gửi",
         "Choose a book on the left, or make a new one.": "Chọn một sổ làm việc ở bên trái, hoặc tạo sổ mới.",
@@ -1536,8 +1537,7 @@
         "the format must be csv, ods or xlsx": "định dạng phải là csv, ods hoặc xlsx",
         "a part of that file is larger than 32 MB when unpacked": "một phần của tệp đó lớn hơn 32 MB khi giải nén",
         "that file is larger than 96 MB when unpacked": "tệp đó lớn hơn 96 MB khi giải nén",
-        "a part of that file is larger than it says it is": "một phần của tệp đó lớn hơn kích thước nó khai báo",
-        "Add images": "Thêm hình ảnh"
+        "a part of that file is larger than it says it is": "một phần của tệp đó lớn hơn kích thước nó khai báo"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }

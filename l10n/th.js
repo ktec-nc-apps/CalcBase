@@ -144,6 +144,7 @@ OC.L10N.register(
     "Copied": "คัดลอกแล้ว",
     "Thinking…": "กำลังคิด…",
     "Remove image": "เอารูปภาพออก",
+    "Add images": "เพิ่มรูปภาพ",
     "Message to the assistant…": "ข้อความถึงผู้ช่วย…",
     "Send": "ส่ง",
     "Choose a book on the left, or make a new one.": "เลือกเวิร์กบุ๊กทางด้านซ้าย หรือสร้างใหม่",
@@ -1537,7 +1538,6 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "รูปแบบต้องเป็น csv, ods หรือ xlsx",
     "a part of that file is larger than 32 MB when unpacked": "ส่วนหนึ่งของไฟล์นั้นใหญ่กว่า 32 MB เมื่อแตกไฟล์",
     "that file is larger than 96 MB when unpacked": "ไฟล์นั้นใหญ่กว่า 96 MB เมื่อแตกไฟล์",
-    "a part of that file is larger than it says it is": "ส่วนหนึ่งของไฟล์นั้นใหญ่กว่าที่ระบุไว้",
-    "Add images": "เพิ่มรูปภาพ"
+    "a part of that file is larger than it says it is": "ส่วนหนึ่งของไฟล์นั้นใหญ่กว่าที่ระบุไว้"
 },
 "nplurals=1; plural=0;");

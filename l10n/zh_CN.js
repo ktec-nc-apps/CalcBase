@@ -144,6 +144,7 @@ OC.L10N.register(
     "Copied": "已复制",
     "Thinking…": "思考中…",
     "Remove image": "移除图片",
+    "Add images": "添加图片",
     "Message to the assistant…": "给助手的消息…",
     "Send": "发送",
     "Choose a book on the left, or make a new one.": "在左侧选择一个工作簿，或新建一个。",
@@ -1537,7 +1538,6 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "格式必须是 csv、ods 或 xlsx",
     "a part of that file is larger than 32 MB when unpacked": "该文件的某个部分解压后超过 32 MB",
     "that file is larger than 96 MB when unpacked": "该文件解压后超过 96 MB",
-    "a part of that file is larger than it says it is": "该文件的某个部分比其声明的更大",
-    "Add images": "添加图片"
+    "a part of that file is larger than it says it is": "该文件的某个部分比其声明的更大"
 },
 "nplurals=1; plural=0;");

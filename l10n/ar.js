@@ -144,6 +144,7 @@ OC.L10N.register(
     "Copied": "تم النسخ",
     "Thinking…": "يفكر…",
     "Remove image": "إزالة الصورة",
+    "Add images": "إضافة صور",
     "Message to the assistant…": "رسالة إلى المساعد…",
     "Send": "إرسال",
     "Choose a book on the left, or make a new one.": "اختر مصنفًا من اليسار، أو أنشئ مصنفًا جديدًا.",
@@ -1537,7 +1538,6 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "يجب أن يكون التنسيق csv أو ods أو xlsx",
     "a part of that file is larger than 32 MB when unpacked": "جزء من ذلك الملف أكبر من 32 ميغابايت بعد فك ضغطه",
     "that file is larger than 96 MB when unpacked": "ذلك الملف أكبر من 96 ميغابايت بعد فك ضغطه",
-    "a part of that file is larger than it says it is": "جزء من ذلك الملف أكبر من الحجم المعلن له",
-    "Add images": "إضافة صور"
+    "a part of that file is larger than it says it is": "جزء من ذلك الملف أكبر من الحجم المعلن له"
 },
 "nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5);");

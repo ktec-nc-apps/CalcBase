@@ -143,6 +143,7 @@
         "Copied": "Kopyalandı",
         "Thinking…": "Düşünüyor…",
         "Remove image": "Görüntüyü kaldır",
+        "Add images": "Görüntü ekle",
         "Message to the assistant…": "Asistana mesaj…",
         "Send": "Gönder",
         "Choose a book on the left, or make a new one.": "Soldan bir çalışma kitabı seçin ya da yenisini oluşturun.",
@@ -1536,8 +1537,7 @@
         "the format must be csv, ods or xlsx": "biçim csv, ods veya xlsx olmalıdır",
         "a part of that file is larger than 32 MB when unpacked": "o dosyanın bir parçası açıldığında 32 MB'tan büyük",
         "that file is larger than 96 MB when unpacked": "o dosya açıldığında 96 MB'tan büyük",
-        "a part of that file is larger than it says it is": "o dosyanın bir parçası belirttiğinden daha büyük",
-        "Add images": "Görüntü ekle"
+        "a part of that file is larger than it says it is": "o dosyanın bir parçası belirttiğinden daha büyük"
     },
     "pluralForm": "nplurals=2; plural=(n > 1);"
 }

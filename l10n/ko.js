@@ -144,6 +144,7 @@ OC.L10N.register(
     "Copied": "복사됨",
     "Thinking…": "생각 중…",
     "Remove image": "이미지 제거",
+    "Add images": "이미지 추가",
     "Message to the assistant…": "도우미에게 보낼 메시지…",
     "Send": "보내기",
     "Choose a book on the left, or make a new one.": "왼쪽에서 통합 문서를 선택하거나 새로 만드세요.",
@@ -1537,7 +1538,6 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "형식은 csv, ods 또는 xlsx여야 합니다",
     "a part of that file is larger than 32 MB when unpacked": "그 파일의 일부가 압축을 풀면 32 MB를 넘습니다",
     "that file is larger than 96 MB when unpacked": "그 파일은 압축을 풀면 96 MB를 넘습니다",
-    "a part of that file is larger than it says it is": "그 파일의 일부가 표시된 크기보다 큽니다",
-    "Add images": "이미지 추가"
+    "a part of that file is larger than it says it is": "그 파일의 일부가 표시된 크기보다 큽니다"
 },
 "nplurals=1; plural=0;");

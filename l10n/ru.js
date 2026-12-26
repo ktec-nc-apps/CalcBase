@@ -144,6 +144,7 @@ OC.L10N.register(
     "Copied": "Скопировано",
     "Thinking…": "Думаю…",
     "Remove image": "Убрать изображение",
+    "Add images": "Добавить изображения",
     "Message to the assistant…": "Сообщение ассистенту…",
     "Send": "Отправить",
     "Choose a book on the left, or make a new one.": "Выберите книгу слева или создайте новую.",
@@ -1537,7 +1538,6 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "формат должен быть csv, ods или xlsx",
     "a part of that file is larger than 32 MB when unpacked": "часть этого файла после распаковки больше 32 МБ",
     "that file is larger than 96 MB when unpacked": "этот файл после распаковки больше 96 МБ",
-    "a part of that file is larger than it says it is": "часть этого файла больше, чем в ней указано",
-    "Add images": "Добавить изображения"
+    "a part of that file is larger than it says it is": "часть этого файла больше, чем в ней указано"
 },
 "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);");

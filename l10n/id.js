@@ -144,6 +144,7 @@ OC.L10N.register(
     "Copied": "Disalin",
     "Thinking…": "Berpikir…",
     "Remove image": "Hapus gambar",
+    "Add images": "Tambah gambar",
     "Message to the assistant…": "Pesan untuk asisten…",
     "Send": "Kirim",
     "Choose a book on the left, or make a new one.": "Pilih buku kerja di sebelah kiri, atau buat yang baru.",
@@ -1537,7 +1538,6 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "format harus csv, ods, atau xlsx",
     "a part of that file is larger than 32 MB when unpacked": "sebagian file itu lebih besar dari 32 MB setelah diekstrak",
     "that file is larger than 96 MB when unpacked": "file itu lebih besar dari 96 MB setelah diekstrak",
-    "a part of that file is larger than it says it is": "sebagian file itu lebih besar dari yang dinyatakannya",
-    "Add images": "Tambah gambar"
+    "a part of that file is larger than it says it is": "sebagian file itu lebih besar dari yang dinyatakannya"
 },
 "nplurals=1; plural=0;");

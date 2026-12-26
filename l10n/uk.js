@@ -144,6 +144,7 @@ OC.L10N.register(
     "Copied": "Скопійовано",
     "Thinking…": "Думаю…",
     "Remove image": "Прибрати зображення",
+    "Add images": "Додати зображення",
     "Message to the assistant…": "Повідомлення помічникові…",
     "Send": "Надіслати",
     "Choose a book on the left, or make a new one.": "Виберіть книгу ліворуч або створіть нову.",
@@ -1537,7 +1538,6 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "формат має бути csv, ods або xlsx",
     "a part of that file is larger than 32 MB when unpacked": "частина цього файлу після розпакування більша за 32 МБ",
     "that file is larger than 96 MB when unpacked": "цей файл після розпакування більший за 96 МБ",
-    "a part of that file is larger than it says it is": "частина цього файлу більша, ніж у ній зазначено",
-    "Add images": "Додати зображення"
+    "a part of that file is larger than it says it is": "частина цього файлу більша, ніж у ній зазначено"
 },
 "nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);");
