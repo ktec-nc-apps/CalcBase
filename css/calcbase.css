@@ -296,6 +296,18 @@
 .cb-selbox.multi { border-style: dashed; }
 .cb-curbox { position: absolute; border: 2px solid var(--primary); pointer-events: none; z-index: 4; }
 .cb-fillh { position: absolute; width: 7px; height: 7px; background: var(--primary); border: 1px solid var(--sheet); cursor: crosshair; z-index: 6; }
+.cb-th { position: absolute; width: 36px; height: 36px; z-index: 8; touch-action: none; }
+.cb-th.a { margin: -26px 0 0 -26px; }
+.cb-th.b { margin: -10px 0 0 -10px; }
+.cb-th::after { content: ''; position: absolute; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: var(--primary); border: 2px solid var(--sheet); box-shadow: 0 0 2px rgba(0, 0, 0, .45); }
+.cb-th.a::after { left: 19px; top: 19px; }
+.cb-th.b::after { left: 3px; top: 3px; }
+.cb-tg { position: absolute; z-index: 8; touch-action: none; }
+.cb-tg.col { width: 40px; margin-left: -20px; }
+.cb-tg.row { height: 36px; margin-top: -18px; }
+.cb-tg::after { content: ''; position: absolute; box-sizing: border-box; border-radius: 6px; background: var(--primary); border: 2px solid var(--sheet); box-shadow: 0 0 2px rgba(0, 0, 0, .45); }
+.cb-tg.col::after { left: 14px; top: 1px; bottom: 1px; width: 12px; }
+.cb-tg.row::after { top: 12px; left: 3px; right: 3px; height: 12px; }
 .cb-fillprev { position: absolute; border: 1.5px dashed var(--muted); pointer-events: none; z-index: 5; }
 .cb-moveprev { position: absolute; border: 2px solid var(--muted); pointer-events: none; z-index: 5; }
 .cb-refbox { position: absolute; border: 2px solid; pointer-events: none; z-index: 4; border-radius: 2px; }
@@ -1300,6 +1312,7 @@ body.cb-splitting, body.cb-splitting * { cursor: col-resize !important; user-sel
   .cb-ctxmenu .hd { max-width: none; font-size: 13px; }
   #calcbase-root .cb-ctxmenu .cb-swatches.cat { display: grid; grid-template-columns: repeat(auto-fill, 36px); gap: 8px; }
   #calcbase-root .cb-ctxmenu .cb-swatches.cat .sw { width: 36px; height: 36px; }
+  #calcbase-root .cb-filterbtn::after { content: ''; position: absolute; inset: -4px -6px -4px -12px; }
   .cb-filterpop { width: min(300px, calc(100vw - 12px)); max-width: calc(100vw - 12px); font-size: 15px; }
   .cb-filterpop .list { max-height: max(80px, min(240px, 100dvh - var(--header-height, 50px) - 130px)); }
   .cb-filterpop .it { min-height: 40px; padding: 4px 6px; overflow-wrap: anywhere; }

@@ -2278,7 +2278,7 @@
     <!-- the grid: drawn by hand into .cb-layers (see paint()) -->
     <div class="cb-gridwrap" ref="gridwrap" :class="{ nogrid: !gridOn }" tabindex="-1"
       @mousedown="gridMouseDown($event)" @dblclick="gridDblClick($event)" @wheel="gridWheel($event)" @mousemove="gridHover($event)" @mouseleave="gridLeave"
-      @touchstart.passive="gridTouchStart($event)" @touchend="gridTouchEnd($event)" @touchmove.passive="gridTouchMove($event)">
+      @pointerdown.passive="gridPointer($event)" @touchstart.passive="gridTouchStart($event)" @touchend="gridTouchEnd($event)" @touchmove.passive="gridTouchMove($event)">
       <div class="cb-scroller" ref="scroller" @scroll.passive="onScroll">
         <div class="cb-view" ref="view">
           <div class="cb-layers" ref="layers"></div>
@@ -5160,11 +5160,36 @@
         if (fc) { quads.push({ cls: 'left', left: headW, top: headH + fh, w: fw, h: H - headH - fh, r0: f.r0, r1: f.r1, c0: 0, c1: fc - 1, ox: 0, oy: f.sy + fh }); }
         if (fr && fc) { quads.push({ cls: 'corner', left: headW, top: headH, w: fw, h: fh, r0: 0, r1: fr - 1, c0: 0, c1: fc - 1, ox: 0, oy: 0 }); }
         quads.forEach((q) => { if (q.w > 0 && q.h > 0) { html.push(this.paintQuadrant(q, f)); } });
+        html.push(this.touchHandles(f));
         layers.innerHTML = html.join('');
         this.paintImages(f);
         this.placeEditor(f);
         this.lastPaintMs = performance.now() - t0;
         this.paintCount = (this.paintCount || 0) + 1;
+      },
+      /**
+       * For a finger, which has no edge of 5 px to catch: a round handle at the first and
+       * at the last corner of the selection, to pull it over more cells, and a grip on the
+       * head of a selected column or row, to size it. Only after a touch; a mouse sees none.
+       */
+      touchHandles(f) {
+        if (!this._byTouch || this.edit.on || this.sel.ranges.length !== 1) { return ''; }
+        const { sh, z, W, H, headW, headH } = f; const g = this.sel.ranges[0];
+        const wide = g.c0 === 0 && g.c1 >= MAX_COLS - 1; const high = g.r0 === 0 && g.r1 >= MAX_ROWS - 1;
+        if (wide && high) { return ''; }
+        // Where an edge of a line stands on the screen. Of a line that is only partly in sight,
+        // the edge out of reach is taken to be where the sight ends; null: none of it is in sight.
+        const spot = (from, to, least, most, far) => {
+          if (to <= least + 4 || from >= most - 4) { return null; }
+          return far ? Math.min(to, most - 9) : Math.max(from, least);
+        };
+        const atX = (c, far) => { const o = headW - (c < f.fc ? 0 : f.sx); return spot(o + colLeft(sh, c) * z, o + colLeft(sh, c + 1) * z, headW + (c < f.fc ? 0 : f.fw), W, far); };
+        const atY = (r, far) => { const o = headH - (r < f.fr ? 0 : f.sy); return spot(o + rowTop(sh, r) * z, o + rowTop(sh, r + 1) * z, headH + (r < f.fr ? 0 : f.fh), H, far); };
+        if (high) { const x = this.book.readOnly ? null : atX(g.c1, true); return x === null ? '' : '<div class="cb-tg col" data-i="' + g.c1 + '" style="left:' + x + 'px;top:0;height:' + headH + 'px"></div>'; }
+        if (wide) { const y = this.book.readOnly ? null : atY(g.r1, true); return y === null ? '' : '<div class="cb-tg row" data-i="' + g.r1 + '" style="left:0;top:' + y + 'px;width:' + headW + 'px"></div>'; }
+        const x0 = atX(g.c0, false); const y0 = atY(g.r0, false); const x1 = atX(g.c1, true); const y1 = atY(g.r1, true);
+        return (x0 === null || y0 === null ? '' : '<div class="cb-th a" style="left:' + x0 + 'px;top:' + y0 + 'px"></div>')
+          + (x1 === null || y1 === null ? '' : '<div class="cb-th b" style="left:' + x1 + 'px;top:' + y1 + 'px"></div>');
       },
       paintQuadrant(q, f) {
         const { sh, z } = f;
@@ -5285,7 +5310,7 @@
           const cg = curM || { r0: sel.cur.r, c0: sel.cur.c, r1: sel.cur.r, c1: sel.cur.c };
           const cr = rect(cg);
           if (cr && !this.edit.on) { out.push('<div class="cb-curbox" style="left:' + (cr.x - 1) + 'px;top:' + (cr.y - 1) + 'px;width:' + (cr.w + 2) + 'px;height:' + (cr.h + 2) + 'px"></div>'); }
-          if (sel.ranges.length === 1 && !this.edit.on && !this.book.readOnly) {
+          if (sel.ranges.length === 1 && !this.edit.on && !this.book.readOnly && !this._byTouch) {
             const last = sel.ranges[0]; const lr = rect({ r0: last.r1, c0: last.c1, r1: last.r1, c1: last.c1 });
             if (lr && last.r1 <= q.r1 + 1 && last.c1 <= q.c1 + 1 && last.r1 >= q.r0 && last.c1 >= q.c0) { out.push('<div class="cb-fillh" style="left:' + (lr.x + lr.w - 4) + 'px;top:' + (lr.y + lr.h - 4) + 'px"></div>'); }
           }
@@ -5575,11 +5600,16 @@
       gridWheel(e) {
         if (e.ctrlKey) { e.preventDefault(); this.stepZoom(e.deltaY < 0 ? 10 : -10); }
       },
+      /** A mouse or a finger? Only a finger is given handles to hold (touchHandles). */
+      gridPointer(e) { this._byTouch = e.pointerType !== 'mouse'; },
       // touch: a tap selects, a long press opens the menu, the scroller scrolls by itself
       gridTouchStart(e) {
         const t = e.touches[0]; if (!t) { return; }
-        this._touch = { x: t.clientX, y: t.clientY, moved: false, el: e.target };
         clearTimeout(this._pressTimer);
+        const cl = e.target && e.target.classList;
+        if (cl && cl.contains('cb-tg')) { this._touch = null; this.touchResize(e, e.target); return; }
+        this._touch = { x: t.clientX, y: t.clientY, moved: false, el: e.target };
+        if (cl && cl.contains('cb-th')) { this.touchRange(e, e.target); }
         this._pressTimer = setTimeout(() => {
           if (!this._touch || this._touch.moved) { return; }
           const hit = this.hitTest(this._touch.x, this._touch.y);
@@ -5596,12 +5626,80 @@
         clearTimeout(this._pressTimer);
         const tc = this._touch; this._touch = null;
         if (!tc || tc.moved || !this.book.id) { return; }
+        const fb = tc.el && tc.el.closest ? tc.el.closest('.cb-filterbtn') : null;
+        if (fb) { // (the box is asked for before the sheet is drawn anew)
+          e.preventDefault(); const box = fb.getBoundingClientRect();
+          if (this.edit.on && !this.commitEdit()) { return; }
+          this.openFilterPop(Number(fb.dataset.fc), { getBoundingClientRect: () => box }); return;
+        }
         const hit = this.hitTest(tc.x, tc.y);
         if (hit.kind === 'cell') {
           const same = this.sel.cur.r === hit.r && this.sel.cur.c === hit.c;
           if (same && !this.book.readOnly) { this.startEdit('full'); this.noteTapped(-1, -1); } else { if (this.edit.on) { this.commitEdit(); } this.setCur(hit.r, hit.c); this.noteTapped(this.sel.cur.r, this.sel.cur.c); }
           e.preventDefault();
         } else if (hit.kind === 'colhead') { this.selectCols(hit.c, hit.c); } else if (hit.kind === 'rowhead') { this.selectRows(hit.r, hit.r); }
+      },
+      /**
+       * A finger pulls a corner of the selection. A finger that does not move is a tap or a
+       * long press like any other. The listeners are on the handle itself: the sheet is drawn
+       * anew under the finger, and what comes from a handle no longer in the page goes nowhere else.
+       */
+      touchRange(e, el) {
+        const first = el.classList.contains('a'); const g = Object.assign({}, this.selRange());
+        const t0 = e.touches[0]; const from = { x: t0.clientX, y: t0.clientY };
+        const box = this.$refs.view.getBoundingClientRect();
+        // the finger is beside the corner it holds: the corner is what moves, a little inside its cell
+        const off = { x: box.left + parseFloat(el.style.left) - from.x + (first ? 3 : -3), y: box.top + parseFloat(el.style.top) - from.y + (first ? 3 : -3) };
+        let at = null; let moved = false; let tick = 0; let was = '';
+        const apply = () => {
+          const f = this.frame(); if (!f || !at) { return; }
+          const hit = this.hitTest(clamp(at.x + off.x, box.left + f.headW + 1, box.left + f.W - 2), clamp(at.y + off.y, box.top + f.headH + 1, box.top + f.H - 2));
+          if (hit.kind !== 'cell' || was === hit.r + ',' + hit.c) { return; }
+          was = hit.r + ',' + hit.c;
+          this._holdPaint = (this._holdPaint || 0) + 1;
+          try { this.extendTo(hit.r, hit.c); const n = this.selRange(); this.sel.cur = { r: n.r0, c: n.c0 }; this.syncSel(); } finally { this._holdPaint -= 1; this._paintHeld = false; this.paint(); }
+        };
+        // near an edge of the sheet, the sheet comes along
+        const roll = () => {
+          const f = this.frame(); const vp = this.$refs.scroller; if (!f || !vp || !at) { return; }
+          const near = 26; const x = at.x - box.left; const y = at.y - box.top;
+          const dx = x > f.W - near ? 18 : x < f.headW + f.fw + near / 2 && f.sx > 0 ? -18 : 0; const dy = y > f.H - near ? 14 : y < f.headH + f.fh + near / 2 && f.sy > 0 ? -14 : 0;
+          if (dx || dy) { vp.scrollLeft += dx; vp.scrollTop += dy; apply(); }
+        };
+        const move = (ev) => {
+          const t = ev.touches[0]; if (!t) { return; }
+          if (ev.cancelable) { ev.preventDefault(); }
+          at = { x: t.clientX, y: t.clientY };
+          if (!moved) {
+            if (Math.abs(at.x - from.x) <= 8 && Math.abs(at.y - from.y) <= 8) { return; }
+            moved = true; clearTimeout(this._pressTimer); this._touch = null;
+            this.sel.anchor = first ? { r: g.r1, c: g.c1 } : { r: g.r0, c: g.c0 };
+            if (this.notePop.text) { this.noteTapped(-1, -1); }
+            tick = setInterval(roll, 60);
+          }
+          apply();
+        };
+        const end = (ev) => {
+          clearInterval(tick); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end);
+          if (!moved) { return; }
+          if (ev.cancelable) { ev.preventDefault(); }
+          const n = this.selRange(); this.sel.anchor = { r: n.r0, c: n.c0 }; this.sel.cur = { r: n.r0, c: n.c0 }; this.syncSel(); this.paint();
+        };
+        el.addEventListener('touchmove', move, { passive: false }); el.addEventListener('touchend', end, { passive: false }); el.addEventListener('touchcancel', end);
+      },
+      /** The grip on a selected column's or row's head: the finger does what the mouse does at the edge of the head. */
+      touchResize(e, el) {
+        const t0 = e.touches[0]; const from = { clientX: t0.clientX, clientY: t0.clientY };
+        const send = (type, p) => document.dispatchEvent(new MouseEvent(type, { clientX: p.clientX, clientY: p.clientY, buttons: type === 'mouseup' ? 0 : 1 }));
+        const move = (ev) => { if (ev.cancelable) { ev.preventDefault(); } if (ev.touches[0]) { send('mousemove', ev.touches[0]); } };
+        const end = (ev) => {
+          el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end);
+          if (ev.cancelable) { ev.preventDefault(); }
+          if (ev.type === 'touchcancel') { send('mousemove', from); } // the phone took the gesture away: as it was
+          send('mouseup', ev.changedTouches[0] || from);
+        };
+        el.addEventListener('touchmove', move, { passive: false }); el.addEventListener('touchend', end, { passive: false }); el.addEventListener('touchcancel', end);
+        this.startResize(from, el.classList.contains('col') ? 'col' : 'row', Number(el.dataset.i));
       },
       // ---- the grid: the keyboard (the editor textarea holds the focus; idle, it is invisible) ----
       gridKey(e) {
@@ -8896,6 +8994,7 @@
 
       measureWidth() {
         const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        if (this._byTouch === undefined) { this._byTouch = coarse; } // until the first touch or click says so
         this.coarse = coarse;
         this.phone = !!(window.matchMedia && window.matchMedia(PHONE).matches);
         const narrow = this.phone || window.innerWidth <= 860 || (coarse && window.innerWidth <= 1100);
