@@ -3,6 +3,18 @@
 All notable changes to CalcBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.8] — 2026-12-26
+
+CalcBase with a finger: select a range, set the width of a column and use the filter on a smartphone or tablet. Nothing changes with a mouse, and no calculation changes. (スマートフォンやタブレットで、範囲の選択、列の幅の変更、フィルターの操作が、指でできるようになりました。マウスでの操作と計算は、何も変わりません。)
+
+### Added
+- After a cell is tapped, the selection has a round handle at two corners. Pull one to select a range; at the edge of the sheet, the sheet scrolls along. (セルをタップすると、選択範囲の 2 つの角に丸いつまみが出ます。つまみを動かすと範囲を選べます。シートの端まで動かすと、シートも一緒にスクロールします。)
+- Tap the head of a column or row: it has a grip to set its width or height. (列や行の見出しをタップすると、つまみが出て、列の幅や行の高さを変えられます。)
+
+### Fixed
+- The filter button ▼ in a heading opens the filter when tapped. Only the cell was selected. (見出しの ▼ をタップすると、フィルターが開きます。これまでは、セルが選択されるだけでした。)
+- The AI assistant no longer speaks of Ctrl+V and dragging on a smartphone or tablet. (スマートフォンやタブレットでは、AI アシスタントに Ctrl+V とドラッグの案内を表示しません。)
+
 ## [0.1.7] — 2026-12-26
 
 CalcBase on a smartphone: the sheet has most of the screen, upright and on its side. Nothing changes on a computer's full-size window, and no calculation changes. (スマートフォンで、縦向きでも横向きでも、シートが画面の大部分に表示されるようにしました。パソコンの通常の大きさの画面と、計算の内容は変わりません。)
