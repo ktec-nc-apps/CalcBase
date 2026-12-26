@@ -3,6 +3,23 @@
 All notable changes to CalcBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.7] — 2026-12-26
+
+CalcBase on a smartphone: the sheet has most of the screen, upright and on its side. Nothing changes on a computer's full-size window, and no calculation changes. (スマートフォンで、縦向きでも横向きでも、シートが画面の大部分に表示されるようにしました。パソコンの通常の大きさの画面と、計算の内容は変わりません。)
+
+### Improved
+- On its side, the sheet can be seen. The bars filled the whole screen and left no row of it. (横向きでも、シートが見えます。これまでは、上のバーが画面を占め、1 行も見えませんでした。)
+- The tools are one row that a finger pushes sideways, in place of four to six rows. Print, web preview, paper setup and the HTML view are in the ⋯ menu. (ツールバーは、4〜6 段から 1 段になり、横に送って使えます。印刷、Web プレビュー、用紙設定、HTML の表示は「⋯」のメニューにあります。)
+- The menus for text colour, fill, borders and number formats open where they can be seen. (文字色、塗りつぶし、罫線、表示形式のメニューが、見える位置に開きます。これまでは、押しても見えませんでした。)
+- The formula field has the width of the screen while you type in it. (数式の入力欄が、入力中は画面の幅いっぱいになります。)
+- Dialogs have the width of the screen, and their title and buttons stay in view. (ダイアログは画面の幅いっぱいに開き、見出しとボタンは常に見えます。)
+- The AI assistant opens over the sheet, with room to read. (AI アシスタントはシートの上に開き、会話を広く読めます。)
+- Touch a cell to read its comment. Hold a finger on a button to read its name. (セルに触れるとコメントを、ボタンを押し続けるとその名前を表示します。)
+- Buttons are larger, and an iPhone no longer enlarges the page when a field is touched. (ボタンを押しやすい大きさにしました。iPhone で入力欄に触れても、画面が勝手に拡大しません。)
+
+### Fixed
+- Lifting the finger after holding it on a cell no longer presses what stands under it in the menu, such as Cut. (セルを長押ししてメニューを開いた後、指を離しても、下にある「切り取り」などが押されません。)
+
 ## [0.1.6] — 2026-12-25
 
 Fixes for wrong results, files, printing and data from other apps, and much faster recalculation of long columns. **Please update.** Some results in existing books change to the right ones, above all in books with Japanese text, with arrays in formulas (`{"a";"b"}`) and with `SUMPRODUCT`. What an earlier import left out, such as hidden rows, comes back when the file is imported again. (計算の誤り、ファイルの取り込みと書き出し、印刷、ほかのアプリからの取り込みの修正です。長い列の再計算も大幅に速くなりました。**必ず更新してください。** 既存のブックの結果の一部が、正しい値に変わります。おもに、日本語の文字を比べる式、`{"a";"b"}` のような配列を書いた式、`SUMPRODUCT` を使う式です。以前の取り込みで入らなかった物（非表示の行など）は、元のファイルを取り込み直すと入ります。)
