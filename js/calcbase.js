@@ -2772,7 +2772,7 @@
           </div>
         </div>
         <div v-if="cellTab === 'align'" class="cb-row" style="margin-top:10px">
-          <div class="cb-field"><label>{{ t('Across the cell') }}</label>
+          <div class="cb-field long"><label>{{ t('Across the cell') }}</label>
             <select v-model="cellProps.ha">
               <option value="">{{ t('Default (numbers right, text left)') }}</option>
               <option value="left">{{ t('Left') }}</option>
@@ -3039,7 +3039,7 @@
       <h3>{{ t('Print / PDF') }}</h3>
       <div class="body">
         <div class="cb-row">
-          <div class="cb-field"><label>{{ t('What to print') }}</label>
+          <div class="cb-field long"><label>{{ t('What to print') }}</label>
             <select v-model="print.range"><option value="sheet">{{ t('The sheet (used range)') }}</option><option value="selection">{{ t('The selection') }}</option><option value="book">{{ t('Every sheet') }}</option></select></div>
           <div class="cb-field"><label>{{ t('Paper') }}</label>
             <select v-model="paper.size" @change="touchPaper"><option v-for="p in paperNames" :key="p" :value="p">{{ p }}</option></select></div>
@@ -3077,7 +3077,7 @@
             <button class="cb-btn ghost" @click="restoreVersion(v.number)" :disabled="book.readOnly">{{ t('Put this one back') }}</button>
           </li>
         </ol>
-        <div class="cb-verview" v-if="vers.preview" v-html="vers.preview"></div>
+        <div class="cb-verview" ref="verview" v-if="vers.preview" v-html="vers.preview"></div>
         <p class="cb-tip">{{ t('Putting a version back keeps what is there now as #01 first, so it can be undone the same way. The version files sit beside the book in your Files and can be opened there like any other page.') }}</p>
       </div>
       <div class="foot"><button class="cb-btn primary" @click="vers.open = false">{{ t('Done') }}</button></div>
@@ -3320,7 +3320,7 @@
       <div class="body">
         <label class="opt"><input type="checkbox" v-model="sortUi.header" @change="sortCols()"> {{ t('The first row is a header and stays') }}</label>
         <div class="cb-row" v-for="(k, i) in sortUi.keys" :key="i">
-          <div class="cb-field"><label>{{ i === 0 ? t('Sort by') : t('Then by') }}</label>
+          <div class="cb-field lead"><label>{{ i === 0 ? t('Sort by') : t('Then by') }}</label>
             <select v-model="k.col"><option value="">{{ t('(none)') }}</option><option v-for="c in sortUi.cols" :key="c.c" :value="c.c">{{ c.label }}</option></select></div>
           <div class="cb-field"><label>{{ t('Order') }}</label>
             <select v-model.number="k.dir"><option :value="1">{{ t('Ascending') }}</option><option :value="-1">{{ t('Descending') }}</option></select></div>
@@ -4635,6 +4635,7 @@
             rows.push('<tr>' + tds.join('') + '</tr>');
           }
           this.vers.preview = '<table>' + rows.join('') + '</table>';
+          if (this.phone) { this.$nextTick(() => { const el = this.$refs.verview; if (el) { el.scrollIntoView({ block: 'nearest' }); } }); } // it opens under the list, off a small screen
         } catch (e) { this.notify(this.t('Could not read the version: {msg}', { msg: e.message })); }
       },
       async restoreVersion(number) {

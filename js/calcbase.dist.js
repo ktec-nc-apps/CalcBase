@@ -11403,7 +11403,7 @@ const _hoisted_552 = {
   class: "cb-row",
   style: {"margin-top":"10px"}
 }
-const _hoisted_553 = { class: "cb-field" }
+const _hoisted_553 = { class: "cb-field long" }
 const _hoisted_554 = { value: "" }
 const _hoisted_555 = { value: "left" }
 const _hoisted_556 = { value: "center" }
@@ -11629,7 +11629,7 @@ const _hoisted_724 = { class: "foot" }
 const _hoisted_725 = /*#__PURE__*/_createElementVNode("span", { class: "grow" }, null, -1 /* HOISTED */)
 const _hoisted_726 = { class: "body" }
 const _hoisted_727 = { class: "cb-row" }
-const _hoisted_728 = { class: "cb-field" }
+const _hoisted_728 = { class: "cb-field long" }
 const _hoisted_729 = { value: "sheet" }
 const _hoisted_730 = { value: "selection" }
 const _hoisted_731 = { value: "book" }
@@ -11861,7 +11861,7 @@ const _hoisted_865 = {
 }
 const _hoisted_866 = { class: "body" }
 const _hoisted_867 = { class: "opt" }
-const _hoisted_868 = { class: "cb-field" }
+const _hoisted_868 = { class: "cb-field lead" }
 const _hoisted_869 = ["onUpdate:modelValue"]
 const _hoisted_870 = { value: "" }
 const _hoisted_871 = ["value"]
@@ -16137,6 +16137,7 @@ return function render(_ctx, _cache) {
                 ? (_openBlock(), _createElementBlock("div", {
                     key: 2,
                     class: "cb-verview",
+                    ref: "verview",
                     innerHTML: _ctx.vers.preview
                   }, null, 8 /* PROPS */, _hoisted_755))
                 : _createCommentVNode("v-if", true),
@@ -18890,6 +18891,7 @@ return function render(_ctx, _cache) {
             rows.push('<tr>' + tds.join('') + '</tr>');
           }
           this.vers.preview = '<table>' + rows.join('') + '</table>';
+          if (this.phone) { this.$nextTick(() => { const el = this.$refs.verview; if (el) { el.scrollIntoView({ block: 'nearest' }); } }); } // it opens under the list, off a small screen
         } catch (e) { this.notify(this.t('Could not read the version: {msg}', { msg: e.message })); }
       },
       async restoreVersion(number) {

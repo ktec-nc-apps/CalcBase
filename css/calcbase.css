@@ -1148,6 +1148,12 @@ body.cb-splitting, body.cb-splitting * { cursor: col-resize !important; user-sel
    row for the title, one strip of tools, and nothing else that wraps. The same form as
    EditBase's. */
 @media (max-width: 620px), (max-height: 480px) and (pointer: coarse) {
+  /* An iPhone enlarges the page when a field with letters under 16px is touched. */
+  #calcbase-root input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),
+  #calcbase-root select, #calcbase-root textarea, #calcbase-root .cb-catname, #calcbase-root .cb-fonts .chips select, #calcbase-root .cb-modal .cb-field textarea,
+  #calcbase-root .set-group :is(.fl, .fl-row, .widthbox, .ai-widthbox) > :is(input, select, textarea) { font-size: 16px; }
+  #calcbase-root .cb-modal textarea[readonly] { font-size: 16px !important; }
+
   /* --- the bar at the top: ☰, the title, save and ⋯ --- */
   #calcbase-root .cb-topbar { gap: 2px 4px; padding: 2px 4px 0; flex-wrap: wrap; }
   #calcbase-root .cb-topbar > .cb-tb, #calcbase-root .cb-topbar > .cb-btn {
@@ -1229,7 +1235,7 @@ body.cb-splitting, body.cb-splitting * { cursor: col-resize !important; user-sel
   .cb-find > .sep { order: 2; flex: 1 0 100%; height: 0; margin: 0; }
   .cb-find::before { content: ""; order: 4; flex: 1 0 100%; height: 0; margin-bottom: -4px; }
   .cb-find > .opt { order: 5; min-height: 32px; gap: 4px; margin-right: 6px; font-size: 13px; }
-  .cb-find > .opt input { margin: 0; }
+  #calcbase-root .cb-find > .opt input { width: 18px; height: 18px; margin: 0; }
   .cb-find > .ic { display: none; }
   .cb-find input[type=text] { flex: 1 1 60px; min-width: 0; height: 40px; min-height: 0; margin: 0; font-size: 16px; }
   .cb-find .count { min-width: 0; padding: 0 4px; white-space: nowrap; }
@@ -1237,7 +1243,7 @@ body.cb-splitting, body.cb-splitting * { cursor: col-resize !important; user-sel
 
   /* --- the sheet tabs --- */
   .cb-sheets { --strip: var(--surface-2); padding: 3px 4px 0; gap: 3px; overscroll-behavior-x: contain; scrollbar-width: none; }
-  #calcbase-root .cb-sheets .tab { min-height: 36px; padding: 6px 14px; font-size: 14px; }
+  #calcbase-root .cb-sheets .tab { min-height: 36px; max-width: 70vw; padding: 6px 14px; font-size: 14px; }
   #calcbase-root .cb-sheets .add { min-width: 40px; height: 36px; margin: 0; }
   #calcbase-root .cb-sheets .rename-input { flex: 0 0 auto; height: 36px; min-height: 0; margin: 0; font-size: 16px; }
   .cb-notepop { font-size: 14px; }
@@ -1276,6 +1282,7 @@ body.cb-splitting, body.cb-splitting * { cursor: col-resize !important; user-sel
   #calcbase-root .cb-shell.narrow .cb-side .brand { padding: 6px 6px 6px 12px; }
   #calcbase-root .cb-side .side-close { min-width: 42px; height: 42px; }
   #calcbase-root .cb-side .cb-btn { min-height: 42px; }
+  #calcbase-root .cb-side .side-actions .csv-new .csvmark { font-size: 11px; }
   #calcbase-root .cb-bookitem .t { font-size: 15px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
   #calcbase-root .cb-bookitem .m { font-size: 12.5px; }
   .cb-side .side-foot { padding: 6px 12px max(6px, env(safe-area-inset-bottom)); }
@@ -1296,7 +1303,7 @@ body.cb-splitting, body.cb-splitting * { cursor: col-resize !important; user-sel
   .cb-filterpop { width: min(300px, calc(100vw - 12px)); max-width: calc(100vw - 12px); font-size: 15px; }
   .cb-filterpop .list { max-height: max(80px, min(240px, 100dvh - var(--header-height, 50px) - 130px)); }
   .cb-filterpop .it { min-height: 40px; padding: 4px 6px; overflow-wrap: anywhere; }
-  .cb-filterpop .it input { width: 20px; height: 20px; flex: 0 0 auto; }
+  #calcbase-root .cb-filterpop input[type=checkbox] { width: 20px; height: 20px; flex: 0 0 auto; }
   #calcbase-root .cb-filterpop .cb-btn { min-height: 40px; }
 
   /* --- the dialogs: the whole width, under Nextcloud's header (it is drawn over the
@@ -1315,20 +1322,27 @@ body.cb-splitting, body.cb-splitting * { cursor: col-resize !important; user-sel
   #calcbase-root .cb-modal > .foot { flex-wrap: wrap; padding: 8px 14px max(8px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
   #calcbase-root .cb-modal .cb-btn { min-height: 40px; }
   #calcbase-root .cb-modal .cb-tb { min-width: 40px; height: 40px; }
-  #calcbase-root .cb-modal input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),
-  #calcbase-root .cb-modal select, #calcbase-root .cb-modal textarea { font-size: 16px; }
   #calcbase-root .cb-modal input:not([type=checkbox]):not([type=radio]):not([type=range]), #calcbase-root .cb-modal select { min-height: 40px; }
   #calcbase-root .cb-modal input[type=checkbox], #calcbase-root .cb-modal input[type=radio] { width: 20px; height: 20px; flex: 0 0 auto; }
   #calcbase-root .cb-modal .opt { min-height: 40px; font-size: 15px; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
   .cb-field label, .cb-tip { font-size: 13px; }
   .cb-row { gap: 0 10px; }
   .cb-row > * { min-width: 130px; flex-basis: 130px; }
+  /* a choice whose words do not fit half the width, and the column beside its order */
+  .cb-row > .long { flex-basis: min(100%, 270px); }
+  .cb-row > .lead { flex: 3 1 170px; }
+  .cb-row > .lead + .cb-field { min-width: 105px; flex-basis: 105px; }
+  .cb-verview { max-height: min(260px, 45dvh); }
   /* the tabs: one strip, not two rows */
   #calcbase-root .cb-modal .cb-fp-tabs { padding: 0 8px; align-items: stretch; }
   #calcbase-root .cb-modal .cb-fp-tab { flex: 0 0 auto; min-height: 40px; padding: 7px 12px; font-size: 14.5px; white-space: nowrap; }
   #calcbase-root .set-tabs { align-items: stretch; border-bottom: 2px solid var(--primary); }
   #calcbase-root .set-tab { flex: 1 0 auto; min-height: 42px; padding: 8px 12px; border-radius: 8px 8px 0 0; margin: 0 -1px 0 0; font-size: 14px; overflow: visible; }
   #calcbase-root .set-tab.active::after { bottom: 0; }
+  #calcbase-root .set-close { width: 40px; height: 40px; }
+  #calcbase-root .cb-emoji-tab { flex: 1 1 0; min-width: 30px; min-height: 38px; }
+  #calcbase-root .cb-emoji-grid { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
+  #calcbase-root .cb-emoji-btn { min-height: 40px; }
 
   /* the format of the cells */
   #calcbase-root .cb-nf-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); max-height: none; overflow: hidden; }
