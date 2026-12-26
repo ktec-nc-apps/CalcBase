@@ -7415,8 +7415,8 @@
         const el = this.$el.querySelector('.cb-ctxmenu'); if (!el) { return; }
         const r = el.getBoundingClientRect();
         if (r.right > window.innerWidth - 6) { this.ctx.x = Math.max(6, window.innerWidth - r.width - 6); this.ctx.flip = true; }
-        // on a tablet the second menu (.fly, 224px and its edge) opens on the side where it can be seen whole
-        else if (this.coarse && !this.phone && r.right + 230 > window.innerWidth && r.left > window.innerWidth - r.right) { this.ctx.flip = true; }
+        // the second menu (.fly, 224px and its edge) opens on the side where it can be seen whole
+        else if (!this.phone && r.right + 230 > window.innerWidth && r.left > window.innerWidth - r.right) { this.ctx.flip = true; }
         // Nextcloud's header is drawn over the app: on a phone the menu keeps below it.
         const head = this.phone ? this.$el.getBoundingClientRect().top : 0;
         const room = window.innerHeight - head;
@@ -7436,8 +7436,23 @@
       },
       placeFly(e) {
         const fly = e.currentTarget.querySelector('.fly'); if (!fly) { return; }
-        if (this.phone) { fly.style.top = ''; fly.style.bottom = ''; return; }
-        fly.style.top = '-6px'; fly.style.bottom = 'auto';
+        if (this.phone) { ['top', 'bottom', 'left', 'right', 'maxHeight'].forEach((k) => { fly.style[k] = ''; }); return; }
+        fly.style.top = '-6px'; fly.style.bottom = 'auto'; fly.style.left = ''; fly.style.right = ''; fly.style.maxHeight = '';
+        const menu = e.currentTarget.closest('.cb-ctxmenu');
+        if (menu && menu.classList.contains('tall')) {
+          // A menu higher than the window scrolls, and would cut off what hangs beside it: the
+          // second menu is placed on the window, by the row it belongs to (as EditBase's).
+          const row = e.currentTarget.getBoundingClientRect();
+          const fit = () => {
+            const w = fly.getBoundingClientRect().width || 224;
+            const flip = menu.classList.contains('flip') || row.right + w > window.innerWidth - 6;
+            fly.style.left = Math.max(6, flip ? row.left - w : row.right) + 'px'; fly.style.right = 'auto';
+            const h = Math.min(fly.scrollHeight || 0, window.innerHeight - 16);
+            fly.style.maxHeight = (window.innerHeight - 16) + 'px';
+            fly.style.top = Math.max(8, Math.min(row.top - 6, window.innerHeight - 8 - h)) + 'px';
+          };
+          fit(); window.requestAnimationFrame(fit); return;
+        }
         const measure = () => { const r = fly.getBoundingClientRect(); if (!r.height) { return; } if (r.bottom > window.innerHeight - 8) { fly.style.top = 'auto'; fly.style.bottom = '-6px'; } };
         measure(); window.requestAnimationFrame(measure);
       },
@@ -8772,8 +8787,8 @@
         if (this.phone) { this.fitMenuPhone(); return; }
         const el = this.$el && this.$el.querySelector('.cb-rail .cb-menu');
         if (!el) {
-          // a menu of the bar opens at its button; on a tablet, near the right edge, it is moved in until it can be seen whole
-          const m = this.coarse && this.$el && this.$el.querySelector('.cb-pop > .cb-menu:not(.right)'); if (!m) { return; }
+          // a menu of the bar opens at its button; near the right edge it is moved in until it can be seen whole
+          const m = this.$el && this.$el.querySelector('.cb-pop > .cb-menu:not(.right)'); if (!m) { return; }
           const over = m.getBoundingClientRect().right - (window.innerWidth - 8);
           if (over > 0) { m.style.left = -Math.ceil(over) + 'px'; }
           return;
