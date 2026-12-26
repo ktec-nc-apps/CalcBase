@@ -1537,6 +1537,7 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "biçim csv, ods veya xlsx olmalıdır",
     "a part of that file is larger than 32 MB when unpacked": "o dosyanın bir parçası açıldığında 32 MB'tan büyük",
     "that file is larger than 96 MB when unpacked": "o dosya açıldığında 96 MB'tan büyük",
-    "a part of that file is larger than it says it is": "o dosyanın bir parçası belirttiğinden daha büyük"
+    "a part of that file is larger than it says it is": "o dosyanın bir parçası belirttiğinden daha büyük",
+    "Add images": "Görüntü ekle"
 },
 "nplurals=2; plural=(n > 1);");

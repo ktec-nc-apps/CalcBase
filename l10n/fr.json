@@ -1536,7 +1536,8 @@
         "the format must be csv, ods or xlsx": "le format doit être csv, ods ou xlsx",
         "a part of that file is larger than 32 MB when unpacked": "une partie de ce fichier dépasse 32 Mo une fois décompressée",
         "that file is larger than 96 MB when unpacked": "ce fichier dépasse 96 Mo une fois décompressé",
-        "a part of that file is larger than it says it is": "une partie de ce fichier est plus grande qu’elle ne l’indique"
+        "a part of that file is larger than it says it is": "une partie de ce fichier est plus grande qu’elle ne l’indique",
+        "Add images": "Ajouter des images"
     },
     "pluralForm": "nplurals=2; plural=(n > 1);"
 }

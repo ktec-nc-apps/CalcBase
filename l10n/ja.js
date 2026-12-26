@@ -1537,6 +1537,7 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "書き出しの形式は CSV・ODS・XLSX のどれかです",
     "a part of that file is larger than 32 MB when unpacked": "ファイルの部品のひとつが、展開すると 32 MB を超えます",
     "that file is larger than 96 MB when unpacked": "ファイルを展開すると 96 MB を超えます",
-    "a part of that file is larger than it says it is": "ファイルの部品が、記録された大きさより大きくなっています"
+    "a part of that file is larger than it says it is": "ファイルの部品が、記録された大きさより大きくなっています",
+    "Add images": "画像を追加"
 },
 "nplurals=1; plural=0;");

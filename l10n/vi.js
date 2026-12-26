@@ -1537,6 +1537,7 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "định dạng phải là csv, ods hoặc xlsx",
     "a part of that file is larger than 32 MB when unpacked": "một phần của tệp đó lớn hơn 32 MB khi giải nén",
     "that file is larger than 96 MB when unpacked": "tệp đó lớn hơn 96 MB khi giải nén",
-    "a part of that file is larger than it says it is": "một phần của tệp đó lớn hơn kích thước nó khai báo"
+    "a part of that file is larger than it says it is": "một phần của tệp đó lớn hơn kích thước nó khai báo",
+    "Add images": "Thêm hình ảnh"
 },
 "nplurals=1; plural=0;");

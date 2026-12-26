@@ -1537,6 +1537,7 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "das Format muss csv, ods oder xlsx sein",
     "a part of that file is larger than 32 MB when unpacked": "ein Teil dieser Datei ist entpackt größer als 32 MB",
     "that file is larger than 96 MB when unpacked": "diese Datei ist entpackt größer als 96 MB",
-    "a part of that file is larger than it says it is": "ein Teil dieser Datei ist größer, als er angibt"
+    "a part of that file is larger than it says it is": "ein Teil dieser Datei ist größer, als er angibt",
+    "Add images": "Bilder hinzufügen"
 },
 "nplurals=2; plural=(n != 1);");

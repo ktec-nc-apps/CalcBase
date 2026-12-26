@@ -1536,7 +1536,8 @@
         "the format must be csv, ods or xlsx": "قالب باید csv، ods یا xlsx باشد",
         "a part of that file is larger than 32 MB when unpacked": "بخشی از آن فایل پس از باز شدن بزرگ‌تر از 32 مگابایت است",
         "that file is larger than 96 MB when unpacked": "آن فایل پس از باز شدن بزرگ‌تر از 96 مگابایت است",
-        "a part of that file is larger than it says it is": "بخشی از آن فایل بزرگ‌تر از چیزی است که اعلام می‌کند"
+        "a part of that file is larger than it says it is": "بخشی از آن فایل بزرگ‌تر از چیزی است که اعلام می‌کند",
+        "Add images": "افزودن تصویر"
     },
     "pluralForm": "nplurals=2; plural=(n > 1);"
 }

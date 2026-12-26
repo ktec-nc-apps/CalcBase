@@ -1537,6 +1537,7 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "형식은 csv, ods 또는 xlsx여야 합니다",
     "a part of that file is larger than 32 MB when unpacked": "그 파일의 일부가 압축을 풀면 32 MB를 넘습니다",
     "that file is larger than 96 MB when unpacked": "그 파일은 압축을 풀면 96 MB를 넘습니다",
-    "a part of that file is larger than it says it is": "그 파일의 일부가 표시된 크기보다 큽니다"
+    "a part of that file is larger than it says it is": "그 파일의 일부가 표시된 크기보다 큽니다",
+    "Add images": "이미지 추가"
 },
 "nplurals=1; plural=0;");

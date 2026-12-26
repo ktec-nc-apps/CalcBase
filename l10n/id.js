@@ -1537,6 +1537,7 @@ OC.L10N.register(
     "the format must be csv, ods or xlsx": "format harus csv, ods, atau xlsx",
     "a part of that file is larger than 32 MB when unpacked": "sebagian file itu lebih besar dari 32 MB setelah diekstrak",
     "that file is larger than 96 MB when unpacked": "file itu lebih besar dari 96 MB setelah diekstrak",
-    "a part of that file is larger than it says it is": "sebagian file itu lebih besar dari yang dinyatakannya"
+    "a part of that file is larger than it says it is": "sebagian file itu lebih besar dari yang dinyatakannya",
+    "Add images": "Tambah gambar"
 },
 "nplurals=1; plural=0;");

@@ -1536,7 +1536,8 @@
         "the format must be csv, ods or xlsx": "格式必须是 csv、ods 或 xlsx",
         "a part of that file is larger than 32 MB when unpacked": "该文件的某个部分解压后超过 32 MB",
         "that file is larger than 96 MB when unpacked": "该文件解压后超过 96 MB",
-        "a part of that file is larger than it says it is": "该文件的某个部分比其声明的更大"
+        "a part of that file is larger than it says it is": "该文件的某个部分比其声明的更大",
+        "Add images": "添加图片"
     },
     "pluralForm": "nplurals=1; plural=0;"
 }
