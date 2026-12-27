@@ -3,7 +3,7 @@ OC.L10N.register(
     {
     "Close": "Chiudi",
     "New book": "Nuova cartella di lavoro",
-    "Make from a CSV or Markdown table file…": "Crea da un file di tabella CSV o Markdown…",
+    "Make from an Excel, ODS, CSV or Markdown file…": "Crea da un file Excel, ODS, CSV o Markdown…",
     "New category": "Nuova categoria",
     "Name of the category": "Nome della categoria",
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Ancora nessuna cartella di lavoro. Tutto ciò che crei qui viene salvato in {folder} nei tuoi File come semplice file .html.",
@@ -794,7 +794,7 @@ OC.L10N.register(
     "Delete entire rows": "Elimina righe intere",
     "Delete entire columns": "Elimina colonne intere",
     "Makes an empty book and opens it.": "Crea una cartella di lavoro vuota e la apre.",
-    "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Crea una nuova cartella di lavoro da un file di tabella CSV, ODS, XLSX o Markdown nei tuoi File.",
+    "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Crea una nuova cartella di lavoro da un file Excel, ODS, CSV o Markdown nei tuoi File.",
     "Adds a drawer to file books in.": "Aggiunge un cassetto in cui archiviare le cartelle di lavoro.",
     "Where books are kept, versions, theme, language and the widths of the bars.": "Dove sono conservate le cartelle di lavoro, versioni, tema, lingua e larghezza delle barre.",
     "Shows or hides the list of books.": "Mostra o nasconde l'elenco delle cartelle di lavoro.",

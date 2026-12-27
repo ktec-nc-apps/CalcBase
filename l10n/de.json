@@ -2,7 +2,7 @@
     "translations": {
         "Close": "Schließen",
         "New book": "Neue Arbeitsmappe",
-        "Make from a CSV or Markdown table file…": "Aus einer CSV- oder Markdown-Tabellendatei erstellen…",
+        "Make from an Excel, ODS, CSV or Markdown file…": "Aus einer Excel-, ODS-, CSV- oder Markdown-Datei erstellen…",
         "New category": "Neue Kategorie",
         "Name of the category": "Name der Kategorie",
         "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Noch keine Arbeitsmappen. Alles, was Sie hier erstellen, wird in Ihren Dateien unter {folder} als einfache .html-Datei gespeichert.",
@@ -793,7 +793,7 @@
         "Delete entire rows": "Ganze Zeilen löschen",
         "Delete entire columns": "Ganze Spalten löschen",
         "Makes an empty book and opens it.": "Erstellt eine leere Arbeitsmappe und öffnet sie.",
-        "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Erstellt eine neue Arbeitsmappe aus einer CSV-, ODS-, XLSX- oder Markdown-Tabellendatei in Ihren Dateien.",
+        "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Erstellt eine neue Arbeitsmappe aus einer Excel-, ODS-, CSV- oder Markdown-Datei in Ihren Dateien.",
         "Adds a drawer to file books in.": "Fügt eine Kategorie hinzu, in der Arbeitsmappen abgelegt werden.",
         "Where books are kept, versions, theme, language and the widths of the bars.": "Speicherort der Arbeitsmappen, Versionen, Design, Sprache und Breite der Leisten.",
         "Shows or hides the list of books.": "Blendet die Liste der Arbeitsmappen ein oder aus.",

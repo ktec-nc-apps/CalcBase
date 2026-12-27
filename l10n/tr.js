@@ -3,7 +3,7 @@ OC.L10N.register(
     {
     "Close": "Kapat",
     "New book": "Yeni çalışma kitabı",
-    "Make from a CSV or Markdown table file…": "CSV veya Markdown tablo dosyasından oluştur…",
+    "Make from an Excel, ODS, CSV or Markdown file…": "Excel, ODS, CSV veya Markdown dosyasından oluştur…",
     "New category": "Yeni kategori",
     "Name of the category": "Kategori adı",
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Henüz çalışma kitabı yok. Burada oluşturduğunuz her şey Dosyalar'ınızdaki {folder} klasörüne düz bir .html dosyası olarak kaydedilir.",
@@ -794,7 +794,7 @@ OC.L10N.register(
     "Delete entire rows": "Tüm satırları sil",
     "Delete entire columns": "Tüm sütunları sil",
     "Makes an empty book and opens it.": "Boş bir çalışma kitabı oluşturur ve açar.",
-    "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Dosyalar'ınızdaki bir CSV, ODS, XLSX veya Markdown tablo dosyasından yeni bir çalışma kitabı oluşturur.",
+    "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Dosyalar'ınızdaki bir Excel, ODS, CSV veya Markdown dosyasından yeni bir çalışma kitabı oluşturur.",
     "Adds a drawer to file books in.": "Çalışma kitaplarını düzenlemek için bir kategori ekler.",
     "Where books are kept, versions, theme, language and the widths of the bars.": "Çalışma kitaplarının konumu, sürümler, tema, dil ve çubukların genişliği.",
     "Shows or hides the list of books.": "Çalışma kitapları listesini gösterir veya gizler.",

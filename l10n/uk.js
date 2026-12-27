@@ -3,7 +3,7 @@ OC.L10N.register(
     {
     "Close": "Закрити",
     "New book": "Нова книга",
-    "Make from a CSV or Markdown table file…": "Створити з файлу таблиці CSV або Markdown…",
+    "Make from an Excel, ODS, CSV or Markdown file…": "Створити з файлу Excel, ODS, CSV або Markdown…",
     "New category": "Нова категорія",
     "Name of the category": "Назва категорії",
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Книг ще немає. Усе, що ви створюєте тут, зберігається в {folder} у ваших Файлах як звичайний файл .html.",
@@ -794,7 +794,7 @@ OC.L10N.register(
     "Delete entire rows": "Видалити рядки повністю",
     "Delete entire columns": "Видалити стовпці повністю",
     "Makes an empty book and opens it.": "Створює порожню книгу й відкриває її.",
-    "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Створює нову книгу з файлу таблиці CSV, ODS, XLSX або Markdown у ваших Файлах.",
+    "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Створює нову книгу з файлу Excel, ODS, CSV або Markdown у ваших Файлах.",
     "Adds a drawer to file books in.": "Додає категорію для впорядкування книг.",
     "Where books are kept, versions, theme, language and the widths of the bars.": "Де зберігаються книги, версії, тема, мова й ширина панелей.",
     "Shows or hides the list of books.": "Показує або ховає список книг.",

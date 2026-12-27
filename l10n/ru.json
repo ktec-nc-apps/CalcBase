@@ -2,7 +2,7 @@
     "translations": {
         "Close": "Закрыть",
         "New book": "Новая книга",
-        "Make from a CSV or Markdown table file…": "Создать из файла таблицы CSV или Markdown…",
+        "Make from an Excel, ODS, CSV or Markdown file…": "Создать из файла Excel, ODS, CSV или Markdown…",
         "New category": "Новая категория",
         "Name of the category": "Название категории",
         "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Книг пока нет. Всё, что вы создаёте здесь, сохраняется в {folder} в ваших Файлах как обычный файл .html.",
@@ -793,7 +793,7 @@
         "Delete entire rows": "Удалить строки целиком",
         "Delete entire columns": "Удалить столбцы целиком",
         "Makes an empty book and opens it.": "Создаёт пустую книгу и открывает её.",
-        "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Создаёт новую книгу из файла таблицы CSV, ODS, XLSX или Markdown в ваших Файлах.",
+        "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Создаёт новую книгу из файла Excel, ODS, CSV или Markdown в ваших Файлах.",
         "Adds a drawer to file books in.": "Добавляет категорию для хранения книг.",
         "Where books are kept, versions, theme, language and the widths of the bars.": "Где хранятся книги, версии, тема, язык и ширина панелей.",
         "Shows or hides the list of books.": "Показывает или скрывает список книг.",

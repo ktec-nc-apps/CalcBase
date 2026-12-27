@@ -2,7 +2,7 @@
     "translations": {
         "Close": "Đóng",
         "New book": "Sổ làm việc mới",
-        "Make from a CSV or Markdown table file…": "Tạo từ tệp bảng CSV hoặc Markdown…",
+        "Make from an Excel, ODS, CSV or Markdown file…": "Tạo từ tệp Excel, ODS, CSV hoặc Markdown…",
         "New category": "Danh mục mới",
         "Name of the category": "Tên danh mục",
         "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Chưa có sổ làm việc nào. Mọi thứ bạn tạo ở đây được lưu vào {folder} trong Tệp của bạn dưới dạng tệp .html thông thường.",
@@ -793,7 +793,7 @@
         "Delete entire rows": "Xóa toàn bộ hàng",
         "Delete entire columns": "Xóa toàn bộ cột",
         "Makes an empty book and opens it.": "Tạo một sổ làm việc trống và mở nó.",
-        "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Tạo sổ làm việc mới từ tệp bảng CSV, ODS, XLSX hoặc Markdown trong Tệp của bạn.",
+        "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Tạo sổ làm việc mới từ tệp Excel, ODS, CSV hoặc Markdown trong Tệp của bạn.",
         "Adds a drawer to file books in.": "Thêm một ngăn để xếp sổ làm việc vào.",
         "Where books are kept, versions, theme, language and the widths of the bars.": "Nơi lưu sổ làm việc, phiên bản, chủ đề, ngôn ngữ và độ rộng các thanh.",
         "Shows or hides the list of books.": "Hiện hoặc ẩn danh sách sổ làm việc.",

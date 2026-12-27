@@ -2,7 +2,7 @@
     "translations": {
         "Close": "إغلاق",
         "New book": "مصنف جديد",
-        "Make from a CSV or Markdown table file…": "إنشاء من ملف جدول CSV أو Markdown…",
+        "Make from an Excel, ODS, CSV or Markdown file…": "إنشاء من ملف Excel أو ODS أو CSV أو Markdown…",
         "New category": "فئة جديدة",
         "Name of the category": "اسم الفئة",
         "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "لا توجد مصنفات بعد. كل ما تنشئه هنا يُحفظ في {folder} ضمن ملفاتك كملف .html عادي.",
@@ -793,7 +793,7 @@
         "Delete entire rows": "حذف صفوف كاملة",
         "Delete entire columns": "حذف أعمدة كاملة",
         "Makes an empty book and opens it.": "ينشئ مصنفًا فارغًا ويفتحه.",
-        "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "ينشئ مصنفًا جديدًا من ملف جدول CSV أو ODS أو XLSX أو Markdown في ملفاتك.",
+        "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "ينشئ مصنفًا جديدًا من ملف Excel أو ODS أو CSV أو Markdown في ملفاتك.",
         "Adds a drawer to file books in.": "يضيف فئة لتصنيف المصنفات فيها.",
         "Where books are kept, versions, theme, language and the widths of the bars.": "مكان حفظ المصنفات والإصدارات والسمة واللغة وعرض الأشرطة.",
         "Shows or hides the list of books.": "يُظهر قائمة المصنفات أو يخفيها.",

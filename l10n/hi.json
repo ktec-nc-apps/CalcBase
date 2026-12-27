@@ -2,7 +2,7 @@
     "translations": {
         "Close": "बंद करें",
         "New book": "नई वर्कबुक",
-        "Make from a CSV or Markdown table file…": "CSV या Markdown तालिका फ़ाइल से बनाएँ…",
+        "Make from an Excel, ODS, CSV or Markdown file…": "Excel, ODS, CSV या Markdown फ़ाइल से बनाएँ…",
         "New category": "नई श्रेणी",
         "Name of the category": "श्रेणी का नाम",
         "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "अभी कोई वर्कबुक नहीं है। यहाँ आप जो भी बनाते हैं, वह आपकी फ़ाइलों में {folder} में साधारण .html फ़ाइल के रूप में सहेजा जाता है।",
@@ -793,7 +793,7 @@
         "Delete entire rows": "पूरी पंक्तियाँ हटाएँ",
         "Delete entire columns": "पूरे कॉलम हटाएँ",
         "Makes an empty book and opens it.": "एक खाली वर्कबुक बनाता है और खोलता है।",
-        "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "आपकी फ़ाइलों में CSV, ODS, XLSX या Markdown तालिका फ़ाइल से नई वर्कबुक बनाता है।",
+        "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "आपकी फ़ाइलों में Excel, ODS, CSV या Markdown फ़ाइल से नई वर्कबुक बनाता है।",
         "Adds a drawer to file books in.": "श्रेणी जोड़ता है, जिसमें वर्कबुक रखी जा सकें।",
         "Where books are kept, versions, theme, language and the widths of the bars.": "वर्कबुक कहाँ रखी जाती हैं, संस्करण, थीम, भाषा और बार की चौड़ाई।",
         "Shows or hides the list of books.": "वर्कबुक की सूची दिखाता या छिपाता है।",

@@ -2,7 +2,7 @@
     "translations": {
         "Close": "閉じる",
         "New book": "新しいブック",
-        "Make from a CSV or Markdown table file…": "CSV・Markdown などの表のファイルから作成…",
+        "Make from an Excel, ODS, CSV or Markdown file…": "Excel・ODS・CSV・Markdown のファイルから作成…",
         "New category": "カテゴリを追加",
         "Name of the category": "カテゴリの名前",
         "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "まだブックがありません。ここで作ったものはファイルの {folder} に、普通の .html ファイルとして保存されます。",
@@ -793,7 +793,7 @@
         "Delete entire rows": "行全体を削除",
         "Delete entire columns": "列全体を削除",
         "Makes an empty book and opens it.": "空のブックを作成して開きます。",
-        "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Files の CSV・ODS・XLSX・Markdown の表のファイルから、新しいブックを作成します。",
+        "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Files の Excel・ODS・CSV・Markdown のファイルから、新しいブックを作成します。",
         "Adds a drawer to file books in.": "ブックを分類するカテゴリを追加します。",
         "Where books are kept, versions, theme, language and the widths of the bars.": "保存先・バージョン・テーマ・言語・バーの幅などを設定します。",
         "Shows or hides the list of books.": "ブックの一覧を表示・非表示にします。",

@@ -3,7 +3,7 @@ OC.L10N.register(
     {
     "Close": "关闭",
     "New book": "新建工作簿",
-    "Make from a CSV or Markdown table file…": "从 CSV 或 Markdown 表格文件创建…",
+    "Make from an Excel, ODS, CSV or Markdown file…": "从 Excel、ODS、CSV 或 Markdown 文件创建…",
     "New category": "新建类别",
     "Name of the category": "类别名称",
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "还没有工作簿。您在这里创建的所有内容都会以普通 .html 文件保存到“文件”中的 {folder}。",
@@ -794,7 +794,7 @@ OC.L10N.register(
     "Delete entire rows": "删除整行",
     "Delete entire columns": "删除整列",
     "Makes an empty book and opens it.": "创建一个空工作簿并打开。",
-    "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "从“文件”中的 CSV、ODS、XLSX 或 Markdown 表格文件创建新工作簿。",
+    "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "从“文件”中的 Excel、ODS、CSV 或 Markdown 文件创建新工作簿。",
     "Adds a drawer to file books in.": "添加一个用于归类工作簿的类别。",
     "Where books are kept, versions, theme, language and the widths of the bars.": "工作簿的保存位置、版本、主题、语言和各栏的宽度。",
     "Shows or hides the list of books.": "显示或隐藏工作簿列表。",

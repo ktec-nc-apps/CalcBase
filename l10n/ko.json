@@ -2,7 +2,7 @@
     "translations": {
         "Close": "닫기",
         "New book": "새 통합 문서",
-        "Make from a CSV or Markdown table file…": "CSV 또는 Markdown 표 파일에서 만들기…",
+        "Make from an Excel, ODS, CSV or Markdown file…": "Excel, ODS, CSV 또는 Markdown 파일에서 만들기…",
         "New category": "새 카테고리",
         "Name of the category": "카테고리 이름",
         "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "아직 통합 문서가 없습니다. 여기에서 만든 모든 것은 파일의 {folder}에 일반 .html 파일로 저장됩니다.",
@@ -793,7 +793,7 @@
         "Delete entire rows": "행 전체 삭제",
         "Delete entire columns": "열 전체 삭제",
         "Makes an empty book and opens it.": "빈 통합 문서를 만들어 엽니다.",
-        "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "파일에 있는 CSV, ODS, XLSX 또는 Markdown 표 파일로 새 통합 문서를 만듭니다.",
+        "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "파일에 있는 Excel, ODS, CSV 또는 Markdown 파일로 새 통합 문서를 만듭니다.",
         "Adds a drawer to file books in.": "통합 문서를 분류할 카테고리를 추가합니다.",
         "Where books are kept, versions, theme, language and the widths of the bars.": "통합 문서 보관 위치, 버전, 테마, 언어, 표시줄 너비.",
         "Shows or hides the list of books.": "통합 문서 목록을 표시하거나 숨깁니다.",

@@ -3,7 +3,7 @@ OC.L10N.register(
     {
     "Close": "Fechar",
     "New book": "Nova pasta de trabalho",
-    "Make from a CSV or Markdown table file…": "Criar a partir de um arquivo de tabela CSV ou Markdown…",
+    "Make from an Excel, ODS, CSV or Markdown file…": "Criar a partir de um arquivo Excel, ODS, CSV ou Markdown…",
     "New category": "Nova categoria",
     "Name of the category": "Nome da categoria",
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Ainda não há pastas de trabalho. Tudo o que você cria aqui é salvo em {folder} nos seus Arquivos como um arquivo .html simples.",
@@ -794,7 +794,7 @@ OC.L10N.register(
     "Delete entire rows": "Excluir linhas inteiras",
     "Delete entire columns": "Excluir colunas inteiras",
     "Makes an empty book and opens it.": "Cria uma pasta de trabalho vazia e a abre.",
-    "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Cria uma nova pasta de trabalho a partir de um arquivo de tabela CSV, ODS, XLSX ou Markdown nos seus Arquivos.",
+    "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Cria uma nova pasta de trabalho a partir de um arquivo Excel, ODS, CSV ou Markdown nos seus Arquivos.",
     "Adds a drawer to file books in.": "Adiciona uma gaveta para guardar pastas de trabalho.",
     "Where books are kept, versions, theme, language and the widths of the bars.": "Onde as pastas de trabalho ficam, versões, tema, idioma e a largura das barras.",
     "Shows or hides the list of books.": "Mostra ou oculta a lista de pastas de trabalho.",

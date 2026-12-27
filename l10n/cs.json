@@ -2,7 +2,7 @@
     "translations": {
         "Close": "Zavřít",
         "New book": "Nový sešit",
-        "Make from a CSV or Markdown table file…": "Vytvořit ze souboru tabulky CSV nebo Markdown…",
+        "Make from an Excel, ODS, CSV or Markdown file…": "Vytvořit ze souboru Excel, ODS, CSV nebo Markdown…",
         "New category": "Nová kategorie",
         "Name of the category": "Název kategorie",
         "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Zatím žádné sešity. Vše, co zde vytvoříte, se uloží do {folder} ve vašich Souborech jako obyčejný soubor .html.",
@@ -793,7 +793,7 @@
         "Delete entire rows": "Smazat celé řádky",
         "Delete entire columns": "Smazat celé sloupce",
         "Makes an empty book and opens it.": "Vytvoří prázdný sešit a otevře jej.",
-        "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Vytvoří nový sešit ze souboru tabulky CSV, ODS, XLSX nebo Markdown ve vašich Souborech.",
+        "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Vytvoří nový sešit ze souboru Excel, ODS, CSV nebo Markdown ve vašich Souborech.",
         "Adds a drawer to file books in.": "Přidá kategorii, do které lze zařazovat sešity.",
         "Where books are kept, versions, theme, language and the widths of the bars.": "Kde jsou sešity uloženy, verze, motiv, jazyk a šířky lišt.",
         "Shows or hides the list of books.": "Zobrazí nebo skryje seznam sešitů.",

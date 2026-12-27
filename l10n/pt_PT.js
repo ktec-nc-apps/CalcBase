@@ -3,7 +3,7 @@ OC.L10N.register(
     {
     "Close": "Fechar",
     "New book": "Novo livro",
-    "Make from a CSV or Markdown table file…": "Criar a partir de um ficheiro de tabela CSV ou Markdown…",
+    "Make from an Excel, ODS, CSV or Markdown file…": "Criar a partir de um ficheiro Excel, ODS, CSV ou Markdown…",
     "New category": "Nova categoria",
     "Name of the category": "Nome da categoria",
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Ainda não há livros. Tudo o que criar aqui é guardado em {folder} nos seus Ficheiros como um ficheiro .html simples.",
@@ -794,7 +794,7 @@ OC.L10N.register(
     "Delete entire rows": "Eliminar linhas inteiras",
     "Delete entire columns": "Eliminar colunas inteiras",
     "Makes an empty book and opens it.": "Cria um livro vazio e abre-o.",
-    "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Cria um novo livro a partir de um ficheiro de tabela CSV, ODS, XLSX ou Markdown nos seus Ficheiros.",
+    "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Cria um novo livro a partir de um ficheiro Excel, ODS, CSV ou Markdown nos seus Ficheiros.",
     "Adds a drawer to file books in.": "Adiciona uma gaveta onde arquivar livros.",
     "Where books are kept, versions, theme, language and the widths of the bars.": "Onde os livros são guardados, versões, tema, idioma e a largura das barras.",
     "Shows or hides the list of books.": "Mostra ou oculta a lista de livros.",

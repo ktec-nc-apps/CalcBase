@@ -10433,7 +10433,7 @@
   // are translated at run time.
   const TIPS = {
     "New book": "Makes an empty book and opens it.",
-    "Make from a CSV or Markdown table file…": "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.",
+    "Make from an Excel, ODS, CSV or Markdown file…": "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.",
     "New category": "Adds a drawer to file books in.",
     "Settings": "Where books are kept, versions, theme, language and the widths of the bars.",
     "Books": "Shows or hides the list of books.",
@@ -10648,7 +10648,11 @@ const _hoisted_6 = ["innerHTML"]
 const _hoisted_7 = { class: "side-actions" }
 const _hoisted_8 = { class: "newrow" }
 const _hoisted_9 = ["title", "aria-label"]
-const _hoisted_10 = /*#__PURE__*/_createElementVNode("span", { class: "csvmark" }, "CSV", -1 /* HOISTED */)
+const _hoisted_10 = /*#__PURE__*/_createElementVNode("span", { class: "csvmark" }, [
+  /*#__PURE__*/_createTextVNode("Excel"),
+  /*#__PURE__*/_createElementVNode("br"),
+  /*#__PURE__*/_createTextVNode("CSV")
+], -1 /* HOISTED */)
 const _hoisted_11 = ["placeholder"]
 const _hoisted_12 = { class: "cb-booklist" }
 const _hoisted_13 = {
@@ -12154,7 +12158,7 @@ return function render(_ctx, _cache) {
           : _createCommentVNode("v-if", true)
       ]),
       _createElementVNode("div", _hoisted_7, [
-        _createCommentVNode(" 「新しいブック」の右に、CSV などの表のファイルから作るボタン（EditBase の ＋M↓ と同じ場所・同じ形）。 "),
+        _createCommentVNode(" 「新しいブック」の右に、Excel・CSV などの表のファイルから作るボタン（EditBase の ＋M↓ と同じ場所・同じ形）。 "),
         _createElementVNode("div", _hoisted_8, [
           _createElementVNode("button", {
             class: "cb-btn primary wide",
@@ -12163,8 +12167,8 @@ return function render(_ctx, _cache) {
           _createElementVNode("button", {
             class: "cb-btn csv-new",
             onClick: _cache[3] || (_cache[3] = $event => (_ctx.importBook())),
-            title: _ctx.t('Make from a CSV or Markdown table file…'),
-            "aria-label": _ctx.t('Make from a CSV or Markdown table file…')
+            title: _ctx.t('Make from an Excel, ODS, CSV or Markdown file…'),
+            "aria-label": _ctx.t('Make from an Excel, ODS, CSV or Markdown file…')
           }, [
             _createTextVNode("＋"),
             _hoisted_10
@@ -18716,7 +18720,7 @@ return function render(_ctx, _cache) {
         this.picker.busy = true; this.picker.path = path; this.picker.chosen = '';
         try {
           const r = await api('files/browse?path=' + encodeURIComponent(path));
-          const items = (r.entries || r.items || []).map((it) => ({ name: it.name, path: it.path || (path + '/' + it.name).replace(/\/+/g, '/'), dir: !!(it.is_dir || it.dir || it.type === 'dir' || it.type === 'folder'), size: it.size || 0, ok: this.picker.mode === 'image' ? /\.(png|jpe?g|gif|webp)$/i.test(it.name || '') : /\.(csv|tsv|txt|ods|xlsx|md|markdown)$/i.test(it.name || ''), image: /\.(png|jpe?g|gif|webp)$/i.test(it.name || ''), id: it.id || it.fileId || 0 }));
+          const items = (r.entries || r.items || []).map((it) => ({ name: it.name, path: it.path || (path + '/' + it.name).replace(/\/+/g, '/'), dir: !!(it.is_dir || it.dir || it.type === 'dir' || it.type === 'folder'), size: it.size || 0, ok: this.picker.mode === 'image' ? /\.(png|jpe?g|gif|webp)$/i.test(it.name || '') : /\.(csv|tsv|txt|ods|xlsx|xlsm|md|markdown)$/i.test(it.name || ''), image: /\.(png|jpe?g|gif|webp)$/i.test(it.name || ''), id: it.id || it.fileId || 0 }));
           items.sort((a, b) => (a.dir === b.dir ? a.name.localeCompare(b.name) : a.dir ? -1 : 1));
           this.picker.items = this.picker.mode === 'folder' ? items.filter((it) => it.dir) : items;
         } catch (e) { this.picker.items = []; this.notify(this.t('Could not read the folder: {msg}', { msg: e.message })); }
@@ -18740,7 +18744,7 @@ return function render(_ctx, _cache) {
           const r = await api(md ? 'import/markdown' : 'import', { method: 'POST', body: { fileId: it.id, path: it.path } });
           const model = r.model || r;
           if (!model || !Array.isArray(model.sheets) || !model.sheets.length) { throw new Error(this.t('Nothing came back that could be put on a sheet.')); }
-          const name = String((!md && r.name) || it.name || 'Imported').replace(/\.(csv|tsv|txt|ods|xlsx|md|markdown|html?)$/i, '');
+          const name = String((!md && r.name) || it.name || 'Imported').replace(/\.(csv|tsv|txt|ods|xlsx|xlsm|md|markdown|html?)$/i, '');
           const drawer = this.bookGroups.find((g) => g.key === this.openCat);
           const created = await api('books', { method: 'POST', body: { name, folder: drawer && !drawer.theirs ? drawer.key : '' } });
           await this.loadBooks();

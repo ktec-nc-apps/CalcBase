@@ -3,7 +3,7 @@ OC.L10N.register(
     {
     "Close": "Close",
     "New book": "New book",
-    "Make from a CSV or Markdown table file…": "Make from a CSV or Markdown table file…",
+    "Make from an Excel, ODS, CSV or Markdown file…": "Make from an Excel, ODS, CSV or Markdown file…",
     "New category": "New category",
     "Name of the category": "Name of the category",
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.",
@@ -794,7 +794,7 @@ OC.L10N.register(
     "Delete entire rows": "Delete entire rows",
     "Delete entire columns": "Delete entire columns",
     "Makes an empty book and opens it.": "Makes an empty book and opens it.",
-    "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.",
+    "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.",
     "Adds a drawer to file books in.": "Adds a drawer to file books in.",
     "Where books are kept, versions, theme, language and the widths of the bars.": "Where books are kept, versions, theme, language and the widths of the bars.",
     "Shows or hides the list of books.": "Shows or hides the list of books.",

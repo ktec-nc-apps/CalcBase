@@ -3,7 +3,7 @@ OC.L10N.register(
     {
     "Close": "Zamknij",
     "New book": "Nowy skoroszyt",
-    "Make from a CSV or Markdown table file…": "Utwórz z pliku tabeli CSV lub Markdown…",
+    "Make from an Excel, ODS, CSV or Markdown file…": "Utwórz z pliku Excel, ODS, CSV lub Markdown…",
     "New category": "Nowa kategoria",
     "Name of the category": "Nazwa kategorii",
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Brak skoroszytów. Wszystko, co tu utworzysz, jest zapisywane w {folder} w Twoich Plikach jako zwykły plik .html.",
@@ -794,7 +794,7 @@ OC.L10N.register(
     "Delete entire rows": "Usuń całe wiersze",
     "Delete entire columns": "Usuń całe kolumny",
     "Makes an empty book and opens it.": "Tworzy pusty skoroszyt i go otwiera.",
-    "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Tworzy nowy skoroszyt z pliku tabeli CSV, ODS, XLSX lub Markdown w Twoich Plikach.",
+    "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Tworzy nowy skoroszyt z pliku Excel, ODS, CSV lub Markdown w Twoich Plikach.",
     "Adds a drawer to file books in.": "Dodaje kategorię do porządkowania skoroszytów.",
     "Where books are kept, versions, theme, language and the widths of the bars.": "Gdzie przechowywane są skoroszyty, wersje, motyw, język i szerokość pasków.",
     "Shows or hides the list of books.": "Pokazuje lub ukrywa listę skoroszytów.",

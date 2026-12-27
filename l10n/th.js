@@ -3,7 +3,7 @@ OC.L10N.register(
     {
     "Close": "ปิด",
     "New book": "เวิร์กบุ๊กใหม่",
-    "Make from a CSV or Markdown table file…": "สร้างจากไฟล์ตาราง CSV หรือ Markdown…",
+    "Make from an Excel, ODS, CSV or Markdown file…": "สร้างจากไฟล์ Excel, ODS, CSV หรือ Markdown…",
     "New category": "หมวดหมู่ใหม่",
     "Name of the category": "ชื่อหมวดหมู่",
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "ยังไม่มีเวิร์กบุ๊ก ทุกอย่างที่คุณสร้างที่นี่จะถูกบันทึกไว้ที่ {folder} ในไฟล์ของคุณเป็นไฟล์ .html ธรรมดา",
@@ -794,7 +794,7 @@ OC.L10N.register(
     "Delete entire rows": "ลบทั้งแถว",
     "Delete entire columns": "ลบทั้งคอลัมน์",
     "Makes an empty book and opens it.": "สร้างเวิร์กบุ๊กเปล่าและเปิดขึ้นมา",
-    "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "สร้างเวิร์กบุ๊กใหม่จากไฟล์ตาราง CSV, ODS, XLSX หรือ Markdown ในไฟล์ของคุณ",
+    "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "สร้างเวิร์กบุ๊กใหม่จากไฟล์ Excel, ODS, CSV หรือ Markdown ในไฟล์ของคุณ",
     "Adds a drawer to file books in.": "เพิ่มหมวดหมู่สำหรับจัดเก็บเวิร์กบุ๊ก",
     "Where books are kept, versions, theme, language and the widths of the bars.": "ที่เก็บเวิร์กบุ๊ก รุ่น ธีม ภาษา และความกว้างของแถบต่าง ๆ",
     "Shows or hides the list of books.": "แสดงหรือซ่อนรายการเวิร์กบุ๊ก",

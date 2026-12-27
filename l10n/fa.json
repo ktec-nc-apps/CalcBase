@@ -2,7 +2,7 @@
     "translations": {
         "Close": "بستن",
         "New book": "کتاب کار جدید",
-        "Make from a CSV or Markdown table file…": "ساخت از یک فایل جدول CSV یا Markdown…",
+        "Make from an Excel, ODS, CSV or Markdown file…": "ساخت از پرونده Excel، ODS، CSV یا Markdown…",
         "New category": "دستهٔ جدید",
         "Name of the category": "نام دسته",
         "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "هنوز کتاب کاری وجود ندارد. هر چیزی که اینجا می‌سازید به‌صورت یک فایل .html ساده در {folder} در فایل‌های شما ذخیره می‌شود.",
@@ -793,7 +793,7 @@
         "Delete entire rows": "حذف سطرهای کامل",
         "Delete entire columns": "حذف ستون‌های کامل",
         "Makes an empty book and opens it.": "یک کتاب کار خالی می‌سازد و آن را باز می‌کند.",
-        "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "از یک فایل جدول CSV، ODS، XLSX یا Markdown در فایل‌های شما یک کتاب کار جدید می‌سازد.",
+        "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "از یک فایل Excel، ODS، CSV یا Markdown در فایل‌های شما یک کتاب کار جدید می‌سازد.",
         "Adds a drawer to file books in.": "یک دستهٔ جدید برای بایگانی کتاب‌های کار می‌افزاید.",
         "Where books are kept, versions, theme, language and the widths of the bars.": "محل نگهداری کتاب‌های کار، نسخه‌ها، پوسته، زبان و پهنای نوارها.",
         "Shows or hides the list of books.": "فهرست کتاب‌های کار را نشان می‌دهد یا پنهان می‌کند.",

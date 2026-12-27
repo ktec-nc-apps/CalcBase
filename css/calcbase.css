@@ -757,13 +757,13 @@
 #calcbase-root[data-cbtheme="dark"] { --link: #7aa7ff; }
 @media (prefers-color-scheme: dark) { #calcbase-root:not([data-cbtheme]) { --link: #7aa7ff; } }
 
-/* ---------- the list of books: "New book" with the CSV button beside it, and the categories ---------- */
+/* ---------- the list of books: "New book" with the Excel/CSV button beside it, and the categories ---------- */
 .cb-side .side-actions .newrow { display: flex; gap: 6px; align-items: stretch; }
 .cb-side .side-actions .newrow .wide { flex: 1 1 auto; width: auto; }
-#calcbase-root .cb-side .side-actions .csv-new { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; padding: 0 10px; font-weight: 700; }
+#calcbase-root .cb-side .side-actions .csv-new { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; padding: 0 8px; font-weight: 700; }
 #calcbase-root .cb-side .side-actions .csv-new .csvmark {
-  display: inline-flex; align-items: center; height: 14px; padding: 0 3px; border: 1.5px solid currentColor; border-radius: 3px;
-  font-size: 9px; font-weight: 800; letter-spacing: .02em; line-height: 1;
+  display: inline-block; padding: 1px 3px; border: 1.5px solid currentColor; border-radius: 3px; text-align: center;
+  font-size: 9px; font-weight: 800; letter-spacing: .02em; line-height: 1.15;
 }
 #calcbase-root .cb-catname {
   width: 100%; box-sizing: border-box; margin-top: 6px; padding: 8px 10px; font-size: 14px;

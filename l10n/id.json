@@ -2,7 +2,7 @@
     "translations": {
         "Close": "Tutup",
         "New book": "Buku kerja baru",
-        "Make from a CSV or Markdown table file…": "Buat dari file tabel CSV atau Markdown…",
+        "Make from an Excel, ODS, CSV or Markdown file…": "Buat dari berkas Excel, ODS, CSV, atau Markdown…",
         "New category": "Kategori baru",
         "Name of the category": "Nama kategori",
         "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Belum ada buku kerja. Semua yang Anda buat di sini disimpan ke {folder} di Berkas Anda sebagai file .html biasa.",
@@ -793,7 +793,7 @@
         "Delete entire rows": "Hapus seluruh baris",
         "Delete entire columns": "Hapus seluruh kolom",
         "Makes an empty book and opens it.": "Membuat buku kerja kosong dan membukanya.",
-        "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.": "Membuat buku kerja baru dari file tabel CSV, ODS, XLSX, atau Markdown di Berkas Anda.",
+        "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.": "Membuat buku kerja baru dari file Excel, ODS, CSV, atau Markdown di Berkas Anda.",
         "Adds a drawer to file books in.": "Menambahkan kategori untuk mengelompokkan buku kerja.",
         "Where books are kept, versions, theme, language and the widths of the bars.": "Lokasi penyimpanan buku kerja, versi, tema, bahasa, dan lebar bilah.",
         "Shows or hides the list of books.": "Menampilkan atau menyembunyikan daftar buku kerja.",

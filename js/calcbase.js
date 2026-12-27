@@ -1719,7 +1719,7 @@
   // are translated at run time.
   const TIPS = {
     "New book": "Makes an empty book and opens it.",
-    "Make from a CSV or Markdown table file…": "Makes a new book from a CSV, ODS, XLSX or Markdown table file in your Files.",
+    "Make from an Excel, ODS, CSV or Markdown file…": "Makes a new book from an Excel, ODS, CSV or Markdown file in your Files.",
     "New category": "Adds a drawer to file books in.",
     "Settings": "Where books are kept, versions, theme, language and the widths of the bars.",
     "Books": "Shows or hides the list of books.",
@@ -1928,10 +1928,10 @@
       <button v-if="narrow" class="cb-tb side-close" @click="sideOpen = false" :title="t('Close')"><span v-html="icons.close"></span></button>
     </div>
     <div class="side-actions">
-      <!-- 「新しいブック」の右に、CSV などの表のファイルから作るボタン（EditBase の ＋M↓ と同じ場所・同じ形）。 -->
+      <!-- 「新しいブック」の右に、Excel・CSV などの表のファイルから作るボタン（EditBase の ＋M↓ と同じ場所・同じ形）。 -->
       <div class="newrow">
         <button class="cb-btn primary wide" @click="newBook">＋ {{ t('New book') }}</button>
-        <button class="cb-btn csv-new" @click="importBook()" :title="t('Make from a CSV or Markdown table file…')" :aria-label="t('Make from a CSV or Markdown table file…')">＋<span class="csvmark">CSV</span></button>
+        <button class="cb-btn csv-new" @click="importBook()" :title="t('Make from an Excel, ODS, CSV or Markdown file…')" :aria-label="t('Make from an Excel, ODS, CSV or Markdown file…')">＋<span class="csvmark">Excel<br>CSV</span></button>
       </div>
       <button class="cb-btn ghost wide" v-if="!naming" @click="startCategory">＋ {{ t('New category') }}</button>
       <input v-else ref="catName" class="cb-catname" type="text" maxlength="100" v-model="catNew"
@@ -4410,7 +4410,7 @@
         this.picker.busy = true; this.picker.path = path; this.picker.chosen = '';
         try {
           const r = await api('files/browse?path=' + encodeURIComponent(path));
-          const items = (r.entries || r.items || []).map((it) => ({ name: it.name, path: it.path || (path + '/' + it.name).replace(/\/+/g, '/'), dir: !!(it.is_dir || it.dir || it.type === 'dir' || it.type === 'folder'), size: it.size || 0, ok: this.picker.mode === 'image' ? /\.(png|jpe?g|gif|webp)$/i.test(it.name || '') : /\.(csv|tsv|txt|ods|xlsx|md|markdown)$/i.test(it.name || ''), image: /\.(png|jpe?g|gif|webp)$/i.test(it.name || ''), id: it.id || it.fileId || 0 }));
+          const items = (r.entries || r.items || []).map((it) => ({ name: it.name, path: it.path || (path + '/' + it.name).replace(/\/+/g, '/'), dir: !!(it.is_dir || it.dir || it.type === 'dir' || it.type === 'folder'), size: it.size || 0, ok: this.picker.mode === 'image' ? /\.(png|jpe?g|gif|webp)$/i.test(it.name || '') : /\.(csv|tsv|txt|ods|xlsx|xlsm|md|markdown)$/i.test(it.name || ''), image: /\.(png|jpe?g|gif|webp)$/i.test(it.name || ''), id: it.id || it.fileId || 0 }));
           items.sort((a, b) => (a.dir === b.dir ? a.name.localeCompare(b.name) : a.dir ? -1 : 1));
           this.picker.items = this.picker.mode === 'folder' ? items.filter((it) => it.dir) : items;
         } catch (e) { this.picker.items = []; this.notify(this.t('Could not read the folder: {msg}', { msg: e.message })); }
@@ -4434,7 +4434,7 @@
           const r = await api(md ? 'import/markdown' : 'import', { method: 'POST', body: { fileId: it.id, path: it.path } });
           const model = r.model || r;
           if (!model || !Array.isArray(model.sheets) || !model.sheets.length) { throw new Error(this.t('Nothing came back that could be put on a sheet.')); }
-          const name = String((!md && r.name) || it.name || 'Imported').replace(/\.(csv|tsv|txt|ods|xlsx|md|markdown|html?)$/i, '');
+          const name = String((!md && r.name) || it.name || 'Imported').replace(/\.(csv|tsv|txt|ods|xlsx|xlsm|md|markdown|html?)$/i, '');
           const drawer = this.bookGroups.find((g) => g.key === this.openCat);
           const created = await api('books', { method: 'POST', body: { name, folder: drawer && !drawer.theirs ? drawer.key : '' } });
           await this.loadBooks();
