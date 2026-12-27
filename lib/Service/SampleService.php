@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
  */
 class SampleService {
 	/** Raise this whenever a file in samples/ changes. */
-	public const VERSION = '1';
+	public const VERSION = '2';
 	/** The category the samples go in: the same name in every language (owner 2026-10-02). */
 	public const CATEGORY = 'Sample';
 

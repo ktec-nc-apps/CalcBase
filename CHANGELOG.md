@@ -3,6 +3,16 @@
 All notable changes to CalcBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.10] — 2026-12-27
+
+The button that makes a book from a file now says Excel. No calculation changes. (ファイルからブックを作るボタンに、Excel と表示するようにしました。計算は、何も変わりません。)
+
+### Changed
+- The "+CSV" button beside "New book" is now "+Excel/CSV", and its description names Excel. CalcBase could already open .xlsx and .ods files, but the screen did not say so. The quick manual is updated too; a copy you have written in is left as it is. (「新しいブック」の横の「＋CSV」ボタンを「＋Excel/CSV」にし、説明にも Excel を入れました。以前から .xlsx と .ods を開けましたが、画面からは分かりませんでした。使い方のブックも直しました。書き込んだブックは、そのまま残ります。)
+
+### Fixed
+- An .xlsm file can now be chosen. It was greyed out in the file list, although CalcBase can read it. Macros are not run. (.xlsm のファイルを選べるようになりました。CalcBase は読めるのに、ファイル一覧で薄く表示されて選べませんでした。マクロは実行しません。)
+
 ## [0.1.9] — 2026-12-27
 
 Photos for the AI assistant, taken with a phone, a better screen on a tablet, and menus that stay on the screen. No calculation changes. (スマートフォンの写真を、AI アシスタントに送れるようになりました。タブレットの画面を改良し、メニューが画面からはみ出さないようにしました。計算は、何も変わりません。)
