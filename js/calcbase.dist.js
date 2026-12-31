@@ -12435,8 +12435,8 @@ return function render(_ctx, _cache) {
           _createElementVNode("button", {
             type: "button",
             class: "hnd",
-            title: _ctx.t('Show') + ' — ' + _ctx.t('Books'),
-            "aria-label": _ctx.t('Show') + ' — ' + _ctx.t('Books'),
+            title: _ctx.t('Show the book list'),
+            "aria-label": _ctx.t('Show the book list'),
             onClick: _cache[1] || (_cache[1] = (...args) => (_ctx.sideToggle && _ctx.sideToggle(...args)))
           }, _hoisted_4, 8 /* PROPS */, _hoisted_2)
         ]))
@@ -12468,8 +12468,8 @@ return function render(_ctx, _cache) {
               key: 2,
               type: "button",
               class: "hnd side-hnd",
-              title: _ctx.t('Hide') + ' — ' + _ctx.t('Books'),
-              "aria-label": _ctx.t('Hide') + ' — ' + _ctx.t('Books'),
+              title: _ctx.t('Hide the book list'),
+              "aria-label": _ctx.t('Hide the book list'),
               onClick: _cache[3] || (_cache[3] = (...args) => (_ctx.sideToggle && _ctx.sideToggle(...args)))
             }, _hoisted_13, 8 /* PROPS */, _hoisted_11))
       ]),
@@ -12684,7 +12684,7 @@ return function render(_ctx, _cache) {
               key: 1,
               class: _normalizeClass(["cb-btn ghost cb-aitop", { on: _ctx.ai.open }]),
               onClick: _cache[24] || (_cache[24] = (...args) => (_ctx.aiToggle && _ctx.aiToggle(...args))),
-              title: (_ctx.ai.open ? _ctx.t('Hide') : _ctx.t('Show')) + ' — ' + _ctx.t('AI assistant')
+              title: _ctx.ai.open ? _ctx.t('Hide the AI assistant') : _ctx.t('Show the AI assistant')
             }, _toDisplayString(_ctx.t('AI')) + " " + _toDisplayString(_ctx.ai.open ? '▼' : '▲'), 11 /* TEXT, CLASS, PROPS */, _hoisted_53))
           : _createCommentVNode("v-if", true),
         _createCommentVNode(" The two rows of tools. On a phone they are one strip that a finger pushes sideways (as EditBase's). "),
@@ -14106,7 +14106,7 @@ return function render(_ctx, _cache) {
                   key: 0,
                   class: "cb-aifoot",
                   onClick: _cache[253] || (_cache[253] = (...args) => (_ctx.aiToggle && _ctx.aiToggle(...args))),
-                  title: (_ctx.ai.open ? _ctx.t('Hide') : _ctx.t('Show')) + ' — ' + _ctx.t('AI assistant')
+                  title: _ctx.ai.open ? _ctx.t('Hide the AI assistant') : _ctx.t('Show the AI assistant')
                 }, [
                   _createElementVNode("span", _hoisted_269, _toDisplayString(_ctx.ai.open ? '▼' : '▲'), 1 /* TEXT */),
                   _createTextVNode(_toDisplayString(_ctx.t('AI assistant')), 1 /* TEXT */)
@@ -14119,8 +14119,8 @@ return function render(_ctx, _cache) {
                         _createElementVNode("button", {
                           type: "button",
                           class: "hnd",
-                          title: _ctx.t('Show') + ' — ' + _ctx.t('AI assistant'),
-                          "aria-label": _ctx.t('Show') + ' — ' + _ctx.t('AI assistant'),
+                          title: _ctx.t('Show the AI assistant'),
+                          "aria-label": _ctx.t('Show the AI assistant'),
                           onClick: _cache[254] || (_cache[254] = (...args) => (_ctx.aiToggle && _ctx.aiToggle(...args)))
                         }, _toDisplayString(_ctx.narrow ? '▲' : '◀'), 9 /* TEXT, PROPS */, _hoisted_272),
                         _createElementVNode("span", _hoisted_273, _toDisplayString(_ctx.t('AI assistant')), 1 /* TEXT */)
@@ -14133,7 +14133,7 @@ return function render(_ctx, _cache) {
                           type: "button",
                           class: "hnd",
                           onClick: _cache[255] || (_cache[255] = $event => (_ctx.toggleSheetBar())),
-                          title: (_ctx.sheetBar.open ? _ctx.t('Hide') : _ctx.t('Show')) + ' — ' + _ctx.t('Sheet bar')
+                          title: _ctx.sheetBar.open ? _ctx.t('Hide the sheet bar') : _ctx.t('Show the sheet bar')
                         }, _toDisplayString(_ctx.sheetBar.open ? '▶' : '◀'), 9 /* TEXT, PROPS */, _hoisted_276)
                       ]))
                     : _createCommentVNode("v-if", true)
@@ -14271,8 +14271,8 @@ return function render(_ctx, _cache) {
                     _createElementVNode("button", {
                       type: "button",
                       class: "hnd",
-                      title: _ctx.t('Hide') + ' — ' + _ctx.t('AI assistant'),
-                      "aria-label": _ctx.t('Hide') + ' — ' + _ctx.t('AI assistant'),
+                      title: _ctx.t('Hide the AI assistant'),
+                      "aria-label": _ctx.t('Hide the AI assistant'),
                       onClick: _cache[266] || (_cache[266] = (...args) => (_ctx.aiToggle && _ctx.aiToggle(...args)))
                     }, _toDisplayString(_ctx.narrow ? '▼' : '▶'), 9 /* TEXT, PROPS */, _hoisted_295)
                   ]),

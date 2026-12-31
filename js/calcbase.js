@@ -1925,7 +1925,7 @@
   <div v-if="narrow && sideOpen" class="cb-backdrop" @click="sideOpen = false"></div>
   <!-- The list shut on a wide screen: a narrow strip with its handle, as the assistant's (the owner, 2027-01-01). -->
   <div v-if="!narrow && !sideOpen" class="cb-siderail">
-    <button type="button" class="hnd" :title="t('Show') + ' — ' + t('Books')" :aria-label="t('Show') + ' — ' + t('Books')" @click="sideToggle"><span class="tri">▶</span></button>
+    <button type="button" class="hnd" :title="t('Show the book list')" :aria-label="t('Show the book list')" @click="sideToggle"><span class="tri">▶</span></button>
   </div>
   <aside class="cb-side" :class="{ hidden: !sideOpen }">
     <div class="brand">
@@ -1933,7 +1933,7 @@
       <span class="name">CalcBase</span>
       <span class="ver" v-if="!narrow">{{ version }}</span>
       <button v-if="narrow" class="cb-tb side-close" @click="sideOpen = false" :title="t('Close')"><span v-html="icons.close"></span></button>
-      <button v-else type="button" class="hnd side-hnd" :title="t('Hide') + ' — ' + t('Books')" :aria-label="t('Hide') + ' — ' + t('Books')" @click="sideToggle"><span class="tri">◀</span></button>
+      <button v-else type="button" class="hnd side-hnd" :title="t('Hide the book list')" :aria-label="t('Hide the book list')" @click="sideToggle"><span class="tri">◀</span></button>
     </div>
     <div class="side-actions">
       <!-- 「新しいブック」の右に、Excel・CSV などの表のファイルから作るボタン（EditBase の ＋M↓ と同じ場所・同じ形）。 -->
@@ -1999,7 +1999,7 @@
       </template>
       <button class="cb-btn ghost" @click="menuOpen = !menuOpen" :title="t('More')">⋯</button>
       <!-- A phone on its side has no room for a bar at the foot, so there the assistant is opened from here. -->
-      <button class="cb-btn ghost cb-aitop" v-if="phone && book.id && ai.show" :class="{ on: ai.open }" @click="aiToggle" :title="(ai.open ? t('Hide') : t('Show')) + ' — ' + t('AI assistant')">{{ t('AI') }} {{ ai.open ? '▼' : '▲' }}</button>
+      <button class="cb-btn ghost cb-aitop" v-if="phone && book.id && ai.show" :class="{ on: ai.open }" @click="aiToggle" :title="ai.open ? t('Hide the AI assistant') : t('Show the AI assistant')">{{ t('AI') }} {{ ai.open ? '▼' : '▲' }}</button>
       <!-- The two rows of tools. On a phone they are one strip that a finger pushes sideways (as EditBase's). -->
       <div class="cb-strip">
       <!-- The first row of tools, as EditBase keeps it: the named style, the
@@ -2320,15 +2320,15 @@
 
     <!-- The handles for the bars on the right, at the height of the eye (as
          EditBase's): pointing left pulls a bar out, pointing right pushes it away. -->
-    <button class="cb-aifoot" v-if="phone && ai.show" @click="aiToggle" :title="(ai.open ? t('Hide') : t('Show')) + ' — ' + t('AI assistant')"><span class="hnd">{{ ai.open ? '▼' : '▲' }}</span>{{ t('AI assistant') }}</button>
+    <button class="cb-aifoot" v-if="phone && ai.show" @click="aiToggle" :title="ai.open ? t('Hide the AI assistant') : t('Show the AI assistant')"><span class="hnd">{{ ai.open ? '▼' : '▲' }}</span>{{ t('AI assistant') }}</button>
     <div class="cb-tabs" v-if="!phone && ((ai.show && !ai.open) || !narrow)">
       <div class="tab ai ai-bar" v-if="ai.show && !ai.open">
-        <button type="button" class="hnd" :title="t('Show') + ' — ' + t('AI assistant')" :aria-label="t('Show') + ' — ' + t('AI assistant')" @click="aiToggle">{{ narrow ? '▲' : '◀' }}</button>
+        <button type="button" class="hnd" :title="t('Show the AI assistant')" :aria-label="t('Show the AI assistant')" @click="aiToggle">{{ narrow ? '▲' : '◀' }}</button>
         <span class="lb ai-lb">{{ t('AI assistant') }}</span>
       </div>
       <div class="tab sheets" v-if="!narrow">
         <span class="lb">{{ t('Sheet bar') }}</span>
-        <button type="button" class="hnd" @click="toggleSheetBar()" :title="(sheetBar.open ? t('Hide') : t('Show')) + ' — ' + t('Sheet bar')">{{ sheetBar.open ? '▶' : '◀' }}</button>
+        <button type="button" class="hnd" @click="toggleSheetBar()" :title="sheetBar.open ? t('Hide the sheet bar') : t('Show the sheet bar')">{{ sheetBar.open ? '▶' : '◀' }}</button>
       </div>
     </div>
 
@@ -2373,7 +2373,7 @@
         <span class="grow"></span>
         <span class="ai-model" v-if="ai.model" :title="ai.model">{{ ai.model }}</span>
         <button type="button" class="cb-btn xs" :disabled="ai.busy" :title="t('New conversation')" :aria-label="t('New conversation')" @click="aiClear">＋<span class="lbl"> {{ t('New conversation') }}</span></button>
-        <button type="button" class="hnd" :title="t('Hide') + ' — ' + t('AI assistant')" :aria-label="t('Hide') + ' — ' + t('AI assistant')" @click="aiToggle">{{ narrow ? '▼' : '▶' }}</button>
+        <button type="button" class="hnd" :title="t('Hide the AI assistant')" :aria-label="t('Hide the AI assistant')" @click="aiToggle">{{ narrow ? '▼' : '▶' }}</button>
       </div>
       <div class="ai-msgs" ref="aiMsgs">
         <p class="ai-hint" v-if="!ai.msgs.some((m) => !m.hidden)">{{ t('Ask how to do something in CalcBase, or say what to change in this book: the assistant can write into cells.') }}</p>
