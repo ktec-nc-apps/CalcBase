@@ -3,6 +3,13 @@
 All notable changes to CalcBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.11] — 2027-01-01
+
+Dates in Hebrew, Islamic and other calendars now stay in their calendar. (ヘブライ暦・イスラム暦などの日付が、その暦のまま表示されます。)
+
+### Fixed
+- A date format in the Hebrew, Islamic, Buddhist, Minguo or Dangi calendar was lost when an .ods or .xlsx file was opened. The date showed in the western calendar, TEXT gave a different result from LibreOffice, and saving dropped the calendar. For a book made from such a file before this version, open the original file again. (#3) (ヘブライ暦・イスラム暦・仏暦・民国暦・檀紀の表示形式が、.ods・.xlsx を開くと消えていました。西暦で表示され、TEXT の結果が LibreOffice と違い、保存すると暦の指定もなくなっていました。以前の版でこうしたファイルから作ったブックは、元のファイルを開き直してください。)
+
 ## [0.1.10] — 2026-12-27
 
 The button that makes a book from a file now says Excel. No calculation changes. (ファイルからブックを作るボタンに、Excel と表示するようにしました。計算は、何も変わりません。)
