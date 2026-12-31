@@ -625,6 +625,7 @@ OC.L10N.register(
     "Nothing came back that could be put on a sheet.": "Tidak ada data yang dapat dimasukkan ke lembar.",
     "Imported {name}": "{name} diimpor",
     "Could not import: {msg}": "Tidak dapat mengimpor: {msg}",
+    "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase tidak memiliki tabel pivot: {n} sel GETPIVOTDATA diimpor sebagai nilai.",
     "Written to {path}": "Ditulis ke {path}",
     "Could not export: {msg}": "Tidak dapat mengekspor: {msg}",
     "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "Buku kerja diubah di tempat lain, jadi versi itulah yang ditampilkan sekarang. Suntingan Anda yang belum disimpan disimpan sebagai buku kerja terpisah, “{name}”.",

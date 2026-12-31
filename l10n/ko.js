@@ -625,6 +625,7 @@ OC.L10N.register(
     "Nothing came back that could be put on a sheet.": "시트에 넣을 수 있는 내용이 돌아오지 않았습니다.",
     "Imported {name}": "{name}을(를) 가져왔습니다",
     "Could not import: {msg}": "가져올 수 없습니다: {msg}",
+    "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase에는 피벗 테이블이 없어 GETPIVOTDATA 셀 {n}개를 값으로 가져왔습니다.",
     "Written to {path}": "{path}에 기록했습니다",
     "Could not export: {msg}": "내보낼 수 없습니다: {msg}",
     "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "통합 문서가 다른 곳에서 변경되어 지금은 그 버전을 표시합니다. 저장하지 않은 편집 내용은 별도의 통합 문서 “{name}”(으)로 보관했습니다.",

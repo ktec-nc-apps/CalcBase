@@ -625,6 +625,7 @@ OC.L10N.register(
     "Nothing came back that could be put on a sheet.": "Sayfaya konabilecek hiçbir şey dönmedi.",
     "Imported {name}": "{name} içe aktarıldı",
     "Could not import: {msg}": "İçe aktarılamadı: {msg}",
+    "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase’de özet tablo yoktur: {n} GETPIVOTDATA hücresi değer olarak içe aktarıldı.",
     "Written to {path}": "{path} konumuna yazıldı",
     "Could not export: {msg}": "Dışa aktarılamadı: {msg}",
     "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "Çalışma kitabı başka bir yerde değiştirildi, bu yüzden şimdi o sürüm gösteriliyor. Kaydedilmemiş düzenlemeleriniz ayrı bir çalışma kitabı olarak saklandı: “{name}”.",

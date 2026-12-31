@@ -624,6 +624,7 @@
         "Nothing came back that could be put on a sheet.": "Не получено ничего, что можно поместить на лист.",
         "Imported {name}": "Импортировано: {name}",
         "Could not import: {msg}": "Не удалось импортировать: {msg}",
+        "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "В CalcBase нет сводных таблиц: ячейки с GETPIVOTDATA ({n}) импортированы как значения.",
         "Written to {path}": "Записано в {path}",
         "Could not export: {msg}": "Не удалось экспортировать: {msg}",
         "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "Книга была изменена в другом месте, поэтому сейчас показана та версия. Ваши несохранённые правки сохранены в отдельной книге «{name}».",

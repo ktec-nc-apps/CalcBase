@@ -624,6 +624,7 @@
         "Nothing came back that could be put on a sheet.": "シートに入れられるデータがありませんでした。",
         "Imported {name}": "{name} を取り込みました",
         "Could not import: {msg}": "取り込めませんでした：{msg}",
+        "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase にはピボットテーブルがないため、GETPIVOTDATA の式 {n} 件は値にして取り込みました。",
         "Written to {path}": "{path} に書き出しました",
         "Could not export: {msg}": "書き出せませんでした：{msg}",
         "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "ブックが別の場所で変更されたので、その内容を表示しています。保存前の編集は、別のブック「{name}」として残しました。",

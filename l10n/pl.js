@@ -625,6 +625,7 @@ OC.L10N.register(
     "Nothing came back that could be put on a sheet.": "Nie otrzymano niczego, co można umieścić w arkuszu.",
     "Imported {name}": "Zaimportowano {name}",
     "Could not import: {msg}": "Nie można zaimportować: {msg}",
+    "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase nie ma tabel przestawnych: komórki z GETPIVOTDATA ({n}) zaimportowano jako wartości.",
     "Written to {path}": "Zapisano w {path}",
     "Could not export: {msg}": "Nie można wyeksportować: {msg}",
     "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "Skoroszyt zmieniono gdzie indziej, dlatego teraz wyświetlana jest tamta wersja. Niezapisane zmiany zachowano w osobnym skoroszycie „{name}”.",

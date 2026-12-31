@@ -624,6 +624,7 @@
         "Nothing came back that could be put on a sheet.": "没有返回可以放入工作表的内容。",
         "Imported {name}": "已导入 {name}",
         "Could not import: {msg}": "无法导入：{msg}",
+        "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase 没有数据透视表：{n} 个 GETPIVOTDATA 单元格已按值导入。",
         "Written to {path}": "已写入 {path}",
         "Could not export: {msg}": "无法导出：{msg}",
         "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "工作簿已在别处更改，现在显示的是那个版本。您未保存的编辑已另存为单独的工作簿“{name}”。",

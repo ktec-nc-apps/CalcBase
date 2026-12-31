@@ -624,6 +624,7 @@
         "Nothing came back that could be put on a sheet.": "ऐसा कुछ वापस नहीं आया जिसे शीट पर रखा जा सके।",
         "Imported {name}": "{name} आयात किया गया",
         "Could not import: {msg}": "आयात नहीं हो सका: {msg}",
+        "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase में पिवट तालिकाएँ नहीं हैं: {n} GETPIVOTDATA सेल मान के रूप में आयात किए गए।",
         "Written to {path}": "{path} में लिखा गया",
         "Could not export: {msg}": "निर्यात नहीं हो सका: {msg}",
         "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "वर्कबुक कहीं और बदली गई थी, इसलिए अब वही संस्करण दिखाया जा रहा है। आपके न सहेजे गए संपादन एक अलग वर्कबुक “{name}” के रूप में रखे गए हैं।",

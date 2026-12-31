@@ -624,6 +624,7 @@
         "Nothing came back that could be put on a sheet.": "Не отримано нічого, що можна розмістити на аркуші.",
         "Imported {name}": "Імпортовано: {name}",
         "Could not import: {msg}": "Не вдалося імпортувати: {msg}",
+        "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "У CalcBase немає зведених таблиць: комірки з GETPIVOTDATA ({n}) імпортовано як значення.",
         "Written to {path}": "Записано до {path}",
         "Could not export: {msg}": "Не вдалося експортувати: {msg}",
         "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "Книгу змінено в іншому місці, тому зараз показано ту версію. Ваші незбережені зміни збережено в окремій книзі «{name}».",

@@ -624,6 +624,7 @@
         "Nothing came back that could be put on a sheet.": "Nevrátilo se nic, co by šlo vložit do listu.",
         "Imported {name}": "Importováno {name}",
         "Could not import: {msg}": "Nelze importovat: {msg}",
+        "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase nemá kontingenční tabulky: buňky s GETPIVOTDATA ({n}) byly importovány jako hodnoty.",
         "Written to {path}": "Zapsáno do {path}",
         "Could not export: {msg}": "Nelze exportovat: {msg}",
         "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "Sešit byl změněn jinde, takže se nyní zobrazuje tato verze. Vaše neuložené úpravy byly uchovány v samostatném sešitu „{name}“.",

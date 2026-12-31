@@ -624,6 +624,7 @@
         "Nothing came back that could be put on a sheet.": "Es kam nichts zurück, was in eine Tabelle eingefügt werden könnte.",
         "Imported {name}": "{name} importiert",
         "Could not import: {msg}": "Importieren nicht möglich: {msg}",
+        "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase hat keine Pivot-Tabellen: {n} GETPIVOTDATA-Zellen wurden als Werte übernommen.",
         "Written to {path}": "Geschrieben nach {path}",
         "Could not export: {msg}": "Export nicht möglich: {msg}",
         "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "Die Mappe wurde an anderer Stelle geändert, daher wird jetzt diese Version angezeigt. Ihre nicht gespeicherten Änderungen wurden als eigene Mappe „{name}“ aufbewahrt.",

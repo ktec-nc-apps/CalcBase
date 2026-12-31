@@ -39,6 +39,7 @@ class ImportExport {
 		};
 		$encoding = $model['encoding'] ?? null;
 		unset($model['encoding']);
+		$pivot = self::keepPivotValues($model);
 		$out = [
 			'model' => Model::forJson(Model::clean($model, $limits['cells'], $limits['rows'])),
 			'name' => preg_replace('/\.[A-Za-z0-9]+$/', '', $file->getName()) ?? $file->getName(),
@@ -47,7 +48,40 @@ class ImportExport {
 		if ($encoding !== null) {
 			$out['encoding'] = $encoding;
 		}
+		if ($pivot > 0) {
+			$out['pivotValues'] = $pivot;
+		}
 		return $out;
+	}
+
+	/**
+	 * A formula that reads a pivot table (GETPIVOTDATA) cannot be worked out here:
+	 * CalcBase has no pivot tables. Left as a formula it showed #NAME?, and the
+	 * value the file held was gone from every save and export. The value is kept,
+	 * as a value; a formula the file holds no value (or an error) for stays.
+	 *
+	 * @param array<string, mixed> $model
+	 * @return int how many cells became values
+	 */
+	public static function keepPivotValues(array &$model): int {
+		$n = 0;
+		foreach (array_keys($model['sheets'] ?? []) as $i) {
+			foreach (array_keys($model['sheets'][$i]['cells'] ?? []) as $at) {
+				$cell = $model['sheets'][$i]['cells'][$at];
+				if (!isset($cell['f'], $cell['t'], $cell['v']) || $cell['t'] === 'e') {
+					continue;
+				}
+				// not the word inside a quoted text
+				$bare = preg_replace('/"(?:[^"]|"")*"/', '""', (string)$cell['f']) ?? '';
+				if (preg_match('/(?<![A-Za-z0-9_.])GETPIVOTDATA\s*\(/i', $bare) !== 1) {
+					continue;
+				}
+				unset($cell['f'], $cell['a']);
+				$model['sheets'][$i]['cells'][$at] = $cell;
+				$n++;
+			}
+		}
+		return $n;
 	}
 
 	/** A Markdown file's pipe tables as a workbook, one sheet per table. */

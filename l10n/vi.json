@@ -624,6 +624,7 @@
         "Nothing came back that could be put on a sheet.": "Không nhận được gì có thể đặt vào trang tính.",
         "Imported {name}": "Đã nhập {name}",
         "Could not import: {msg}": "Không thể nhập: {msg}",
+        "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase không có bảng tổng hợp: {n} ô GETPIVOTDATA đã được nhập dưới dạng giá trị.",
         "Written to {path}": "Đã ghi vào {path}",
         "Could not export: {msg}": "Không thể xuất: {msg}",
         "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "Sổ tính đã được thay đổi ở nơi khác nên hiện đang hiển thị phiên bản đó. Các chỉnh sửa chưa lưu của bạn đã được giữ lại trong một sổ tính riêng, “{name}”.",

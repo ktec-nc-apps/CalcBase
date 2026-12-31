@@ -19087,9 +19087,11 @@ return function render(_ctx, _cache) {
           });
           this.tick += 1; this.touch(); this.layout();
           await this.saveNow(true);
-          this.notify(this.t('Imported {name}', { name: it.name }));
+          if (r.pivotValues) { this.notify(this.t('Imported {name}', { name: it.name }) + ' ' + this.pivotText(r.pivotValues), 12000); } else { this.notify(this.t('Imported {name}', { name: it.name })); }
         } catch (e) { this.notify(this.t('Could not import: {msg}', { msg: e.message }), 6000); }
       },
+      /** Said after an import that turned pivot-table lookups into their values. */
+      pivotText(n) { return this.t('CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.', { n }); },
       openExport() { this.exportOpen = true; },
       async doExport() {
         this.exporting = true;
@@ -23255,6 +23257,7 @@ return function render(_ctx, _cache) {
           const r = await api(md ? 'import/markdown' : 'import', { method: 'POST', body: { fileId: it.id, path: it.path } });
           const frag = this.isFragment(r) ? r : (r && r.model && this.isFragment(r.model) ? r.model : null);
           if (!frag) { throw new Error(this.t('Nothing came back that could be put on a sheet.')); }
+          if (r.pivotValues) { this.notify(this.pivotText(r.pivotValues), 12000); }
           this.source = 'file'; this.sourceOpen = true;
           this.src = { loading: false, error: '', items: [], listed: false, fragment: frag, shown: 0, calendars: [], from: '', to: '', calendar: '', query: '' };
         } catch (e) { this.notify(this.t('Could not import: {msg}', { msg: e.message }), 6000); }

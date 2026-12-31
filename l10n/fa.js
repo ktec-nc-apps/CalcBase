@@ -625,6 +625,7 @@ OC.L10N.register(
     "Nothing came back that could be put on a sheet.": "چیزی که بتوان در برگه گذاشت بازنگشت.",
     "Imported {name}": "{name} وارد شد",
     "Could not import: {msg}": "وارد کردن انجام نشد: {msg}",
+    "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase جدول محوری ندارد: سلول‌های GETPIVOTDATA ({n}) به صورت مقدار وارد شدند.",
     "Written to {path}": "در {path} نوشته شد",
     "Could not export: {msg}": "صادر کردن انجام نشد: {msg}",
     "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "کارپوشه در جای دیگری تغییر کرده است، بنابراین اکنون آن نسخه نمایش داده می‌شود. ویرایش‌های ذخیره‌نشده شما در کارپوشه‌ای جداگانه با نام «{name}» نگه داشته شد.",

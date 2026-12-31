@@ -625,6 +625,7 @@ OC.L10N.register(
     "Nothing came back that could be put on a sheet.": "لم يُرجَع أي شيء يمكن وضعه في ورقة.",
     "Imported {name}": "تم استيراد {name}",
     "Could not import: {msg}": "تعذّر الاستيراد: {msg}",
+    "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "لا يحتوي CalcBase على جداول محورية: استُوردت خلايا GETPIVOTDATA ‏({n}) كقيم.",
     "Written to {path}": "كُتب في {path}",
     "Could not export: {msg}": "تعذّر التصدير: {msg}",
     "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "تم تغيير المصنف في مكان آخر، لذا تُعرض تلك النسخة الآن. حُفظت تعديلاتك غير المحفوظة في مصنف منفصل باسم «{name}».",

@@ -625,6 +625,7 @@ OC.L10N.register(
     "Nothing came back that could be put on a sheet.": "Nothing came back that could be put on a sheet.",
     "Imported {name}": "Imported {name}",
     "Could not import: {msg}": "Could not import: {msg}",
+    "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.",
     "Written to {path}": "Written to {path}",
     "Could not export: {msg}": "Could not export: {msg}",
     "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.",

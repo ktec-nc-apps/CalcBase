@@ -624,6 +624,7 @@
         "Nothing came back that could be put on a sheet.": "ไม่มีข้อมูลที่ส่งกลับมาซึ่งนำไปใส่ในชีตได้",
         "Imported {name}": "นำเข้า {name} แล้ว",
         "Could not import: {msg}": "นำเข้าไม่ได้: {msg}",
+        "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase ไม่มีตาราง Pivot: นำเข้าเซลล์ GETPIVOTDATA {n} เซลล์เป็นค่า",
         "Written to {path}": "บันทึกไปที่ {path} แล้ว",
         "Could not export: {msg}": "ส่งออกไม่ได้: {msg}",
         "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "สมุดงานถูกเปลี่ยนแปลงจากที่อื่น ขณะนี้จึงแสดงเวอร์ชันนั้น การแก้ไขที่ยังไม่ได้บันทึกของคุณถูกเก็บไว้เป็นสมุดงานแยกชื่อ “{name}”",

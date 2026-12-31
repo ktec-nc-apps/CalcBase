@@ -625,6 +625,7 @@ OC.L10N.register(
     "Nothing came back that could be put on a sheet.": "No se recibió nada que se pudiera poner en una hoja.",
     "Imported {name}": "Se importó {name}",
     "Could not import: {msg}": "No se pudo importar: {msg}",
+    "CalcBase has no pivot tables: {n} GETPIVOTDATA cells were brought in as values.": "CalcBase no tiene tablas dinámicas: {n} celdas GETPIVOTDATA se han importado como valores.",
     "Written to {path}": "Escrito en {path}",
     "Could not export: {msg}": "No se pudo exportar: {msg}",
     "The book was changed elsewhere, so that version is shown now. Your unsaved edits were kept as a separate book, “{name}”.": "El libro se cambió en otro lugar, así que ahora se muestra esa versión. Sus cambios sin guardar se han conservado en un libro aparte, «{name}».",
