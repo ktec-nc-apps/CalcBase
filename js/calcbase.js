@@ -802,13 +802,92 @@
     if (r1 < 0) { r1 = 0; } if (c1 < 0) { c1 = 0; }
     return { r0: 0, c0: 0, r1, c1 };
   }
+  // ---- the rows of a large book, read from the text ---------------------------
+  // The rows are by far the biggest part of a large book, and the browser's parser makes an element of
+  // every cell only for it to be read once and dropped. Rows in exactly the shape buildHtml writes are
+  // read from the text instead (BUGS #53). The rest of the page -- and the whole of a file whose rows
+  // are of any other shape -- goes to the browser's parser, as before; both answer the same book.
+  const offShape = () => { const e = new Error('rows are not in the shape buildHtml writes'); e.quick = true; return e; };
+  /** The page with each sheet's rows taken out (a comment marks the place), and the rows; null when there is nothing to take. */
+  function quickSplit(html) {
+    const text = String(html || ''); const rows = []; const parts = [];
+    let from = 0;
+    for (;;) {
+      const open = text.indexOf('<tbody>\n', from);
+      if (open < 0) { break; }
+      const end = text.indexOf('</tbody>', open);
+      if (end < 0) { return null; }
+      parts.push(text.slice(from, open + 7), '<!--cb-rows ' + rows.length + '-->');
+      rows.push(text.slice(open + 8, end));
+      from = end;
+    }
+    // a table of any other shape anywhere in the file: the whole of it is the parser's
+    if (!rows.length || text.split('<tbody').length - 1 !== rows.length) { return null; }
+    parts.push(text.slice(from));
+    return { page: parts.join(''), rows };
+  }
+  // A piece cut out of the file's text keeps the whole of that text in memory for as long as it lives
+  // (V8 from 13 characters up): what the book keeps is made a string of its own.
+  const own = (t) => (t.length < 13 ? t : (' ' + t).slice(1));
+  const unesc = (t) => (t.indexOf('&') < 0 ? own(t) : t.replace(/&(amp|lt|gt|quot);/g, (m, n) => (n === 'amp' ? '&' : n === 'lt' ? '<' : n === 'gt' ? '>' : '"')));
+  /** What the reader below asks of an element, and no more: a row, a cell, the link in a cell. */
+  class QuickElement {
+    constructor(tagName, attrs, textContent, link) { this.tagName = tagName; this.attrs = attrs; this.textContent = textContent; this.children = link ? [link] : []; }
+    getAttribute(name) { const v = this.attrs === null ? undefined : this.attrs[name]; return v === undefined ? null : v; }
+    querySelector(sel) { if (sel !== 'a[href]') { throw offShape(); } return this.children.length ? this.children[0] : null; }
+  }
+  const EMPTY_TD = new QuickElement('TD', null, '', null);
+  function quickAttrs(text) {
+    if (!text) { return null; }
+    const out = Object.create(null); const re = / ([a-z][a-z0-9-]*)="([^"]*)"/g;
+    for (let m = re.exec(text); m; m = re.exec(text)) { if (out[m[1]] !== undefined) { throw offShape(); } out[m[1]] = unesc(m[2]); }
+    return out;
+  }
+  /** The rows of one sheet as row elements; throws (offShape) at anything buildHtml would not have written. */
+  function quickRows(text) {
+    // what the parser would change on the way in: CR, NUL, and any entity but the four that are written
+    if (/[\r\u0000]|&(?!amp;|lt;|gt;|quot;)/.test(text)) { throw offShape(); }
+    const TR = /<tr((?: style="[^"<]*")?)>/y;
+    const TD = /<td((?: [a-z][a-z0-9-]*="[^"<]*")*)>(?:<a href="([^"<]*)">([^<]*)<\/a>|([^<]*))<\/td>/y;
+    const rows = []; let at = 0; const end = text.length;
+    while (at < end) {
+      TR.lastIndex = at;
+      const tr = TR.exec(text);
+      if (!tr) { if (/^\n?$/.test(text.slice(at))) { break; } throw offShape(); }
+      at = TR.lastIndex;
+      const cells = [];
+      for (;;) {
+        TD.lastIndex = at;
+        const td = TD.exec(text);
+        if (!td) { break; }
+        at = TD.lastIndex;
+        if (td[2] !== undefined) {
+          const words = unesc(td[3]);
+          cells.push(new QuickElement('TD', quickAttrs(td[1]), words, new QuickElement('A', { href: unesc(td[2]) }, words, null)));
+        } else if (td[1] === '' && td[4] === '') { cells.push(EMPTY_TD); } else { cells.push(new QuickElement('TD', quickAttrs(td[1]), unesc(td[4]), null)); }
+      }
+      if (!text.startsWith('</tr>', at)) { throw offShape(); }
+      at += 5;
+      if (at < end) { if (text[at] !== '\n') { throw offShape(); } at += 1; }
+      const row = new QuickElement('TR', quickAttrs(tr[1]), '', null);
+      row.children = cells;
+      rows.push(row);
+    }
+    return rows;
+  }
   /**
    * A file read back: attributes and text only, never inserted as HTML. Answers the
    * §3 model (for wb.load), the sheets as the page keeps them, and what belongs
    * to the book as a whole (its paper, names and cell styles).
    */
   function parseBook(html) {
-    const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+    const q = quickSplit(html);
+    if (q) { try { return readBook(q.page, q.rows); } catch (e) { if (!e || !e.quick) { throw e; } } }
+    return readBook(String(html || ''), null);
+  }
+  /** The reading itself: `rows` null when the page holds its rows, else quickSplit's. */
+  function readBook(html, rows) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
     const uis = []; const model = { sheets: [], active: 0 };
     const body = doc.body;
     model.active = Number((body && body.getAttribute('data-active')) || 0) || 0;
@@ -833,6 +912,14 @@
     const styles = readJson(body && body.getAttribute('data-styles'), {});
     Object.keys(styles).forEach((k) => { if (typeof k === 'string' && k.length <= 60 && styles[k] && typeof styles[k] === 'object') { const s = cssToStyle(styleToCss(styles[k])) || {}; if (styles[k].fmt && typeof styles[k].fmt === 'string') { s.fmt = styles[k].fmt.slice(0, 120); } book.styles[k] = s; } });
     const sections = Array.from(doc.querySelectorAll('section.cb-sheet'));
+    if (rows) {
+      // each sheet must have got back exactly the rows that were its own
+      if (sections.length !== rows.length) { throw offShape(); }
+      sections.forEach((sec, i) => {
+        const bodies = sec.querySelectorAll('tbody'); const mark = bodies.length === 1 ? bodies[0].firstChild : null;
+        if (!mark || mark.nodeType !== 8 || mark.nodeValue !== 'cb-rows ' + i || mark.nextSibling || sec.querySelector('tr')) { throw offShape(); }
+      });
+    }
     sections.forEach((sec, idx) => {
       const name = sec.getAttribute('data-name') || (sec.querySelector('.cb-sheet-name') || {}).textContent || ('Sheet' + (idx + 1));
       const ui = newSheetUI(String(name).trim() || ('Sheet' + (idx + 1)));
@@ -844,7 +931,7 @@
         const m = /width:\s*([\d.]+)px/.exec(col.getAttribute('style') || '');
         if (m && Math.round(Number(m[1])) !== DEF_COL_W) { ui.cols.set(c, Math.max(0, Math.round(Number(m[1])))); }
       });
-      const trs = Array.from(sec.querySelectorAll('tbody > tr, table > tr'));
+      const trs = rows ? quickRows(rows[idx]) : Array.from(sec.querySelectorAll('tbody > tr, table > tr'));
       const taken = new Set();
       trs.forEach((tr, r) => {
         const hm = /height:\s*([\d.]+)px/.exec(tr.getAttribute('style') || '');
@@ -9300,7 +9387,7 @@
     },
     updated() { this.markStripsSoon(); },
   });
-  window.__cbtest = { parseBook, buildHtml, refsInFormula, cycleAbs, refSlot, parseTsv, tableFromHtml, paginate, normalisePaper, uis: () => UIS, wb: () => wb };
+  window.__cbtest = { parseBook, readBook, quickSplit, buildHtml, refsInFormula, cycleAbs, refSlot, parseTsv, tableFromHtml, paginate, normalisePaper, uis: () => UIS, wb: () => wb };
 
   /** The assistant's answer in CalcBase's shape: {"reply": string, "edits": [{sheet?, cell, input}]}, as JSON, in a ```json block, or as prose. */
   function aiAnswer(answer) {
