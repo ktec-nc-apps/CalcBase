@@ -1471,3 +1471,14 @@ body.cb-splitting, body.cb-splitting * { cursor: col-resize !important; user-sel
 @media (min-width: 621px) and (min-height: 481px) and (pointer: coarse) {
   #calcbase-root .cb-shell:not(.narrow) .ai-col { max-width: 34vw; }
 }
+
+/* The list at the left, shut by its handle: a narrow strip stays, the width goes to the work (the owner, 2027-01-01). */
+.cb-siderail { flex: 0 0 22px; display: flex; flex-direction: column; padding-top: 16px; border-right: 1px solid var(--border); background: var(--surface); }
+#calcbase-root .cb-siderail .hnd, #calcbase-root .cb-side .brand .side-hnd {
+  margin: 0; min-height: 0; border: 0; cursor: pointer; background: var(--surface-2); color: var(--muted); font-size: 11px; line-height: 1;
+}
+#calcbase-root .cb-siderail .hnd { width: 100%; padding: 12px 0; border-radius: 0 6px 6px 0; }
+#calcbase-root .cb-side .brand .side-hnd { margin-left: auto; flex: 0 0 auto; width: auto; padding: 8px 6px; border-radius: 6px; }
+#calcbase-root .cb-siderail .hnd:hover, #calcbase-root .cb-side .brand .side-hnd:hover { background: var(--primary); color: #fff; }
+[dir="rtl"] .cb-siderail .tri, [dir="rtl"] .cb-side .side-hnd .tri { display: inline-block; transform: scaleX(-1); }
+@media print { .cb-siderail { display: none !important; } }

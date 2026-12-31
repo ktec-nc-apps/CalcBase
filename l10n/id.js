@@ -1,7 +1,10 @@
 OC.L10N.register(
     "calcbase",
     {
+    "Show": "Tampilkan",
+    "Books": "Buku kerja",
     "Close": "Tutup",
+    "Hide": "Sembunyikan",
     "New book": "Buku kerja baru",
     "Make from an Excel, ODS, CSV or Markdown file…": "Buat dari berkas Excel, ODS, CSV, atau Markdown…",
     "New category": "Kategori baru",
@@ -9,7 +12,6 @@ OC.L10N.register(
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Belum ada buku kerja. Semua yang Anda buat di sini disimpan ke {folder} di Berkas Anda sebagai file .html biasa.",
     "Nothing in this category yet.": "Belum ada apa pun di kategori ini.",
     "Settings": "Pengaturan",
-    "Books": "Buku kerja",
     "Untitled book": "Buku kerja tanpa judul",
     "Save": "Simpan",
     "Print / PDF": "Cetak / PDF",
@@ -17,8 +19,6 @@ OC.L10N.register(
     "Paper setup": "Pengaturan halaman",
     "View the HTML": "Lihat HTML",
     "More": "Lainnya",
-    "Hide": "Sembunyikan",
-    "Show": "Tampilkan",
     "AI assistant": "Asisten AI",
     "AI": "AI",
     "Cell style": "Gaya sel",

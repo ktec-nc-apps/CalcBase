@@ -1,7 +1,10 @@
 OC.L10N.register(
     "calcbase",
     {
+    "Show": "Mostra",
+    "Books": "Cartelle di lavoro",
     "Close": "Chiudi",
+    "Hide": "Nascondi",
     "New book": "Nuova cartella di lavoro",
     "Make from an Excel, ODS, CSV or Markdown file…": "Crea da un file Excel, ODS, CSV o Markdown…",
     "New category": "Nuova categoria",
@@ -9,7 +12,6 @@ OC.L10N.register(
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Ancora nessuna cartella di lavoro. Tutto ciò che crei qui viene salvato in {folder} nei tuoi File come semplice file .html.",
     "Nothing in this category yet.": "Ancora niente in questa categoria.",
     "Settings": "Impostazioni",
-    "Books": "Cartelle di lavoro",
     "Untitled book": "Cartella di lavoro senza titolo",
     "Save": "Salva",
     "Print / PDF": "Stampa / PDF",
@@ -17,8 +19,6 @@ OC.L10N.register(
     "Paper setup": "Impostazioni pagina",
     "View the HTML": "Visualizza l'HTML",
     "More": "Altro",
-    "Hide": "Nascondi",
-    "Show": "Mostra",
     "AI assistant": "Assistente IA",
     "AI": "IA",
     "Cell style": "Stile di cella",

@@ -1,7 +1,10 @@
 OC.L10N.register(
     "calcbase",
     {
+    "Show": "نمایش",
+    "Books": "کتاب‌های کار",
     "Close": "بستن",
+    "Hide": "پنهان کردن",
     "New book": "کتاب کار جدید",
     "Make from an Excel, ODS, CSV or Markdown file…": "ساخت از پرونده Excel، ODS، CSV یا Markdown…",
     "New category": "دستهٔ جدید",
@@ -9,7 +12,6 @@ OC.L10N.register(
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "هنوز کتاب کاری وجود ندارد. هر چیزی که اینجا می‌سازید به‌صورت یک فایل .html ساده در {folder} در فایل‌های شما ذخیره می‌شود.",
     "Nothing in this category yet.": "هنوز چیزی در این دسته نیست.",
     "Settings": "تنظیمات",
-    "Books": "کتاب‌های کار",
     "Untitled book": "کتاب کار بی‌نام",
     "Save": "ذخیره",
     "Print / PDF": "چاپ / PDF",
@@ -17,8 +19,6 @@ OC.L10N.register(
     "Paper setup": "تنظیم صفحه",
     "View the HTML": "مشاهدهٔ HTML",
     "More": "بیشتر",
-    "Hide": "پنهان کردن",
-    "Show": "نمایش",
     "AI assistant": "دستیار هوش مصنوعی",
     "AI": "هوش مصنوعی",
     "Cell style": "سبک خانه",

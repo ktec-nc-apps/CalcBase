@@ -1923,12 +1923,17 @@
   const TEMPLATE = `
 <div class="cb-shell" :class="{ narrow: narrow }" @contextmenu="onContextMenu($event)">
   <div v-if="narrow && sideOpen" class="cb-backdrop" @click="sideOpen = false"></div>
+  <!-- The list shut on a wide screen: a narrow strip with its handle, as the assistant's (the owner, 2027-01-01). -->
+  <div v-if="!narrow && !sideOpen" class="cb-siderail">
+    <button type="button" class="hnd" :title="t('Show') + ' — ' + t('Books')" :aria-label="t('Show') + ' — ' + t('Books')" @click="sideToggle"><span class="tri">▶</span></button>
+  </div>
   <aside class="cb-side" :class="{ hidden: !sideOpen }">
     <div class="brand">
       <span class="logo" v-html="logo"></span>
       <span class="name">CalcBase</span>
       <span class="ver" v-if="!narrow">{{ version }}</span>
       <button v-if="narrow" class="cb-tb side-close" @click="sideOpen = false" :title="t('Close')"><span v-html="icons.close"></span></button>
+      <button v-else type="button" class="hnd side-hnd" :title="t('Hide') + ' — ' + t('Books')" :aria-label="t('Hide') + ' — ' + t('Books')" @click="sideToggle"><span class="tri">◀</span></button>
     </div>
     <div class="side-actions">
       <!-- 「新しいブック」の右に、Excel・CSV などの表のファイルから作るボタン（EditBase の ＋M↓ と同じ場所・同じ形）。 -->
@@ -1981,7 +1986,7 @@
 
   <section class="cb-main">
     <div class="cb-topbar">
-      <button class="cb-tb menu-btn" @touchend.prevent="sideOpen = !sideOpen" @click="sideOpen = !sideOpen" :title="t('Books')"><span v-html="icons.menu"></span></button>
+      <button class="cb-tb menu-btn" @touchend.prevent="sideToggle" @click="sideToggle" :title="t('Books')"><span v-html="icons.menu"></span></button>
       <input class="title-input" v-model="book.name" :placeholder="t('Untitled book')" @change="applyTitle" :disabled="!book.id || book.readOnly">
       <span class="state" :class="{ dirty: dirty, ro: book.readOnly }">{{ stateText }}</span>
       <button class="cb-btn" @click="save(true)" :disabled="!book.id || saving || book.readOnly" :title="t('Save') + ' (Ctrl+S)'">💾 <span class="lbl">{{ t('Save') }}</span></button>
@@ -3671,7 +3676,9 @@
         // a picture: the part of it the frame shows, and what it says to a screen reader (EditBase's)
         cropOpen: false, cropSrc: '', crop: { ratio: '', x: 50, y: 50 }, cropId: '',
         altOpen: false, altText: '', altId: '', lightening: false,
-        sideOpen: true,
+        // Shut by hand on a wide screen: it stays so, also after a reload. The drawer of a phone is not remembered.
+        sideShut: window.localStorage.getItem('cb-side-shut') === '1',
+        sideOpen: window.localStorage.getItem('cb-side-shut') !== '1',
         narrow: false,
         coarse: false,
         // A phone, upright or on its side: the same line the stylesheet draws (PHONE).
@@ -4855,6 +4862,15 @@
           'no-model': this.t('AI-Hub has no model chosen yet.'),
           'no-store': this.t('AI-Hub cannot keep an answer on this server.'),
         }[this.ai.reason] || this.t('The assistant is not ready.');
+      },
+      /** ☰ and the two handles: show or shut the list at the left. */
+      sideToggle() {
+        this.sideOpen = !this.sideOpen;
+        if (!this.narrow) {
+          this.sideShut = !this.sideOpen;
+          window.localStorage.setItem('cb-side-shut', this.sideShut ? '1' : '0');
+        }
+        this.$nextTick(() => this.layout());
       },
       aiToggle() {
         this.ai.open = !this.ai.open;
@@ -9042,7 +9058,7 @@
         const became = narrow && !this.narrow;
         this.narrow = narrow;
         if (became) { this.sideOpen = false; }
-        if (!narrow && !this.sideOpen && window.innerWidth > 1100) { this.sideOpen = true; }
+        if (!narrow && !this.sideOpen && !this.sideShut && window.innerWidth > 1100) { this.sideOpen = true; }
         this.$nextTick(() => this.layout());
       },
       /**

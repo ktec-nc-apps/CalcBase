@@ -1,7 +1,10 @@
 OC.L10N.register(
     "calcbase",
     {
+    "Show": "Show",
+    "Books": "Books",
     "Close": "Close",
+    "Hide": "Hide",
     "New book": "New book",
     "Make from an Excel, ODS, CSV or Markdown file…": "Make from an Excel, ODS, CSV or Markdown file…",
     "New category": "New category",
@@ -9,7 +12,6 @@ OC.L10N.register(
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.",
     "Nothing in this category yet.": "Nothing in this category yet.",
     "Settings": "Settings",
-    "Books": "Books",
     "Untitled book": "Untitled book",
     "Save": "Save",
     "Print / PDF": "Print / PDF",
@@ -17,8 +19,6 @@ OC.L10N.register(
     "Paper setup": "Paper setup",
     "View the HTML": "View the HTML",
     "More": "More",
-    "Hide": "Hide",
-    "Show": "Show",
     "AI assistant": "AI assistant",
     "AI": "AI",
     "Cell style": "Cell style",

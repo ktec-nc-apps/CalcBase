@@ -1,7 +1,10 @@
 OC.L10N.register(
     "calcbase",
     {
+    "Show": "Показати",
+    "Books": "Книги",
     "Close": "Закрити",
+    "Hide": "Сховати",
     "New book": "Нова книга",
     "Make from an Excel, ODS, CSV or Markdown file…": "Створити з файлу Excel, ODS, CSV або Markdown…",
     "New category": "Нова категорія",
@@ -9,7 +12,6 @@ OC.L10N.register(
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Книг ще немає. Усе, що ви створюєте тут, зберігається в {folder} у ваших Файлах як звичайний файл .html.",
     "Nothing in this category yet.": "У цій категорії ще нічого немає.",
     "Settings": "Налаштування",
-    "Books": "Книги",
     "Untitled book": "Книга без назви",
     "Save": "Зберегти",
     "Print / PDF": "Друк / PDF",
@@ -17,8 +19,6 @@ OC.L10N.register(
     "Paper setup": "Параметри сторінки",
     "View the HTML": "Показати HTML",
     "More": "Більше",
-    "Hide": "Сховати",
-    "Show": "Показати",
     "AI assistant": "ШІ-помічник",
     "AI": "ШІ",
     "Cell style": "Стиль клітинки",

@@ -1,7 +1,10 @@
 OC.L10N.register(
     "calcbase",
     {
+    "Show": "แสดง",
+    "Books": "เวิร์กบุ๊ก",
     "Close": "ปิด",
+    "Hide": "ซ่อน",
     "New book": "เวิร์กบุ๊กใหม่",
     "Make from an Excel, ODS, CSV or Markdown file…": "สร้างจากไฟล์ Excel, ODS, CSV หรือ Markdown…",
     "New category": "หมวดหมู่ใหม่",
@@ -9,7 +12,6 @@ OC.L10N.register(
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "ยังไม่มีเวิร์กบุ๊ก ทุกอย่างที่คุณสร้างที่นี่จะถูกบันทึกไว้ที่ {folder} ในไฟล์ของคุณเป็นไฟล์ .html ธรรมดา",
     "Nothing in this category yet.": "ยังไม่มีอะไรในหมวดหมู่นี้",
     "Settings": "การตั้งค่า",
-    "Books": "เวิร์กบุ๊ก",
     "Untitled book": "เวิร์กบุ๊กที่ไม่มีชื่อ",
     "Save": "บันทึก",
     "Print / PDF": "พิมพ์ / PDF",
@@ -17,8 +19,6 @@ OC.L10N.register(
     "Paper setup": "ตั้งค่าหน้ากระดาษ",
     "View the HTML": "ดู HTML",
     "More": "เพิ่มเติม",
-    "Hide": "ซ่อน",
-    "Show": "แสดง",
     "AI assistant": "ผู้ช่วย AI",
     "AI": "AI",
     "Cell style": "สไตล์เซลล์",

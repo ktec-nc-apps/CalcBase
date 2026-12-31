@@ -1,7 +1,10 @@
 OC.L10N.register(
     "calcbase",
     {
+    "Show": "إظهار",
+    "Books": "المصنفات",
     "Close": "إغلاق",
+    "Hide": "إخفاء",
     "New book": "مصنف جديد",
     "Make from an Excel, ODS, CSV or Markdown file…": "إنشاء من ملف Excel أو ODS أو CSV أو Markdown…",
     "New category": "فئة جديدة",
@@ -9,7 +12,6 @@ OC.L10N.register(
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "لا توجد مصنفات بعد. كل ما تنشئه هنا يُحفظ في {folder} ضمن ملفاتك كملف .html عادي.",
     "Nothing in this category yet.": "لا يوجد شيء في هذه الفئة بعد.",
     "Settings": "الإعدادات",
-    "Books": "المصنفات",
     "Untitled book": "مصنف بدون عنوان",
     "Save": "حفظ",
     "Print / PDF": "طباعة / PDF",
@@ -17,8 +19,6 @@ OC.L10N.register(
     "Paper setup": "إعداد الصفحة",
     "View the HTML": "عرض HTML",
     "More": "المزيد",
-    "Hide": "إخفاء",
-    "Show": "إظهار",
     "AI assistant": "مساعد الذكاء الاصطناعي",
     "AI": "الذكاء الاصطناعي",
     "Cell style": "نمط الخلية",

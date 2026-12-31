@@ -1,7 +1,10 @@
 OC.L10N.register(
     "calcbase",
     {
+    "Show": "Afficher",
+    "Books": "Classeurs",
     "Close": "Fermer",
+    "Hide": "Masquer",
     "New book": "Nouveau classeur",
     "Make from an Excel, ODS, CSV or Markdown file…": "Créer à partir d’un fichier Excel, ODS, CSV ou Markdown…",
     "New category": "Nouvelle catégorie",
@@ -9,7 +12,6 @@ OC.L10N.register(
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Aucun classeur pour l’instant. Tout ce que vous créez ici est enregistré dans {folder} de vos Fichiers sous forme de simple fichier .html.",
     "Nothing in this category yet.": "Rien dans cette catégorie pour l’instant.",
     "Settings": "Paramètres",
-    "Books": "Classeurs",
     "Untitled book": "Classeur sans titre",
     "Save": "Enregistrer",
     "Print / PDF": "Imprimer / PDF",
@@ -17,8 +19,6 @@ OC.L10N.register(
     "Paper setup": "Mise en page",
     "View the HTML": "Afficher le HTML",
     "More": "Plus",
-    "Hide": "Masquer",
-    "Show": "Afficher",
     "AI assistant": "Assistant IA",
     "AI": "IA",
     "Cell style": "Style de cellule",

@@ -1,6 +1,9 @@
 {
     "translations": {
+        "Show": "Показать",
+        "Books": "Книги",
         "Close": "Закрыть",
+        "Hide": "Скрыть",
         "New book": "Новая книга",
         "Make from an Excel, ODS, CSV or Markdown file…": "Создать из файла Excel, ODS, CSV или Markdown…",
         "New category": "Новая категория",
@@ -8,7 +11,6 @@
         "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Книг пока нет. Всё, что вы создаёте здесь, сохраняется в {folder} в ваших Файлах как обычный файл .html.",
         "Nothing in this category yet.": "В этой категории пока ничего нет.",
         "Settings": "Настройки",
-        "Books": "Книги",
         "Untitled book": "Книга без названия",
         "Save": "Сохранить",
         "Print / PDF": "Печать / PDF",
@@ -16,8 +18,6 @@
         "Paper setup": "Параметры страницы",
         "View the HTML": "Показать HTML",
         "More": "Ещё",
-        "Hide": "Скрыть",
-        "Show": "Показать",
         "AI assistant": "ИИ-ассистент",
         "AI": "ИИ",
         "Cell style": "Стиль ячейки",

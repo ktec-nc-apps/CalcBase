@@ -1,7 +1,10 @@
 OC.L10N.register(
     "calcbase",
     {
+    "Show": "Pokaż",
+    "Books": "Skoroszyty",
     "Close": "Zamknij",
+    "Hide": "Ukryj",
     "New book": "Nowy skoroszyt",
     "Make from an Excel, ODS, CSV or Markdown file…": "Utwórz z pliku Excel, ODS, CSV lub Markdown…",
     "New category": "Nowa kategoria",
@@ -9,7 +12,6 @@ OC.L10N.register(
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Brak skoroszytów. Wszystko, co tu utworzysz, jest zapisywane w {folder} w Twoich Plikach jako zwykły plik .html.",
     "Nothing in this category yet.": "W tej kategorii nic jeszcze nie ma.",
     "Settings": "Ustawienia",
-    "Books": "Skoroszyty",
     "Untitled book": "Skoroszyt bez tytułu",
     "Save": "Zapisz",
     "Print / PDF": "Drukuj / PDF",
@@ -17,8 +19,6 @@ OC.L10N.register(
     "Paper setup": "Ustawienia strony",
     "View the HTML": "Pokaż HTML",
     "More": "Więcej",
-    "Hide": "Ukryj",
-    "Show": "Pokaż",
     "AI assistant": "Asystent AI",
     "AI": "AI",
     "Cell style": "Styl komórki",

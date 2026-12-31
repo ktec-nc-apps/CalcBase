@@ -1,7 +1,10 @@
 OC.L10N.register(
     "calcbase",
     {
+    "Show": "Hiện",
+    "Books": "Sổ làm việc",
     "Close": "Đóng",
+    "Hide": "Ẩn",
     "New book": "Sổ làm việc mới",
     "Make from an Excel, ODS, CSV or Markdown file…": "Tạo từ tệp Excel, ODS, CSV hoặc Markdown…",
     "New category": "Danh mục mới",
@@ -9,7 +12,6 @@ OC.L10N.register(
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "Chưa có sổ làm việc nào. Mọi thứ bạn tạo ở đây được lưu vào {folder} trong Tệp của bạn dưới dạng tệp .html thông thường.",
     "Nothing in this category yet.": "Chưa có gì trong danh mục này.",
     "Settings": "Cài đặt",
-    "Books": "Sổ làm việc",
     "Untitled book": "Sổ làm việc chưa đặt tên",
     "Save": "Lưu",
     "Print / PDF": "In / PDF",
@@ -17,8 +19,6 @@ OC.L10N.register(
     "Paper setup": "Thiết lập trang",
     "View the HTML": "Xem HTML",
     "More": "Thêm",
-    "Hide": "Ẩn",
-    "Show": "Hiện",
     "AI assistant": "Trợ lý AI",
     "AI": "AI",
     "Cell style": "Kiểu ô",

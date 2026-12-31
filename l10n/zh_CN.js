@@ -1,7 +1,10 @@
 OC.L10N.register(
     "calcbase",
     {
+    "Show": "显示",
+    "Books": "工作簿",
     "Close": "关闭",
+    "Hide": "隐藏",
     "New book": "新建工作簿",
     "Make from an Excel, ODS, CSV or Markdown file…": "从 Excel、ODS、CSV 或 Markdown 文件创建…",
     "New category": "新建类别",
@@ -9,7 +12,6 @@ OC.L10N.register(
     "No books yet. Everything you make here is saved to {folder} in your Files as a plain .html file.": "还没有工作簿。您在这里创建的所有内容都会以普通 .html 文件保存到“文件”中的 {folder}。",
     "Nothing in this category yet.": "此类别中还没有内容。",
     "Settings": "设置",
-    "Books": "工作簿",
     "Untitled book": "无标题工作簿",
     "Save": "保存",
     "Print / PDF": "打印 / PDF",
@@ -17,8 +19,6 @@ OC.L10N.register(
     "Paper setup": "页面设置",
     "View the HTML": "查看 HTML",
     "More": "更多",
-    "Hide": "隐藏",
-    "Show": "显示",
     "AI assistant": "AI 助手",
     "AI": "AI",
     "Cell style": "单元格样式",
