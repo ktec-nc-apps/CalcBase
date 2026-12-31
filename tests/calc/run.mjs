@@ -733,6 +733,28 @@ function loadFixture(wb, sheet) {
   }));
 }
 
+// The calendars a format names (issue #3): every expected value is what
+// LibreOffice 24.2 shows for the same number and code.
+function unitCalendars() {
+  const show = (v, code) => C.formatInfo(v, 'n', code, 'en').text;
+  const d = 46387; // 31 December 2026
+  [['[$-409][~jewish]D MMMM YYYY', '21 Tevet 5787'], ['[$-1080409]d mmmm yyyy', '21 Tevet 5787'], ['[~jewish]D MMMM YYYY', '21 Tevet 5787'],
+    ['[$-40D][~jewish]D MMMM YYYY', 'כ״א טבת ה׳ תשפ״ז'], ['[$-108040D]d mmmm yyyy', 'כ״א טבת ה׳ תשפ״ז'], ['[$-401][~hijri]D MMMM YYYY', '22 رجب 1448'], ['[$-1060409]d mmmm yyyy', '22 رجب 1448'],
+    ['[$-41E][~buddhist]D MMMM YYYY', '31 ธันวาคม 2569'], ['[$-1070409]d mmmm yyyy', '31 ธันวาคม 2569'], ['[$-404][~ROC]GGGE/MM/DD', '中華民國115/12/31'], ['[$-404]e/m/d', '115/12/31'],
+    ['[$-412][~dangi]YYYY-MM-DD', '4359-12-31'], ['[$-1050412]yyyy-mm-dd', '4359-12-31'], ['[$-412][~hanja]YYYY-MM-DD', '2026-12-31'],
+    ['[$-409]d mmmm yyyy', '31 December 2026'], ['[$-409][~buddhist]yyyy', '2026'], ['[~hijri]yyyy', '2026'], ['[$-404]YYYY EE', '2026 115']]
+    .forEach(([code, want]) => eq('calendar ' + code, show(d, code), want));
+  const days = (code, list) => list.forEach(([v, want]) => eq('calendar ' + code + ' ' + v, show(v, code), want));
+  days('[$-409][~jewish]YYYY-M-D', [[45375, '5784-13-14'], [46276, '5786-6-29'], [46277, '5787-7-1'], [46499, '5787-1-15'], [32874, '5750-10-4'], [58806, '5821-10-8'], [-438289, '4460-10-29'], [-438212, '4460-13-16'], [-273289, '4912-7-8']]);
+  days('[$-401][~hijri]YYYY-M-D', [[36976, '1422-1-1'], [45375, '1445-9-14'], [46189, '1448-1-1'], [46190, '1448-1-2'], [32874, '1410-6-4'], [58806, '1483-8-9'], [-438289, '0080-11-2'], [-438212, '0081-1-20'], [-273289, '0546-6-15']]);
+  const wb = C.workbook({ locale: 'en' });
+  wb.addSheet('S');
+  wb.setCell('S', 0, 1, { f: '=TEXT(46387,"[$-1080409]d mmmm yyyy")' });
+  eq('calendar TEXT', wb.get('S', 0, 1).v, '21 Tevet 5787');
+  wb.setCell('S', 1, 1, { f: '=SUMPRODUCT((TEXT(DATE(5787-3761,8,1)+ROW($A$1:$A$450)-1,"[$-1080409]d mmmm yyyy")="21 Tevet 5787")*(DATE(5787-3761,8,1)+ROW($A$1:$A$450)-1))' });
+  eq('calendar Hebrew date back to a date', wb.get('S', 1, 1).v, 46387);
+}
+
 function loCompare() {
   const cacheFile = join(here, 'lo-expected.json');
   const cache = readCache(cacheFile);
@@ -841,7 +863,7 @@ function perf() {
   eq('perf chain edit < 50 ms', edit < 50, true);
 }
 
-if (!args.has('--perf-only')) { unit(); unitMore(); unitBugs(); unitExcel(); loCompare(); }
+if (!args.has('--perf-only')) { unit(); unitMore(); unitBugs(); unitExcel(); unitCalendars(); loCompare(); }
 perf();
 if (failures.length) { console.log('\nFailed:'); failures.forEach((f) => console.log('  ' + f)); }
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

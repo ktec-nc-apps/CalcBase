@@ -189,7 +189,7 @@ final class OdsWriter {
 			$attrs .= match ($kind) {
 				'percentage' => ' office:value-type="percentage" office:value="' . Cells::number($v) . '" calcext:value-type="percentage"',
 				'currency' => ' office:value-type="currency" office:currency="' . $esc(self::currencyOf($fmt)) . '" office:value="' . Cells::number($v) . '" calcext:value-type="currency"',
-				'date' => ' office:value-type="date" office:date-value="' . Cells::isoOfSerial($v, str_contains(strtolower($fmt), 'h')) . '" calcext:value-type="date"',
+				'date' => ' office:value-type="date" office:date-value="' . Cells::isoOfSerial($v, str_contains(strtolower(preg_replace('/"[^"]*"|\[(?!h+\])[^\]]*\]/i', '', $fmt) ?? $fmt), 'h')) . '" calcext:value-type="date"',
 				'time' => ' office:value-type="time" office:time-value="' . Cells::durationOfSerial($v) . '" calcext:value-type="time"',
 				default => ' office:value-type="float" office:value="' . Cells::number($v) . '" calcext:value-type="float"',
 			};

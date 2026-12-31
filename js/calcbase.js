@@ -1106,14 +1106,17 @@
       d = clamp(d + dir, 0, 10);
       return d ? '0.' + '0'.repeat(d) : '0';
     }
-    const m = /^([^0#]*[#,0]*)(?:\.(0+))?(.*)$/.exec(code.split(';')[0]);
+    // the digits of a locale ([$-1080409]) are no digits of the number
+    const tags = []; const bare = code.split(';')[0].replace(/\[[^\]]*\]/g, (t) => { tags.push(t); return '\u0001'; });
+    const m = /^([^0#]*[#,0]*)(?:\.(0+))?(.*)$/.exec(bare);
     if (!m) { return code; }
     const d = clamp((m[2] ? m[2].length : 0) + dir, 0, 10);
     const head = m[1] || '0';
-    return head + (d ? '.' + '0'.repeat(d) : '') + m[3];
+    return (head + (d ? '.' + '0'.repeat(d) : '') + m[3]).replace(/\u0001/g, () => tags.shift());
   }
   const isDateFmt = (fmt) => /[ymd]|ggg/i.test(String(fmt || '').replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, ''));
-  const isTimeFmt = (fmt) => /h/i.test(String(fmt || '').replace(/"[^"]*"/g, ''));
+  // (the brackets name colours, locales and calendars -- [~hijri], [~jewish] -- except [h])
+  const isTimeFmt = (fmt) => /h/i.test(String(fmt || '').replace(/"[^"]*"/g, '').replace(/\[(?!h+\])[^\]]*\]/gi, ''));
 
   /** Sheet names differ by more than capitals (the engine, Calc and Excel). */
   const sameSheet = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();

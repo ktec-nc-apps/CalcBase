@@ -31,6 +31,167 @@ final class NumberFormats {
 		45 => 'mm:ss', 46 => '[h]:mm:ss', 47 => 'mm:ss.0', 48 => '##0.0E+0', 49 => '@',
 	];
 
+	// ---- the other calendars ----
+
+	/**
+	 * The calendar of a date is part of its format: [~jewish] as Calc writes the
+	 * code, number:calendar in ODS, the second byte of [$-1080409] in XLSX. The
+	 * era codes of a code that names its locale mean that locale's calendar
+	 * without saying so ([$-404]e is the year of the Republic of China). The
+	 * rules are LibreOffice's, and the same as the engine's (cbcalc.js).
+	 */
+	private const LOCALES = [
+		0x409 => ['en', 'US'], 0x40D => ['he', 'IL'], 0x41E => ['th', 'TH'], 0x454 => ['lo', 'LA'], 0x404 => ['zh', 'TW'],
+		0x412 => ['ko', 'KR'], 0x429 => ['fa', 'IR'], 0x411 => ['ja', 'JP'], 0x401 => ['ar', 'SA'], 0x801 => ['ar', 'IQ'],
+		0xC01 => ['ar', 'EG'], 0x1001 => ['ar', 'LY'], 0x1401 => ['ar', 'DZ'], 0x1801 => ['ar', 'MA'], 0x1C01 => ['ar', 'TN'],
+		0x2001 => ['ar', 'OM'], 0x2401 => ['ar', 'YE'], 0x2801 => ['ar', 'SY'], 0x2C01 => ['ar', 'JO'], 0x3001 => ['ar', 'LB'],
+		0x3401 => ['ar', 'KW'], 0x3801 => ['ar', 'AE'], 0x3C01 => ['ar', 'BH'], 0x4001 => ['ar', 'QA'],
+	];
+	/** The locale a calendar is written in when the code names none. */
+	private const CALENDAR_LCID = ['jewish' => 0x409, 'hijri' => 0x401, 'buddhist' => 0x41E, 'roc' => 0x404, 'dangi' => 0x412, 'hanja' => 0x412, 'gengou' => 0x411];
+	/** Excel's calendar byte, for the calendars it (or Calc reading it) knows. */
+	private const CALENDAR_BYTE = ['gengou' => 0x03, 'dangi' => 0x05, 'hijri' => 0x06, 'buddhist' => 0x07, 'jewish' => 0x08];
+
+	/** @return list<string> the calendars Calc has for a locale, its "other" one first */
+	private static function calendarsOfLocale(int $lcid): array {
+		return match ($lcid & 0x3FF) {
+			0x09 => in_array($lcid, [0x409, 0x3409, 0x3C09], true) ? ['jewish'] : [],
+			0x0D => ['jewish'],
+			0x11 => ['gengou'],
+			0x12 => ['hanja', 'dangi'],
+			0x04 => $lcid === 0x404 ? ['roc'] : [],
+			0x01 => $lcid === 0x2001 ? [] : ['hijri'], // Oman has none in LibreOffice
+			0x29 => ['hijri'],
+			0x1E, 0x54 => ['buddhist'],
+			default => [],
+		};
+	}
+
+	/** A code without its quoted texts, escaped characters and brackets: the format's own letters. */
+	private static function letters(string $code): string {
+		return preg_replace('/"[^"]*"|\\\\.|\[[^\]]*\]/u', '', $code) ?? $code;
+	}
+
+	private static function hasEraLetters(string $code): bool {
+		$letters = self::letters($code);
+		return !str_contains($letters, 'General') && preg_match('/e(?![+\-])|r|g|aaa/i', $letters) === 1;
+	}
+
+	/**
+	 * The calendar one section of a date code is shown in: null for the plain
+	 * one (the western calendar, and the Japanese era as it has always been read).
+	 *
+	 * @return array{cal: string, implicit: bool, lcid: int}|null
+	 */
+	private static function calendarOf(string $section): ?array {
+		$unquoted = preg_replace('/"[^"]*"|\\\\./u', '', $section) ?? $section;
+		$name = preg_match('/\[~([a-z_]+)\]/i', $unquoted, $m) ? strtolower($m[1]) : '';
+		$tag = preg_match('/\[\$[^\]\-]*-([0-9A-Fa-f]+)\]/', $unquoted, $t) ? (int)hexdec($t[1]) : 0;
+		$lcid = $tag % 0x10000 < 0xF000 ? $tag % 0x10000 : 0;
+		$byte = intdiv($tag, 0x10000) % 0x100;
+		if ($byte === 0x05 && $name === '') {
+			$name = 'dangi';
+		} elseif (($byte === 0x06 || $byte === 0x17) && $name === '') {
+			$name = 'hijri';
+		} elseif ($byte === 0x07 && $name === '') {
+			$name = 'buddhist';
+		} elseif ($byte === 0x08 && $name === '') {
+			$name = 'jewish';
+		}
+		$implicit = false;
+		if ($name === '') {
+			if (($lcid === 0 && $byte !== 0x03) || !self::hasEraLetters($section)) {
+				return null;
+			}
+			$name = self::calendarsOfLocale($byte === 0x03 ? 0x411 : $lcid)[0] ?? '';
+			if ($name === '' || $name === 'gengou') {
+				return null;
+			}
+			$implicit = true;
+		}
+		// a code that names no locale is read as Calc in English reads it ([~gengou] as Japanese)
+		if ($lcid === 0) {
+			$lcid = $name === 'gengou' ? 0x411 : 0x409;
+		}
+		if ($name !== 'gregorian' && !in_array($name, self::calendarsOfLocale($lcid), true)) {
+			// Excel's calendar byte brings its own locale; a [~…] the locale has no calendar for is the western one
+			if (in_array($byte, [0x03, 0x05, 0x06, 0x07, 0x17], true)) {
+				$lcid = self::CALENDAR_LCID[$name] ?? $lcid;
+			} else {
+				$name = 'gregorian';
+			}
+		}
+		return ['cal' => $name, 'implicit' => $implicit, 'lcid' => $lcid];
+	}
+
+	/** A code as an XLSX file carries it: [~calendar] becomes the calendar byte in [$-…], as Calc writes it. */
+	public static function toXlsxCode(string $code): string {
+		if (!str_contains($code, '[~')) {
+			return $code;
+		}
+		return implode(';', array_map(static function (string $section): string {
+			if (!preg_match('/\[~([a-z_]+)\]/i', $section, $m)) {
+				return $section;
+			}
+			$use = self::calendarOf($section);
+			$name = $use['cal'] ?? 'gregorian';
+			$section = str_replace($m[0], '', $section);
+			if ($name === 'gregorian') {
+				return $section;
+			}
+			if ($name === 'roc') {
+				// no calendar byte: the year is written as the era year (e, ee), which says it
+				$section = preg_replace_callback('/"[^"]*"|\\\\.|\[[^\]]*\]|y+/iu',
+					static fn (array $y): string => strtolower($y[0][0]) === 'y' ? (strlen($y[0]) > 2 ? 'ee' : 'e') : $y[0], $section) ?? $section;
+			}
+			$byte = self::CALENDAR_BYTE[$name] ?? 0;
+			$tag = '[$-' . strtoupper(dechex($byte > 0 ? 0x1000000 + $byte * 0x10000 + $use['lcid'] : $use['lcid'])) . ']';
+			$placed = preg_replace('/\[\$-[0-9A-Fa-f]+\]/', $tag, $section, 1, $count) ?? $section;
+			return $count > 0 ? $placed : $tag . $section;
+		}, self::sections($code)));
+	}
+
+	/** Whether a [$-…] of an XLSX code says which calendar its date is in (Japanese codes are read as before). */
+	private static function carriesCalendar(int $tag, string $code): bool {
+		$lcid = $tag % 0x10000;
+		$byte = intdiv($tag, 0x10000) % 0x100;
+		if (in_array($byte, [0x05, 0x06, 0x07, 0x08, 0x17], true) || ($byte === 0x03 && $lcid !== 0x411)) {
+			return true;
+		}
+		$calendars = $lcid < 0xF000 ? self::calendarsOfLocale($lcid) : [];
+		return $calendars !== [] && $calendars[0] !== 'gengou' && self::hasEraLetters($code);
+	}
+
+	/**
+	 * The locale and calendar in front of the code of an ODS date style whose
+	 * elements name a calendar other than the western one and the Japanese era.
+	 */
+	private static function calendarPrefix(\DOMElement $style, string $code): string {
+		$named = [];
+		foreach ($style->childNodes as $node) {
+			if ($node instanceof \DOMElement && ($c = $node->getAttributeNS(self::NS_NUMBER, 'calendar')) !== '') {
+				$named[$c] = true;
+			}
+		}
+		$other = array_values(array_diff(array_keys($named), ['gregorian', 'gengou']));
+		if ($other === [] || !isset(self::CALENDAR_LCID[strtolower($other[0])])) {
+			return '';
+		}
+		$calendar = $other[0];
+		$language = $style->getAttributeNS(self::NS_NUMBER, 'language');
+		$country = $style->getAttributeNS(self::NS_NUMBER, 'country');
+		$lcid = self::CALENDAR_LCID[strtolower($calendar)];
+		foreach (self::LOCALES as $id => [$lang, $land]) {
+			if ($lang === $language && ($land === $country || $language !== 'ar')) {
+				$lcid = $id;
+				break;
+			}
+		}
+		// western and other elements side by side: Calc's calendar meant by the era letters alone
+		$implicit = isset($named['gregorian']) && self::hasEraLetters($code) && (self::calendarsOfLocale($lcid)[0] ?? '') === strtolower($calendar);
+		return '[$-' . strtoupper(dechex($lcid)) . ']' . ($implicit ? '' : '[~' . $calendar . ']');
+	}
+
 	// ---- ODS: number styles into codes ----
 
 	/**
@@ -106,7 +267,7 @@ final class NumberFormats {
 					$parts[] = ['', self::literal($node->textContent, false)];
 					break;
 				case 'year':
-					$parts[] = ['y', $node->getAttributeNS(self::NS_NUMBER, 'calendar') === 'gengou' ? ($long ? 'ee' : 'e') : ($long ? 'yyyy' : 'yy')];
+					$parts[] = ['y', in_array($node->getAttributeNS(self::NS_NUMBER, 'calendar'), ['gengou', 'ROC'], true) ? ($long ? 'ee' : 'e') : ($long ? 'yyyy' : 'yy')];
 					break;
 				case 'era':
 					$parts[] = ['', $long ? 'ggg' : 'g'];
@@ -168,7 +329,7 @@ final class NumberFormats {
 		if ($kind === 'text-style' && !str_contains($out, '@')) {
 			$out .= '@';
 		}
-		return $out === '' ? '' : $colour . $out;
+		return $out === '' ? '' : $colour . ($kind === 'date-style' ? self::calendarPrefix($style, $out) : '') . $out;
 	}
 
 	private static function numberPart(\DOMElement $n): string {
@@ -258,7 +419,8 @@ final class NumberFormats {
 		$red = $neg !== null && str_contains($neg, '[Red]');
 		$neg = $neg === null ? null : str_replace('[Red]', '', $neg);
 		$esc = OdsWriter::esc(...);
-		$bare = preg_replace('/"[^"]*"/', '', $pos) ?? '';
+		// (without the locale and calendar in [$-…] and [~…], whose digits and letters are not the format's)
+		$bare = preg_replace('/"[^"]*"|\[(?:\$-|~)[^\]]*\]/', '', $pos) ?? '';
 		// Text: @ with what is written around it ("/"@ shows ">" as "/>").
 		if (str_contains($bare, '@')) {
 			return '<number:text-style style:name="' . $name . '">' . self::odsTextBody($pos, $esc) . '</number:text-style>';
@@ -268,7 +430,7 @@ final class NumberFormats {
 		}
 		// A date or time: any of the date letters outside quotes (General, Calc's
 		// "as many decimals as it needs", is a number with words around it).
-		if (!str_contains($bare, 'General') && preg_match('/(?<!\[)(?:y|d|h|s|AM\/PM|g|e|m(?!\/))/i', $bare)
+		if (!str_contains($bare, 'General') && (preg_match('/(?<!\[)(?:y|d|h|s|AM\/PM|g|e|m(?!\/))/i', $bare) || (self::calendarOf($pos) !== null && preg_match('/r|aaa|nn/i', self::letters($pos))))
 			&& !preg_match('/[0#?]/', preg_replace('/s\.0+/i', 's', $bare) ?? $bare)) {
 			return self::odsDateStyle($pos, $name, $esc);
 		}
@@ -424,6 +586,17 @@ final class NumberFormats {
 		};
 		$truncate = true;
 		$afterHour = false;
+		$use = self::calendarOf($code);
+		// number:calendar of an element: as Calc writes it, the western one for Y and D under a calendar meant by era letters alone
+		$of = static function (string $token) use ($use): string {
+			if ($use === null) {
+				return '';
+			}
+			$calendar = $use['implicit'] && in_array($token, ['yy', 'yyyy', 'ddd', 'dddd'], true) ? 'gregorian' : $use['cal'];
+			return ' number:calendar="' . ($calendar === 'roc' ? 'ROC' : $calendar) . '"';
+		};
+		// era, year and weekday codes only a calendar brings here (R, RR, NN, NNN, AAA)
+		$tokens = ($use === null ? '' : 'aaaa|aaa|nnnn|nnn|nn|rr|r|') . 'yyyy|yy|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|ggg|gg|g|ee|e|AM\/PM|am\/pm';
 		while ($i < $n) {
 			$ch = $code[$i];
 			if ($ch === '"') {
@@ -446,7 +619,7 @@ final class NumberFormats {
 				$i = $end + 1;
 				continue;
 			}
-			if (preg_match('/\G(yyyy|yy|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|ggg|gg|g|ee|e|AM\/PM|am\/pm)/i', $code, $m, 0, $i)) {
+			if (preg_match('/\G(' . $tokens . ')/i', $code, $m, 0, $i)) {
 				$tok = $m[1];
 				$lower = strtolower($tok);
 				$flush();
@@ -454,16 +627,16 @@ final class NumberFormats {
 				switch ($lower) {
 					case 'yyyy': case 'yy':
 						// yy is the two-digit year (06/11/24), yyyy the four-digit one
-						$out .= '<number:year' . ($lower === 'yyyy' ? ' number:style="long"' : '') . '/>';
+						$out .= '<number:year' . ($lower === 'yyyy' ? ' number:style="long"' : '') . $of($lower) . '/>';
 						break;
 					case 'ee': case 'e':
-						$out .= '<number:year' . $long . ' number:calendar="gengou"/>';
+						$out .= '<number:year' . $long . ($use === null ? ' number:calendar="gengou"' : $of($lower)) . '/>';
 						break;
 					case 'ggg': case 'gg': case 'g':
-						$out .= '<number:era' . ($lower === 'ggg' ? ' number:style="long"' : '') . ' number:calendar="gengou"/>';
+						$out .= '<number:era' . ($lower === 'ggg' ? ' number:style="long"' : '') . ($use === null ? ' number:calendar="gengou"' : $of($lower)) . '/>';
 						break;
 					case 'mmmm': case 'mmm':
-						$out .= '<number:month number:textual="true"' . ($lower === 'mmmm' ? ' number:style="long"' : '') . '/>';
+						$out .= '<number:month number:textual="true"' . ($lower === 'mmmm' ? ' number:style="long"' : '') . $of($lower) . '/>';
 						break;
 					case 'mm': case 'm':
 						// Minutes after an hour (h:mm) or before seconds (mm:ss); months otherwise.
@@ -472,14 +645,26 @@ final class NumberFormats {
 							$out .= '<number:minutes' . $long . '/>';
 							$afterHour = false;
 						} else {
-							$out .= '<number:month' . $long . '/>';
+							$out .= '<number:month' . $long . $of($lower) . '/>';
 						}
 						break;
 					case 'dddd': case 'ddd':
-						$out .= '<number:day-of-week' . ($lower === 'dddd' ? ' number:style="long"' : '') . '/>';
+						$out .= '<number:day-of-week' . ($lower === 'dddd' ? ' number:style="long"' : '') . $of($lower) . '/>';
+						break;
+					case 'aaa': case 'nn':
+						$out .= '<number:day-of-week' . $of($lower) . '/>';
+						break;
+					case 'aaaa': case 'nnn': case 'nnnn':
+						$out .= '<number:day-of-week number:style="long"' . $of($lower) . '/>' . ($lower === 'nnnn' ? '<number:text>, </number:text>' : '');
+						break;
+					case 'r':
+						$out .= '<number:year number:style="long"' . $of($lower) . '/>';
+						break;
+					case 'rr':
+						$out .= '<number:era number:style="long"' . $of($lower) . '/><number:year number:style="long"' . $of($lower) . '/>';
 						break;
 					case 'dd': case 'd':
-						$out .= '<number:day' . $long . '/>';
+						$out .= '<number:day' . $long . $of($lower) . '/>';
 						break;
 					case 'hh': case 'h':
 						$out .= '<number:hours' . $long . '/>';
@@ -507,7 +692,12 @@ final class NumberFormats {
 			return null;
 		}
 		$kind = $isTime ? 'time-style' : 'date-style';
-		return '<number:' . $kind . ' style:name="' . $name . '"' . ($truncate ? '' : ' number:truncate-on-overflow="false"') . '>' . $out . '</number:' . $kind . '>';
+		$where = '';
+		if ($use !== null && isset(self::LOCALES[$use['lcid']])) {
+			[$language, $country] = self::LOCALES[$use['lcid']];
+			$where = ' number:language="' . $language . '" number:country="' . $country . '"';
+		}
+		return '<number:' . $kind . ' style:name="' . $name . '"' . $where . ($truncate ? '' : ' number:truncate-on-overflow="false"') . '>' . $out . '</number:' . $kind . '>';
 	}
 
 	// ---- XLSX ----
@@ -520,9 +710,11 @@ final class NumberFormats {
 		return self::XLSX_BUILTIN[$id] ?? 'General';
 	}
 
-	/** Excel's own dressing taken off a code: [$¥-411] → ¥, [$-409] → nothing, _( and * padding dropped. */
+	/** Excel's own dressing taken off a code: [$¥-411] → ¥, [$-409] → nothing (a calendar's [$-…] is kept), _( and * padding dropped. */
 	public static function cleanXlsxCode(string $code): string {
-		$code = preg_replace('/\[\$([^\]-]*)(?:-[0-9A-Fa-f]+)?\]/u', '$1', $code) ?? $code;
+		$whole = $code;
+		$code = preg_replace_callback('/\[\$([^\]-]*)(?:-([0-9A-Fa-f]+))?\]/u',
+			static fn (array $m): string => $m[1] === '' && isset($m[2]) && self::carriesCalendar((int)hexdec($m[2]), $whole) ? $m[0] : $m[1], $code) ?? $code;
 		$code = preg_replace('/_.|\*./u', '', $code) ?? $code;
 		$code = str_replace('\\', '', $code);
 		return trim($code) === '' ? 'General' : $code;

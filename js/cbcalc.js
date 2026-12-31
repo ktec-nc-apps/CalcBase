@@ -126,6 +126,281 @@
     return { era: { name: '西暦', short: '西', letter: 'AD' }, year: serialToYmd(day).y };
   }
 
+  // ---- the other calendars -------------------------------------------------
+  // Files keep a date's calendar in its format: [~jewish] (Calc), [$-1080409] (the
+  // LCID form of Excel's files, the second byte naming the calendar), or a locale
+  // whose calendar the era codes mean ([$-404]e is the year of the Republic of
+  // China). Which locale has which calendar, the names and the arithmetic are
+  // LibreOffice's (i18npool: calendar_jewish.cxx, calendar_hijri.cxx,
+  // calendar_gregorian.cxx; checked against it day by day).
+
+  const CAL_NAMES = {
+    'jewish en': {
+      months: ['Nissan', 'Iyar', 'Sivan', 'Tammuz', 'Av', 'Elul', 'Tishri', 'Heshvan', 'Kislev', 'Tevet', 'Shevat', 'Adar', 'Adar B'],
+      days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Shabbat'],
+      daysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+      eras: ['BCE', 'CE'], erasShort: ['BCE', 'CE'],
+    },
+    'jewish he': {
+      months: ['ניסן', 'אייר', 'סיון', 'תמוז', 'אב', 'אלול', 'תשרי', 'חשון', 'כסלו', 'טבת', 'שבט', 'אדר', 'אדר-ב'],
+      days: ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'],
+      daysShort: ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'],
+      eras: ['לפנה"ס', 'לסה"נ'], erasShort: ['לפנה"ס', 'לסה"נ'],
+    },
+    'hijri ar': {
+      sep: '\u060c ',
+      months: ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'],
+      days: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+      eras: ['قبل الهجرة', 'هجري'], erasShort: ['ه‍', ''],
+    },
+    'hijri fa': {
+      sep: ' ',
+      months: ['محرم', 'صفر', 'ربیع الاول', 'ربیع الثانی', 'جمادی الاول', 'جمادی الثانی', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذیقعده', 'ذیحجه'],
+      days: ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'],
+      eras: ['', 'هجری قمری'], erasShort: ['', 'ه‍. ق.'],
+    },
+    'buddhist th': {
+      sep: '',
+      months: ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'],
+      monthsShort: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
+      days: ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'],
+      daysShort: ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'],
+      eras: ['ปีก่อนพุทธศักราชที่', 'พุทธศักราช'], erasShort: ['ปีก่อน พ.ศ. ที่', 'พ.ศ.'],
+    },
+    'buddhist lo': {
+      sep: ' ',
+      months: ['ມັງກອນ', 'ກຸມພາ', 'ມີນາ', 'ເມສາ', 'ພຶດສະພາ', 'ມິຖຸນາ', 'ກໍລະກົດ', 'ສິງຫາ', 'ກັນຍາ', 'ຕຸລາ', 'ພະຈິກ', 'ທັນວາ'],
+      monthsShort: ['ມ.ກ.', 'ກ.ພ.', 'ມີ.ນ.', 'ມ.ສ..', 'ພ.ພ.', 'ມິ.ຖ.', 'ກ.ລ.', 'ສ.ຫ.', 'ກ.ຍ.', 'ຕ.ລ.', 'ພ.ຈ.', 'ທ.ວ.'],
+      days: ['ວັນອາທິດ', 'ວັນຈັນ', 'ວັນອັງຄານ', 'ວັນພຸດ', 'ວັນພະຫັດ', 'ວັນສຸກ', 'ວັນເສົາ'],
+      daysShort: ['ອາ.', 'ຈ.', 'ອ.', 'ພ.', 'ພຫ.', 'ສກ.', 'ສ.'],
+      eras: ['ປີກ່ອນພຸດສະການທີ່', 'ພຸດສະການ'], erasShort: ['ພ.ສ.', 'ພ.ສ.'],
+    },
+    'roc zh': {
+      sep: '',
+      months: ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'],
+      monthsShort: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+      days: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'],
+      daysShort: ['日', '一', '二', '三', '四', '五', '六'],
+      eras: ['中華民國前', '中華民國'], erasShort: ['民國前', '民國'],
+    },
+    'dangi ko': {
+      sep: '',
+      months: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
+      days: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'],
+      daysShort: ['일', '월', '화', '수', '목', '금', '토'],
+      eras: ['단군기원', '단군기원 이전'], erasShort: ['단기', '단기 이전'],
+    },
+    'hanja ko': {
+      sep: '',
+      months: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
+      days: ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'],
+      daysShort: ['日', '月', '火', '水', '木', '金', '土'],
+      eras: ['西曆紀元前', '西曆紀元'], erasShort: ['紀元前', '西紀'],
+    },
+  };
+  const ARABIC_LETTER_DAYS = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+  /** A format's locale as far as calendars care: its language, and which calendars Calc has for it. */
+  function calendarLocale(lcid) {
+    switch (lcid & 0x3ff) {
+      case 0x09: return { lang: 'en', cals: lcid === 0x0409 || lcid === 0x3409 || lcid === 0x3c09 ? ['jewish'] : [] };
+      case 0x0d: return { lang: 'he', cals: ['jewish'] };
+      case 0x11: return { lang: 'ja', cals: ['gengou'] };
+      case 0x12: return { lang: 'ko', cals: ['hanja', 'dangi'] };
+      case 0x04: return { lang: 'zh', cals: lcid === 0x0404 ? ['roc'] : [] };
+      // (Oman has none in LibreOffice; Egypt and Algeria shorten the weekdays to one letter)
+      case 0x01: return { lang: 'ar', cals: lcid === 0x2001 ? [] : ['hijri'], letterDays: lcid === 0x0c01 || lcid === 0x1401 };
+      case 0x29: return { lang: 'fa', cals: ['hijri'] };
+      case 0x1e: return { lang: 'th', cals: ['buddhist'] };
+      case 0x54: return { lang: 'lo', cals: ['buddhist'] };
+      default: return { lang: '', cals: [] };
+    }
+  }
+  const CAL_CODES = /^(e+|r+|g+|aaa+)$/;
+  /**
+   * The calendar a date section is shown in: { cal, lang }, or null for the plain
+   * one (the western calendar, its era codes meaning the Japanese era as before).
+   */
+  function sectionCalendar(sec, book) {
+    if (!sec.lcid && !sec.calByte && !sec.calendar) { return null; } // most formats: no locale, no calendar
+    const lcid = sec.lcid && sec.lcid < 0xf000 ? sec.lcid : 0;
+    let loc = calendarLocale(lcid || (book === 'ja' ? 0x0411 : 0x0409));
+    let name = sec.calendar;
+    let implicit = false;
+    // Excel's calendar byte: as LibreOffice reads it (a calendar only one language has takes that language).
+    const byte = sec.calByte;
+    if (byte === 0x03 && loc.lang !== 'ja') { loc = calendarLocale(0x0411); }
+    if (byte === 0x05) { name = name || 'dangi'; if (loc.lang !== 'ko') { loc = calendarLocale(0x0412); } }
+    if (byte === 0x06 || byte === 0x17) { name = name || 'hijri'; if (loc.lang !== 'ar' && loc.lang !== 'fa') { loc = calendarLocale(0x0401); } }
+    if (byte === 0x07) { name = name || 'buddhist'; if (loc.lang !== 'th' && loc.lang !== 'lo') { loc = calendarLocale(0x041e); } }
+    if (byte === 0x08) { name = name || 'jewish'; }
+    if (!name) {
+      // the era codes of a code that names its language mean that language's calendar (Calc's "other calendar")
+      if (!(lcid || byte === 0x03) || !sec.toks.some((t) => t.k === 'dt' && CAL_CODES.test(t.v))) { return null; }
+      name = loc.cals[0] || 'gregorian';
+      implicit = true;
+    }
+    if (name !== 'gregorian' && !loc.cals.includes(name)) { name = 'gregorian'; }
+    if (name === 'gengou' && !sec.calendar) { return null; }
+    return { cal: name, lang: loc.lang, letterDays: loc.letterDays, implicit, hasEra: sec.toks.some((t) => t.k === 'dt' && /^(g+|rr)$/.test(t.v)) };
+  }
+  /** Year, month and day as Calc's calendars take them: the Julian ones before 15 October 1582. */
+  function calendarYmd(day) {
+    const jdn = day + 2415019;
+    if (jdn >= 2299161) { return serialToYmd(day); }
+    const c = jdn + 32082; const y4 = Math.floor((4 * c + 3) / 1461); const e = c - Math.floor((1461 * y4) / 4); const m = Math.floor((5 * e + 2) / 153);
+    return { y: y4 - 4800 + Math.floor(m / 10), m: m + 3 - 12 * Math.floor(m / 10), d: e - Math.floor((153 * m + 2) / 5) + 1 };
+  }
+  // The Hebrew calendar (Dershowitz and Reingold, as LibreOffice has it).
+  const HEBREW_EPOCH = -1373429;
+  const hebrewLeap = (y) => (7 * y + 1) % 19 < 7;
+  function hebrewElapsed(y) {
+    const months = 235 * Math.trunc((y - 1) / 19) + 12 * ((y - 1) % 19) + Math.trunc((7 * ((y - 1) % 19) + 1) / 19);
+    const parts = 204 + 793 * (months % 1080);
+    const hours = 5 + 12 * months + 793 * Math.trunc(months / 1080) + Math.trunc(parts / 1080);
+    const day = 1 + 29 * months + Math.trunc(hours / 24);
+    const at = 1080 * (hours % 24) + (parts % 1080);
+    const alt = at >= 19440 || (day % 7 === 2 && at >= 9924 && !hebrewLeap(y)) || (day % 7 === 1 && at >= 16789 && hebrewLeap(y - 1)) ? day + 1 : day;
+    return alt % 7 === 0 || alt % 7 === 3 || alt % 7 === 5 ? alt + 1 : alt;
+  }
+  function hebrewMonthDays(month, year) {
+    const inYear = () => hebrewElapsed(year + 1) - hebrewElapsed(year);
+    return month === 2 || month === 4 || month === 6 || (month === 8 && inYear() % 10 !== 5) || (month === 9 && inYear() % 10 === 3) || month === 10
+      || (month === 12 && !hebrewLeap(year)) || month === 13 ? 29 : 30;
+  }
+  function hebrewAbsolute(month, day, year) {
+    let inYear = day;
+    const last = hebrewLeap(year) ? 13 : 12;
+    if (month < 7) {
+      for (let m = 7; m <= last; m++) { inYear += hebrewMonthDays(m, year); }
+      for (let m = 1; m < month; m++) { inYear += hebrewMonthDays(m, year); }
+    } else {
+      for (let m = 7; m < month; m++) { inYear += hebrewMonthDays(m, year); }
+    }
+    return inYear + hebrewElapsed(year) + HEBREW_EPOCH;
+  }
+  function hebrewDate(ymd) {
+    // days since 1 January of the year 1 (proleptic western calendar)
+    const before = ymd.y - 1;
+    let abs = ymd.d + 365 * before + Math.trunc(before / 4) - Math.trunc(before / 100) + Math.trunc(before / 400);
+    for (let m = 1; m < ymd.m; m++) { abs += utcDate(2000 + (ymd.y % 400), m + 1, 0).getUTCDate(); }
+    let year = Math.trunc((abs - HEBREW_EPOCH) / 366);
+    while (abs >= hebrewAbsolute(7, 1, year + 1)) { year++; }
+    let month = abs < hebrewAbsolute(1, 1, year) ? 7 : 1;
+    while (abs > hebrewAbsolute(month, hebrewMonthDays(month, year), year)) { month++; }
+    return { y: year <= 0 ? 1 - year : year, m: month, d: abs - hebrewAbsolute(month, 1, year) + 1, era: year <= 0 ? 0 : 1 };
+  }
+  // The Islamic calendar as LibreOffice reckons it: from the astronomical new moon (Meeus).
+  function newMoon(n) {
+    const rad = (deg) => deg * (Math.PI / 180);
+    const t = n / 1236.85; const t2 = t * t; const t3 = t2 * t;
+    let jd = 2415020.75933 + 29.53058868 * n - 0.0001178 * t2 - 0.000000155 * t3 + 0.00033 * Math.sin(rad(166.56 + 132.87 * t - 0.009173 * t2));
+    const sa = rad(359.2242 + 29.10535608 * n - 0.0000333 * t2 - 0.00000347 * t3);
+    const ma = rad(306.0253 + 385.81691806 * n + 0.0107306 * t2 + 0.00001236 * t3);
+    const tf = 2.0 * rad(21.2964 + 390.67050646 * n - 0.0016528 * t2 - 0.00000239 * t3);
+    const xtra = (0.1734 - 0.000393 * t) * Math.sin(sa) + 0.0021 * Math.sin(sa * 2) - 0.4068 * Math.sin(ma) + 0.0161 * Math.sin(2 * ma)
+      - 0.0004 * Math.sin(3 * ma) + 0.0104 * Math.sin(tf) - 0.0051 * Math.sin(sa + ma) - 0.0074 * Math.sin(sa - ma) + 0.0004 * Math.sin(tf + sa)
+      - 0.0004 * Math.sin(tf - sa) - 0.0006 * Math.sin(tf + ma) + 0.0010 * Math.sin(tf - ma) + 0.0005 * Math.sin(sa + 2 * ma);
+    jd += xtra - (0.41 + 1.2053 * t + 0.4992 * t2) / 1440;
+    return jd;
+  }
+  function hijriDate(ymd) {
+    const jy = ymd.m > 2 ? ymd.y : ymd.y - 1; const jm = ymd.m > 2 ? ymd.m + 1 : ymd.m + 13;
+    let jul = Math.trunc(365.25 * jy) + Math.trunc(30.6001 * jm) + ymd.d + 1720995;
+    if (ymd.d + 31 * (ymd.m + 12 * ymd.y) >= 15 + 31 * (10 + 12 * 1582)) { const ja = Math.trunc(0.01 * jy); jul += Math.trunc(2 - ja + Math.trunc(0.25 * ja)); }
+    let n = Math.trunc(0.5 + (jul - 2415020.75933) / 29.53058868);
+    let moon;
+    do { moon = newMoon(n); n--; } while (moon > jul - 0.5);
+    n++;
+    const diff = n - 1252; // new moons since the one of 26 March 2001, the start of 1422
+    let month = (diff % 12) + 1;
+    let year = 1422 + Math.trunc(diff / 12);
+    if (diff !== 0 && month <= 0) { month += 12; year--; }
+    if (year <= 0) { year--; }
+    return { y: Math.abs(year), m: month, d: Math.trunc(jul - moon + 0.5), era: year < 1 ? 0 : 1 };
+  }
+  const calendarCache = new Map();
+  /** A day in a calendar: { y (the year of its era), m (1…), d, era (0 before the epoch) }. */
+  function calendarDate(cal, day) {
+    const key = cal + day;
+    let got = calendarCache.get(key);
+    if (got) { return got; }
+    const ymd = calendarYmd(day);
+    if (cal === 'jewish') { got = hebrewDate(ymd); } else if (cal === 'hijri') { got = hijriDate(ymd); } else if (cal === 'buddhist' || cal === 'dangi') {
+      got = { y: ymd.y + (cal === 'buddhist' ? 543 : 2333), m: ymd.m, d: ymd.d, era: 1 };
+    } else if (cal === 'roc') { got = { y: ymd.y >= 1912 ? ymd.y - 1911 : 1912 - ymd.y, m: ymd.m, d: ymd.d, era: ymd.y >= 1912 ? 1 : 0 }; } else { got = { y: ymd.y, m: ymd.m, d: ymd.d, era: 1 }; }
+    if (calendarCache.size > 20000) { calendarCache.clear(); }
+    calendarCache.set(key, got);
+    return got;
+  }
+  // Hebrew numerals (the Jewish calendar in Hebrew is written with them, as Calc's NatNum2).
+  const HEBREW_DIGITS = [[400, '\u05ea'], [400, '\u05ea'], [300, '\u05e9'], [200, '\u05e8'], [100, '\u05e7'], [90, '\u05e6'], [80, '\u05e4'], [70, '\u05e2'], [60, '\u05e1'],
+    [50, '\u05e0'], [40, '\u05de'], [30, '\u05dc'], [20, '\u05db'], [10, '\u05d9'], [9, '\u05d8'], [8, '\u05d7'], [7, '\u05d6'], [6, '\u05d5'], [5, '\u05d4'], [4, '\u05d3'], [3, '\u05d2'], [2, '\u05d1'], [1, '\u05d0']];
+  function hebrewNumber(value, out, isLast) {
+    let num = value % 1000;
+    if (value > 1000) { out = hebrewNumber(Math.trunc(value / 1000), out, num !== 0) + ' '; }
+    if (num === 0) { return out + (value === 1000 ? '\u05d0\u05dc\u05e3' : isLast ? '\u05d0\u05dc\u05e4\u05d9\u05dd' : '\u05d0\u05dc\u05e4\u05d9'); }
+    let letters = 0;
+    for (let j = 0; num > 0 && j < HEBREW_DIGITS.length; j++) {
+      if (num - HEBREW_DIGITS[j][0] >= 0) {
+        letters++;
+        if (num === 15 || num === 16) { j++; } // 9 + 6 and 9 + 7
+        num -= HEBREW_DIGITS[j][0];
+        out += HEBREW_DIGITS[j][1];
+      }
+    }
+    if (letters > 1) { return out.slice(0, -1) + '\u05f4' + out.slice(-1); }
+    return letters === 1 ? out + '\u05f3' : out;
+  }
+  /** One date code of a section shown in a calendar; null for the codes the calendar does not change (the time of day, the week). */
+  function calendarCode(code, use, day, L) {
+    const { cal, lang } = use;
+    // under a calendar meant only by era letters, YY, YYYY, DDD and DDDD stay western (as Calc has it)
+    if (use.implicit && (code === 'yy' || code === 'yyy' || code === 'yyyy')) { return null; }
+    const c = calendarDate(cal, day);
+    const names = CAL_NAMES[cal + ' ' + lang] || (cal === 'jewish' ? CAL_NAMES['jewish en'] : cal === 'hijri' ? CAL_NAMES['hijri ar'] : cal === 'buddhist' ? CAL_NAMES['buddhist th'] : null);
+    const num = (text) => (cal === 'jewish' && lang === 'he' && Number(text) > 0 ? hebrewNumber(Number(text), '', true) : text);
+    const two = (x) => String(x).padStart(2, '0');
+    const west = cal === 'gregorian' || cal === 'gengou' ? LOC[lang] || L : null;
+    const era = (long) => {
+      if (cal === 'gengou') { const e = eraOf(day).era; return long === 2 ? e.name : long === 1 ? e.short : e.letter; }
+      if (names) { return (long === 2 ? names.eras : names.erasShort)[c.era]; }
+      return lang === 'ja' ? '西暦' : 'AD';
+    };
+    const year = cal === 'gengou' ? eraOf(day).year : c.y;
+    const shortYear = () => num(cal === 'jewish' ? String(year % 1000) : year < 100 || cal === 'roc' ? String(year) : two(year % 100));
+    // a year without an era is written with four digits at least (as Calc does)
+    const longYear = () => num(cal === 'gengou' ? two(year) : String(year));
+    // YYYY without an era is written with four digits at least; EE and R are not (as Calc does)
+    const fourDigits = () => (use.hasEra ? longYear() : longYear().padStart(4, '0'));
+    const month = (full) => {
+      const list = names ? (full ? names.months : names.monthsShort || names.months) : (full ? west.months : west.monthsShort);
+      return list[c.m - 1];
+    };
+    const dow = (full) => (names ? (full ? names.days : (use.letterDays && ARABIC_LETTER_DAYS) || names.daysShort || names.days) : (full ? west.days : west.daysShort))[dayOfWeek(day)];
+    switch (code) {
+      case 'yy': return shortYear();
+      case 'yyyy': case 'yyy': return fourDigits();
+      case 'e': return shortYear();
+      case 'ee': case 'r': return longYear();
+      case 'rr': return era(2) + longYear();
+      case 'g': return cal === 'gengou' ? era(0) : era(1);
+      case 'gg': return era(1);
+      case 'ggg': return era(2);
+      case 'm': return num(String(c.m));
+      case 'mm': return num(two(c.m));
+      case 'mmm': return month(false);
+      case 'mmmm': return month(true);
+      case 'mmmmm': return Array.from(month(true))[0];
+      case 'd': return num(String(c.d));
+      case 'dd': return num(two(c.d));
+      case 'ddd': case 'nn': case 'aaa': return dow(false);
+      case 'dddd': case 'nnn': case 'aaaa': return dow(true);
+      case 'nnnn': return dow(true) + (names && names.sep != null ? names.sep : ', ');
+      case 'q': return 'Q' + (Math.min(3, Math.floor((c.m - 1) / 3)) + 1);
+      case 'qq': return ['1st', '2nd', '3rd', '4th'][Math.min(3, Math.floor((c.m - 1) / 3))] + ' quarter';
+      default: return null;
+    }
+  }
   // ---- numbers as Calc shows them -----------------------------------------
 
   /** Calc compares with a relative tolerance of 2^-48 (rtl::math::approxEqual). */
@@ -474,9 +749,10 @@
         let m;
         if (COLORS.test(inner)) { cur.color = inner.toLowerCase(); continue; }
         if ((m = /^(<>|>=|<=|=|>|<)\s*(-?[\d.]+)$/.exec(inner))) { cur.cond = { op: m[1], v: Number(m[2]) }; continue; }
-        if ((m = /^\$([^-]*)-([0-9A-Fa-f]+)$/.exec(inner))) { if (m[1]) { push({ k: 'lit', v: m[1] }); } const lc = parseInt(m[2], 16) & 0x3ff; if (lc === 0x11) { cur.locale = 'ja'; } else if (lc === 0x09) { cur.locale = 'en'; } continue; }
+        if ((m = /^\$([^-]*)-([0-9A-Fa-f]+)$/.exec(inner))) { if (m[1]) { push({ k: 'lit', v: m[1] }); } const hex = parseInt(m[2], 16); const lc = hex & 0x3ff; if (lc === 0x11) { cur.locale = 'ja'; } else if (lc === 0x09) { cur.locale = 'en'; } cur.lcid = hex % 0x10000; cur.calByte = Math.floor(hex / 0x10000) % 0x100; continue; }
+        if ((m = /^~([a-z_]+)$/i.exec(inner))) { cur.calendar = m[1].toLowerCase(); continue; }
         if ((m = /^(h+|m+|s+)$/i.exec(inner))) { push({ k: 'dt', v: inner.toLowerCase(), elapsed: true }); continue; }
-        continue; // [NatNum1], [DBNum1], [~calendar]: not supported, dropped
+        continue; // [NatNum1], [DBNum1]: not supported, dropped
       }
       if (/^general$/i.test(s.slice(i, i + 7))) { push({ k: 'general' }); i += 7; continue; }
       if (ch === '@') { push({ k: 'text' }); i++; continue; }
@@ -1085,7 +1361,7 @@
     const s = roundHalfAway(raw, a >= 1 ? Math.max(0, Math.min(9, 10 - Math.ceil(xlog10(a)))) : 9);
     return s >= 86400 ? raw : s;
   }
-  function formatDateSection(v, sec, L, sign) {
+  function formatDateSection(v, sec, L, sign, book) {
     const n = v < 0 ? -v : v;
     let secs = secondsOfDay(v);
     let d = Math.floor(v);
@@ -1110,6 +1386,7 @@
     }
     const out = [];
     const two = (x) => String(x).padStart(2, '0');
+    const use = sectionCalendar(sec, book);
     sec.toks.forEach((t, i) => {
       if (t.k === 'lit') { out.push(t.v); return; }
       // rounded, but never up to the next second: 1.96 s with one decimal is 01.9, as in Calc
@@ -1122,6 +1399,7 @@
         out.push(String(code[0] === 'h' ? h : code[0] === 's' ? s : mi).padStart(width, '0'));
         return;
       }
+      if (use) { const shown = calendarCode(code, use, d, L); if (shown != null) { out.push(shown); return; } }
       switch (code) {
         case 'yy': out.push(two(ymd.y % 100)); break;
         case 'yyyy': case 'yyy': out.push(String(ymd.y) + (code === 'yyy' ? '' : '')); break;
@@ -1199,8 +1477,10 @@
     if (!isFinite(num)) { return { text: ERR.NUM, color: null }; }
     if (type === 'b' && secs.every((s) => s.type === 'text' || s.type === 'general')) { return { text: v ? 'TRUE' : 'FALSE', color: null }; }
     const { sec, sign } = pickSection(secs, num);
+    const book = L.id;
     if (sec.locale) { L = LOC[sec.locale]; }
-    if (sec.type === 'date') { const text = formatDateSection(num, sec, L, sign); return { text, color: sec.color }; }
+    if (sec.calByte === 0x03) { L = LOC.ja; }
+    if (sec.type === 'date') { const text = formatDateSection(num, sec, L, sign, book); return { text, color: sec.color }; }
     if (sec.type === 'general') { return { text: sec.toks.map((tk) => (tk.k === 'general' ? general(num) : tk.k === 'lit' ? tk.v : '')).join(''), color: sec.color }; }
     // a code only for text leaves numbers as they are (Calc: @"様" shows 1 as 1)
     if (sec.type === 'text') { return { text: general(num), color: null }; }

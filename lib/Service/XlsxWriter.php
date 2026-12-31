@@ -393,7 +393,7 @@ final class XlsxWriter {
 		}
 		$numFmtId = 0;
 		if ($fmt !== '') {
-			$numFmtId = NumberFormats::xlsxBuiltinId($fmt) ?? $this->numFmt($fmt);
+			$numFmtId = NumberFormats::xlsxBuiltinId($fmt) ?? $this->numFmt(NumberFormats::toXlsxCode($fmt));
 		}
 		$fontId = $this->font($s);
 		$fillId = isset($s['bg']) ? $this->fill($s['bg']) : 0;
