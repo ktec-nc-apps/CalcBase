@@ -660,6 +660,9 @@ function unitBugs() {
   // #18 typing, as Calc ja-JP reads it
   const LOI = require(join(here, 'lo-input.json'));
   const noYear = new Set(['10-5', '10/5', '10月5日', '3/4', '１/２', '10月5日 10:30']);
+  // a date typed without its year is in the present one; LibreOffice's values were taken in 2026
+  const now = new Date().getFullYear();
+  const thisYear = (v) => { const at = new Date(Date.UTC(1899, 11, 30) + v * 864e5); return (Date.UTC(at.getUTCFullYear() + now - 2026, at.getUTCMonth(), at.getUTCDate()) - Date.UTC(1899, 11, 30)) / 864e5; };
   for (const [text, lo] of Object.entries(LOI.typed)) {
     const p = C.parseInput(text, 'ja');
     const type = p.t === 's' ? 'TEXT' : 'VALUE';
@@ -668,13 +671,14 @@ function unitBugs() {
     const fmt = p.t === 'b' ? 'BOOLEAN' : p.fmt || 'General';
     const v = noYear.has(text) ? null : value;
     const want = noYear.has(text) ? null : lo.value;
-    eq('#18 typed ' + JSON.stringify(text), [type, shown, fmt.toLowerCase(), v], [lo.type, lo.shown, lo.format.toLowerCase(), want]);
+    eq('#18 typed ' + JSON.stringify(text), [type, shown, fmt.toLowerCase(), v], [lo.type, noYear.has(text) ? lo.shown.replace(/^2026\//, now + '/') : lo.shown, lo.format.toLowerCase(), want]);
   }
   // #22 the fill handle, as Calc ja-JP fills (seeds typed, then filled to 8 cells)
   for (const f of LOI.fill) {
     const seeds = f.seed.map((t) => { const p = C.parseInput(t, 'ja'); return p.fmt ? { v: p.v, t: p.t, fmt: p.fmt } : { v: p.v, t: p.t }; });
     const got = C.fillSeries(seeds, 8 - seeds.length, 'ja').map((o) => [o.t === 's' ? 'TEXT' : 'VALUE', o.t === 'n' ? C.format(o.v, 'n', o.fmt || '', 'ja') : o.t === 'b' ? (o.v ? 'TRUE' : 'FALSE') : String(o.v), o.t === 'n' ? Math.round(o.v * 1e9) / 1e9 : o.t === 'b' ? (o.v ? 1 : 0) : 0]);
-    const want = f.cells.slice(seeds.length).map((c) => [c.type, c.shown, Math.round(c.value * 1e9) / 1e9]);
+    const yearless = f.seed.every((t) => /^(\d{1,2}[-/]\d{1,2}|\d{1,2}月\d{1,2}日)$/.test(t));
+    const want = f.cells.slice(seeds.length).map((c) => [c.type, c.shown, Math.round((yearless && c.type === 'VALUE' ? thisYear(c.value) : c.value) * 1e9) / 1e9]);
     eq('#22 fill ' + JSON.stringify(f.seed), got, want);
   }
   // #25 (with it): formulas read the cells they need first, so a chain of sums written last-first has no false cycle
