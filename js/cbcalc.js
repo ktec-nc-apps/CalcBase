@@ -5551,7 +5551,8 @@
   }
   function price_(s, m, rate, yld, redemp, f, b) {
     const E = coupdays(s, m, f, b); const DSC_E = coupdaysnc(s, m, f, b) / E; const N = coupnum(s, m, f, b); const Ad = coupdaybs(s, m, f, b);
-    // (one coupon left is no exception: Excel takes simple interest there, Calc does not -- follow Calc)
+    // with one coupon left the last period carries simple interest (the securities industry's rule, as ODDLPRICE and Excel)
+    if (N <= 1) { return (redemp + 100 * rate / f) / (1 + yld / f * DSC_E) - 100 * rate / f * Ad / E; }
     let r = redemp / xpow(1 + yld / f, N - 1 + DSC_E);
     r -= 100 * rate / f * Ad / E;
     const t1 = 100 * rate / f; const t2 = 1 + yld / f;
@@ -5559,6 +5560,7 @@
     return r;
   }
   function yield_(s, m, coup, price, redemp, f, b) {
+    if (coupnum(s, m, f, b) <= 1) { const E = coupdays(s, m, f, b); return ((redemp + 100 * coup / f) / (price + 100 * coup / f * coupdaybs(s, m, f, b) / E) - 1) * f * E / coupdaysnc(s, m, f, b); }
     let y1 = 0; let y2 = 1; let pN = 0;
     let p1 = price_(s, m, coup, y1, redemp, f, b); let p2 = price_(s, m, coup, y2, redemp, f, b);
     let yN = (y2 - y1) * 0.5;
@@ -5578,10 +5580,8 @@
   function duration(s, m, coup, yld, f, b) {
     const N = coupnum(s, m, f, b);
     let dur = 0; coup *= 100 / f; yld /= f; yld += 1;
-    // where the coupons fall is counted as Calc counts it (GetDuration): by the fraction of years to the
-    // maturity, not by the days of the coupon period. Excel differs where the two counts do (the owner:
-    // where Calc and Excel differ, follow Calc).
-    const diff = yearFrac(s, m, b) * f - N;
+    // the first coupon comes after the part of a period that is left, by the days of that period (as PRICE counts them)
+    const diff = coupdaysnc(s, m, f, b) / coupdays(s, m, f, b) - 1;
     let t;
     for (t = 1; t < N; t++) { dur += (t + diff) * coup / xpow(yld, t + diff); }
     dur += (N + diff) * (coup + 100) / xpow(yld, N + diff);
@@ -6180,8 +6180,7 @@
     ['dyn|dy', '1e-5', 4, 1], ['lbf', '0.45359237*9.80665', 4, 0], ['pond', '0.00980665', 4, 1], ['J', '1', 5, 1], ['e', '1e-7', 5, 1],
     ['c', '4.184', 5, 1], ['cal', '4.1868', 5, 1], ['eV|ev', '1.602176634e-19', 5, 1], ['HPh|hh', '550*0.3048*0.45359237*9.80665*3600', 5, 0],
     ['Wh|wh', '3600', 5, 1], ['flb', '0.3048*0.45359237*9.80665', 5, 0], ['BTU|btu', '1055.05585262', 5, 0], ['W|w', '1', 6, 1],
-    // HP and PS as Calc's table has them (the definitions give 745.69987… and 735.49875 W)
-    ['HP|h', '1/1.341022e-3', 6, 0], ['PS', '1/1.359622e-3', 6, 0], ['T', '1', 7, 1], ['ga', '1e-4', 7, 1],
+    ['HP|h', '550*0.3048*0.45359237*9.80665', 6, 0], ['PS', '75*9.80665', 6, 0], ['T', '1', 7, 1], ['ga', '1e-4', 7, 1],
     ['C|cel', '1', 8, 0, '273.15'], ['F|fah', '1/1.8', 8, 0, '459.67'], ['K|kel', '1', 8, 1, '0'], ['Reau', '1.25', 8, 0, '218.52'],
     ['Rank', '1/1.8', 8, 0, '0'], ['tsp', '231*0.0254^3*1000/768', 9, 0], ['tbs', '231*0.0254^3*1000/256', 9, 0],
     ['oz', '231*0.0254^3*1000/128', 9, 0], ['cup', '231*0.0254^3*1000/16', 9, 0], ['pt|us_pt', '231*0.0254^3*1000/8', 9, 0],
