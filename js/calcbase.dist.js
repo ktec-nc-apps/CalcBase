@@ -19175,7 +19175,7 @@ return function render(_ctx, _cache) {
           });
           this.tick += 1; this.touch(); this.layout();
           await this.saveNow(true);
-          if (r.pivotValues) { this.notify(this.t('Imported {name}', { name: it.name }) + ' ' + this.pivotText(r.pivotValues), 12000); } else { this.notify(this.t('Imported {name}', { name: it.name })); }
+          if (r.pivotValues) { this.notify(this.t('Imported {name}', { name: it.name }) + ({ ja: '。', zh: '。', th: ' ' }[uiLang()] || '. ') + this.pivotText(r.pivotValues), 12000); } else { this.notify(this.t('Imported {name}', { name: it.name })); }
         } catch (e) { this.notify(this.t('Could not import: {msg}', { msg: e.message }), 6000); }
       },
       /** Said after an import that turned pivot-table lookups into their values. */
