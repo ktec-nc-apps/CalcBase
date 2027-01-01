@@ -5551,8 +5551,7 @@
   }
   function price_(s, m, rate, yld, redemp, f, b) {
     const E = coupdays(s, m, f, b); const DSC_E = coupdaysnc(s, m, f, b) / E; const N = coupnum(s, m, f, b); const Ad = coupdaybs(s, m, f, b);
-    // with one coupon left the last period carries simple interest (the securities industry's rule, as ODDLPRICE and Excel)
-    if (N <= 1) { return (redemp + 100 * rate / f) / (1 + yld / f * DSC_E) - 100 * rate / f * Ad / E; }
+    // (one coupon left is no exception: Excel takes simple interest there, Calc does not -- follow Calc)
     let r = redemp / xpow(1 + yld / f, N - 1 + DSC_E);
     r -= 100 * rate / f * Ad / E;
     const t1 = 100 * rate / f; const t2 = 1 + yld / f;
@@ -5560,7 +5559,6 @@
     return r;
   }
   function yield_(s, m, coup, price, redemp, f, b) {
-    if (coupnum(s, m, f, b) <= 1) { const E = coupdays(s, m, f, b); return ((redemp + 100 * coup / f) / (price + 100 * coup / f * coupdaybs(s, m, f, b) / E) - 1) * f * E / coupdaysnc(s, m, f, b); }
     let y1 = 0; let y2 = 1; let pN = 0;
     let p1 = price_(s, m, coup, y1, redemp, f, b); let p2 = price_(s, m, coup, y2, redemp, f, b);
     let yN = (y2 - y1) * 0.5;
