@@ -85,6 +85,14 @@ for (let i = 0; i < 4000; i++) {
   check(calc, `=MOD(${x};${text(m, d)})`, Number(text(n - q * m, d)), 0, 'decimal'); check(calc, `=QUOTIENT(${x};${text(m, d)})`, Number(n / m), 0, 'decimal');
 }
 
+// bond functions against Excel's answers (Excel is followed where LibreOffice differs)
+calc = book(all.sheets);
+for (const [f, want, from] of require('./bond-excel.json').cases) {
+  const g = calc(f);
+  say(want === '#ERR' ? g.t === 'e' : g.t !== 'e' && typeof g.v === 'number' && Math.abs(g.v - want) <= 1e-8 * Math.max(1, Math.abs(want)),
+    `${f}  got ${JSON.stringify(g.v)}  want ${JSON.stringify(want)}  (Excel: ${from})`);
+}
+
 for (const f of failures.slice(0, 40)) { console.log('FAIL  ' + f.slice(0, 300)); }
 if (failures.length > 40) { console.log(`… and ${failures.length - 40} more`); }
 console.log(`${passed} passed, ${failures.length} failed`);

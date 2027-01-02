@@ -5530,6 +5530,8 @@
     }
   }
   const freqOk = (f) => f === 1 || f === 2 || f === 4;
+  // Excel refuses TRUE and FALSE as any argument of a bond function (Calc reads them as 1 and 0).
+  const noLogical = (A) => { for (let i = 0; i < A.n; i++) { if (A.has(i) && typeof A.val(i) === 'boolean') { fail(ERR.VALUE); } } };
   function couppcd(settle, mat, freq) { const d = mat.copy(); d.setYear(settle.y); if (d.lt(settle)) { d.addYears(1); } while (d.gt(settle)) { d.addMonths(-12 / freq); } return d; }
   function coupncd(settle, mat, freq) { const d = mat.copy(); d.setYear(settle.y); if (d.gt(settle)) { d.addYears(-1); } while (!d.gt(settle)) { d.addMonths(12 / freq); } return d; }
   const coupCheck = (s, m, f) => { if (s >= m || !freqOk(f)) { return fail(ERR.ARG); } };
@@ -5549,8 +5551,11 @@
     } else if (mode === 1) { total = e - s; first = isLeap(serialToYmd(s).y) ? 366 : 365; } else if (mode === 2) { total = e - s; first = 360; } else if (mode === 3) { total = e - s; first = 365; } else { return fail(ERR.ARG); }
     return (neg ? -total : total) / first;
   }
+  // Where Excel and Calc differ on a bond, Excel is followed. Excel's PRICE, YIELD and DURATION take
+  // the part of the coupon period still to run as what the period has left after the days gone by,
+  // not as the days to the next coupon: the two differ with basis 2 and 3 (a year of 360 or 365 days).
   function price_(s, m, rate, yld, redemp, f, b) {
-    const E = coupdays(s, m, f, b); const DSC_E = coupdaysnc(s, m, f, b) / E; const N = coupnum(s, m, f, b); const Ad = coupdaybs(s, m, f, b);
+    const E = coupdays(s, m, f, b); const N = coupnum(s, m, f, b); const Ad = coupdaybs(s, m, f, b); const DSC_E = (E - Ad) / E;
     // with one coupon left the last period carries simple interest (the securities industry's rule, as ODDLPRICE and Excel)
     if (N <= 1) { return (redemp + 100 * rate / f) / (1 + yld / f * DSC_E) - 100 * rate / f * Ad / E; }
     let r = redemp / xpow(1 + yld / f, N - 1 + DSC_E);
@@ -5560,7 +5565,13 @@
     return r;
   }
   function yield_(s, m, coup, price, redemp, f, b) {
-    if (coupnum(s, m, f, b) <= 1) { const E = coupdays(s, m, f, b); return ((redemp + 100 * coup / f) / (price + 100 * coup / f * coupdaybs(s, m, f, b) / E) - 1) * f * E / coupdaysnc(s, m, f, b); }
+    if (coupnum(s, m, f, b) <= 1) {
+      // in the last period Excel counts the period and what is left of it in real days, except on 30/360
+      const us = b === 0 || b === 4;
+      const E = us ? coupdays(s, m, f, b) : coupncd(new ScaDate(s, b), new ScaDate(m, b), f).serial() - couppcd(new ScaDate(s, b), new ScaDate(m, b), f).serial();
+      const left = us ? ScaDate.diff(new ScaDate(s, b), new ScaDate(m, b)) : m - s;
+      return ((redemp + 100 * coup / f) / (price + 100 * coup / f * coupdaybs(s, m, f, b) / E) - 1) * f * E / left;
+    }
     let y1 = 0; let y2 = 1; let pN = 0;
     let p1 = price_(s, m, coup, y1, redemp, f, b); let p2 = price_(s, m, coup, y2, redemp, f, b);
     let yN = (y2 - y1) * 0.5;
@@ -5581,7 +5592,7 @@
     const N = coupnum(s, m, f, b);
     let dur = 0; coup *= 100 / f; yld /= f; yld += 1;
     // the first coupon comes after the part of a period that is left, by the days of that period (as PRICE counts them)
-    const diff = coupdaysnc(s, m, f, b) / coupdays(s, m, f, b) - 1;
+    const diff = -coupdaybs(s, m, f, b) / coupdays(s, m, f, b);
     let t;
     for (t = 1; t < N; t++) { dur += (t + diff) * coup / xpow(yld, t + diff); }
     dur += (N + diff) * (coup + 100) / xpow(yld, N + diff);
@@ -5589,6 +5600,102 @@
     for (t = 1; t < N; t++) { p += coup / xpow(yld, t + diff); }
     p += (coup + 100) / xpow(yld, N + diff);
     return dur / p / f;
+  }
+  // Bonds with an odd first or last period, as Excel computes them (Calc gets other values for the
+  // last period with basis 1, 2 and 3, and does not compute the first). The odd period is cut into
+  // quasi coupon periods and each part counted against the length of a period. Excel's ways of
+  // stepping from date to date are not those of its COUP functions; they follow the ones set out in
+  // the ExcelFinancialFunctions library (F#, Apache 2.0) and were checked against Excel 16.
+  const monthEnd = (d) => { const p = serialToYmd(d); return p.d === daysInMonth(p.y, p.m); };
+  const febEnd = (d) => serialToYmd(d).m === 2 && monthEnd(d);
+  /** n months from a date: the same day, the month's last where it is shorter (or always, if asked). */
+  function monthsOn(d, n, toEnd) {
+    const p = serialToYmd(d); const mm = p.m - 1 + n; const y = p.y + Math.floor(mm / 12); const m = ((mm % 12) + 12) % 12 + 1;
+    return ymdToSerial(y, m, toEnd ? daysInMonth(y, m) : Math.min(p.d, daysInMonth(y, m)));
+  }
+  /** The coupon dates either side of s, stepping back from mat one period at a time. */
+  function stepBack(s, mat, f, from) {
+    const toEnd = monthEnd(mat); let next = from == null ? mat : from; let prev = next;
+    while (prev > s) { next = prev; prev = monthsOn(prev, -12 / f, toEnd); }
+    return [prev, next];
+  }
+  const oddCoupons = (s, mat, f) => { const [d] = stepBack(s, mat, f); const a = serialToYmd(d); const z = serialToYmd(mat); return Math.round(((z.y - a.y) * 12 + z.m - a.m) * f / 12); };
+  /** The days from a to b by the basis; both ends moved to 30 on US 30/360 when `both` is asked. */
+  function oddDays(a, z, basis, both) {
+    if (basis !== 0 && basis !== 4) { return z - a; }
+    const p = serialToYmd(a); const q = serialToYmd(z); let d1 = p.d; let d2 = q.d;
+    if (basis === 4) { d1 = Math.min(d1, 30); d2 = Math.min(d2, 30); } else {
+      if (febEnd(z) && (both || febEnd(a))) { d2 = 30; }
+      if (d2 === 31 && (both || d1 >= 30)) { d2 = 30; }
+      if (d1 === 31 || febEnd(a)) { d1 = 30; }
+    }
+    return (q.y - p.y) * 360 + (q.m - p.m) * 30 + (d2 - d1);
+  }
+  const oddSpan = (a, z, basis, both) => Math.max(0, oddDays(a, z, basis, both));
+  /** DSC/NL, A/NL and DC/NL summed over the quasi periods from the last interest date to maturity. */
+  function oddLast(s, m, li, f, b) {
+    if (stepBack(li, m, f)[0] < 2) { fail(ERR.ARG); }     // Excel cannot step back past 1900
+    const count = oddCoupons(li, m, f);
+    let dc = 0; let a = 0; let dsc = 0; let from = li;
+    for (let k = 1; k <= count; k++) {
+      const to = monthsOn(from, 12 / f, false);
+      const nl = oddSpan(from, to, b, true);
+      const part = k < count ? nl : oddSpan(from, m, b, true);
+      dc += part / nl;
+      a += (to < s ? part : from < s ? oddSpan(from, s, b) : 0) / nl;
+      dsc += oddSpan(Math.max(s, from), Math.min(m, to), b) / nl;
+      from = to;
+    }
+    return { dc, a, dsc };
+  }
+  /** Whether the first coupon is one of the coupon dates that lead to the maturity. */
+  const onCouponDay = (fc, m, f, b) => couppcd(new ScaDate(fc, b), new ScaDate(m, b), f).serial() === fc;
+  /** Whole periods from settlement to the first coupon, counted forward from settlement. */
+  function periodsAhead(s, fc, f) {
+    const p = serialToYmd(fc);
+    const toEnd = !monthEnd(fc) && p.m !== 2 && p.d > 28 ? monthEnd(s) : monthEnd(fc);
+    const start = monthsOn(s, 0, toEnd);
+    let n = s < start ? 1 : 0;
+    for (let d = monthsOn(start, 12 / f, toEnd); d < fc; d = monthsOn(d, 12 / f, toEnd)) { n++; }
+    return n;
+  }
+  function oddFirstPrice(s, m, iss, fc, rate, yld, redemp, f, b) {
+    const c = 100 * rate / f; const t = 1 + yld / f;
+    const [pcd, ncd] = stepBack(s, fc, f);
+    const E = b === 1 ? ncd - pcd : (b === 3 ? 365 : 360) / f;
+    const first = oddSpan(iss, fc, b);
+    let p;
+    if (first < E) {                                       // a short first period
+      const n = oddCoupons(s, m, f); const x = oddSpan(s, fc, b) / E;
+      p = redemp / xpow(t, n - 1 + x) + c * first / E / xpow(t, x);
+      for (let k = 2; k <= n; k++) { p += c / xpow(t, k - 1 + x); }
+      return p - c * oddSpan(iss, s, b) / E;
+    }
+    let dc = 0; let a = 0; let late = fc;                  // a long one: quasi periods back to the issue date
+    for (let k = oddCoupons(iss, fc, f); k >= 1; k--) {
+      const early = monthsOn(late, -12 / f, false);
+      const nl = b === 1 ? oddSpan(early, late, b) : E;
+      dc += (k > 1 ? nl : oddSpan(iss, late, b)) / nl;
+      a += oddSpan(Math.max(iss, early), Math.min(s, late), b) / nl;
+      late = early;
+    }
+    const x = (b === 2 || b === 3 ? oddSpan(s, ncd, b) : E - oddDays(pcd, s, b)) / E;
+    const nq = periodsAhead(s, fc, f); const n = oddCoupons(fc, m, f);
+    p = redemp / xpow(t, x + nq + n) + c * dc / xpow(t, nq + x);
+    for (let k = 1; k <= n; k++) { p += c / xpow(t, k + nq + x); }
+    return p - c * a;
+  }
+  /** The yield at which the odd-first-period price is the one given (Newton's method). */
+  function oddFirstYield(s, m, iss, fc, rate, price, redemp, f, b) {
+    const at = (y) => oddFirstPrice(s, m, iss, fc, rate, y, redemp, f, b) - price;
+    let y = rate || 0.05;
+    for (let it = 0; it < 100; it++) {
+      const v = at(y); const slope = (at(y + 1e-7) - v) / 1e-7; const next = y - v / slope;
+      if (!isFinite(next)) { break; }
+      if (Math.abs(next - y) < 1e-12) { return next; }
+      y = next;
+    }
+    return fail(ERR.ARG);
   }
   const fin = (v) => (isFinite(v) ? v : fail(ERR.ARG));
   const sec = 'settlement; maturity';
@@ -5598,10 +5705,10 @@
   fx('COUPNCD', 3, 4, sec + '; frequency; basis', 'The next coupon date after the settlement.', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1); const f = int32(A.num(2)); const b = basisArg(A, 3); coupCheck(s, m, f); return coupncd(new ScaDate(s, b), new ScaDate(m, b), f).serial(); });
   fx('COUPPCD', 3, 4, sec + '; frequency; basis', 'The last coupon date before the settlement.', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1); const f = int32(A.num(2)); const b = basisArg(A, 3); coupCheck(s, m, f); return couppcd(new ScaDate(s, b), new ScaDate(m, b), f).serial(); });
   fx('COUPNUM', 3, 4, sec + '; frequency; basis', 'The number of coupons between settlement and maturity.', (A) => coupnum(dayArg(A, 0), dayArg(A, 1), int32(A.num(2)), basisArg(A, 3)));
-  fx('PRICE', 6, 7, sec + '; rate; yield; redemption; frequency; basis', 'The price per 100 of a security that pays periodic interest.', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1); const r = A.num(2); const y = A.num(3); const rd = A.num(4); const f = int32(A.num(5)); const b = basisArg(A, 6); if (y < 0 || r < 0 || rd <= 0 || !freqOk(f) || s >= m) { return fail(ERR.ARG); } return fin(price_(s, m, r, y, rd, f, b)); });
-  fx('YIELD', 6, 7, sec + '; rate; price; redemption; frequency; basis', 'The yield of a security that pays periodic interest.', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1); const c = A.num(2); const p = A.num(3); const rd = A.num(4); const f = int32(A.num(5)); const b = basisArg(A, 6); if (c < 0 || p <= 0 || rd <= 0 || !freqOk(f) || s >= m) { return fail(ERR.ARG); } return fin(yield_(s, m, c, p, rd, f, b)); });
-  fx('DURATION', 5, 6, sec + '; coupon; yield; frequency; basis', 'The Macaulay duration of a security.', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1); const c = A.num(2); const y = A.num(3); const f = int32(A.num(4)); const b = basisArg(A, 5); if (c < 0 || y < 0 || !freqOk(f) || s >= m) { return fail(ERR.ARG); } return fin(duration(s, m, c, y, f, b)); });
-  fx('MDURATION', 5, 6, sec + '; coupon; yield; frequency; basis', 'The modified duration of a security.', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1); const c = A.num(2); const y = A.num(3); const f = int32(A.num(4)); const b = basisArg(A, 5); if (c < 0 || y < 0 || !freqOk(f)) { return fail(ERR.ARG); } return fin(duration(s, m, c, y, f, b) / (1 + y / f)); });
+  fx('PRICE', 6, 7, sec + '; rate; yield; redemption; frequency; basis', 'The price per 100 of a security that pays periodic interest.', (A) => { noLogical(A); const s = dayArg(A, 0); const m = dayArg(A, 1); const r = A.num(2); const y = A.num(3); const rd = A.num(4); const f = int32(A.num(5)); const b = basisArg(A, 6); if (y < 0 || r < 0 || rd <= 0 || !freqOk(f) || s >= m) { return fail(ERR.ARG); } return fin(price_(s, m, r, y, rd, f, b)); });
+  fx('YIELD', 6, 7, sec + '; rate; price; redemption; frequency; basis', 'The yield of a security that pays periodic interest.', (A) => { noLogical(A); const s = dayArg(A, 0); const m = dayArg(A, 1); const c = A.num(2); const p = A.num(3); const rd = A.num(4); const f = int32(A.num(5)); const b = basisArg(A, 6); if (c < 0 || p <= 0 || rd <= 0 || !freqOk(f) || s >= m) { return fail(ERR.ARG); } return fin(yield_(s, m, c, p, rd, f, b)); });
+  fx('DURATION', 5, 6, sec + '; coupon; yield; frequency; basis', 'The Macaulay duration of a security.', (A) => { noLogical(A); const s = dayArg(A, 0); const m = dayArg(A, 1); const c = A.num(2); const y = A.num(3); const f = int32(A.num(4)); const b = basisArg(A, 5); if (c < 0 || y < 0 || !freqOk(f) || s >= m) { return fail(ERR.ARG); } return fin(duration(s, m, c, y, f, b)); });
+  fx('MDURATION', 5, 6, sec + '; coupon; yield; frequency; basis', 'The modified duration of a security.', (A) => { noLogical(A); const s = dayArg(A, 0); const m = dayArg(A, 1); const c = A.num(2); const y = A.num(3); const f = int32(A.num(4)); const b = basisArg(A, 5); if (c < 0 || y < 0 || !freqOk(f)) { return fail(ERR.ARG); } return fin(duration(s, m, c, y, f, b) / (1 + y / f)); });
   fx('ACCRINT', 6, 8, 'issue; first interest; settlement; rate; par; frequency; basis; method', 'The accrued interest of a security that pays periodic interest.', (A) => { const iss = dayArg(A, 0); const s = dayArg(A, 2); const r = A.num(3); const par = A.has(4) ? A.num(4) : 1000; const f = int32(A.num(5)); const b = basisArg(A, 6); if (r <= 0 || par <= 0 || !freqOk(f) || iss >= s) { return fail(ERR.ARG); } return fin(par * r * yearDiff(iss, s, b)); });
   fx('ACCRINTM', 3, 5, 'issue; settlement; rate; par; basis', 'The accrued interest of a security paid at maturity.', (A) => { const iss = dayArg(A, 0); const s = dayArg(A, 1); const r = A.num(2); const par = A.has(3) ? A.num(3) : 1000; const b = basisArg(A, 4); if (r <= 0 || par <= 0 || iss >= s) { return fail(ERR.ARG); } return fin(par * r * yearDiff(iss, s, b)); });
   fx('RECEIVED', 4, 5, sec + '; investment; discount; basis', 'The amount received at maturity for a fully invested security.', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1); const inv = A.num(2); const d = A.num(3); const b = basisArg(A, 4); if (inv <= 0 || d <= 0 || s >= m) { return fail(ERR.ARG); } return fin(inv / (1 - d * yearDiff(s, m, b))); });
@@ -5615,11 +5722,10 @@
   fx('TBILLEQ', 3, 3, sec + '; discount', 'The bond-equivalent yield of a Treasury bill.', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1) + 1; const d = A.num(2); const n = diff360(s, m); if (d <= 0 || s >= m || n > 360) { return fail(ERR.ARG); } return fin((365 * d) / (360 - d * n)); });
   fx('TBILLPRICE', 3, 3, sec + '; discount', 'The price per 100 of a Treasury bill.', (A) => { const s = dayArg(A, 0); let m = dayArg(A, 1); const d = A.num(2); if (d <= 0 || s > m) { return fail(ERR.ARG); } m++; const f = yearFrac(s, m, 0); if (f % 1 === 0) { return fail(ERR.ARG); } return fin(100 * (1 - d * f)); });
   fx('TBILLYIELD', 3, 3, sec + '; price', 'The yield of a Treasury bill.', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1); const p = A.num(2); const n = diff360(s, m) + 1; if (p <= 0 || s >= m || n > 360) { return fail(ERR.ARG); } return fin((100 / p - 1) / n * 360); });
-  fx('ODDLPRICE', 7, 8, sec + '; last interest; rate; yield; redemption; frequency; basis', 'The price per 100 of a security with an odd last period.', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1); const li = dayArg(A, 2); const r = A.num(3); const y = A.num(4); const rd = A.num(5); const f = int32(A.num(6)); const b = basisArg(A, 7); if (r <= 0 || y < 0 || rd <= 0 || !freqOk(f) || m <= s || s <= li) { return fail(ERR.ARG); } const dci = yearFrac(li, m, b) * f; const dsci = yearFrac(s, m, b) * f; const ai = yearFrac(li, s, b) * f; let p = rd + dci * 100 * r / f; p /= dsci * y / f + 1; p -= ai * 100 * r / f; return fin(p); });
-  fx('ODDLYIELD', 7, 8, sec + '; last interest; rate; price; redemption; frequency; basis', 'The yield of a security with an odd last period.', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1); const li = dayArg(A, 2); const r = A.num(3); const p = A.num(4); const rd = A.num(5); const f = int32(A.num(6)); const b = basisArg(A, 7); if (r <= 0 || p <= 0 || rd <= 0 || !freqOk(f) || m <= s || s <= li) { return fail(ERR.ARG); } const dci = yearFrac(li, m, b) * f; const dsci = yearFrac(s, m, b) * f; const ai = yearFrac(li, s, b) * f; let y = rd + dci * 100 * r / f; y /= p + ai * 100 * r / f; y--; y *= f / dsci; return fin(y); });
-  // LibreOffice 24.2's Analysis add-in has no algorithm for an odd first period: it always answers #VALUE!.
-  fx('ODDFPRICE', 8, 9, sec + '; issue; first coupon; rate; yield; redemption; frequency; basis', 'The price per 100 of a security with an odd first period (not computed by LibreOffice 24.2: #VALUE!).', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1); const iss = dayArg(A, 2); const fc = dayArg(A, 3); const r = A.num(4); const y = A.num(5); const f = int32(A.num(7)); basisArg(A, 8); if (r < 0 || y < 0 || !freqOk(f) || m <= fc || fc <= s || s <= iss) { return fail(ERR.ARG); } return fail(ERR.VALUE); });
-  fx('ODDFYIELD', 8, 9, sec + '; issue; first coupon; rate; price; redemption; frequency; basis', 'The yield of a security with an odd first period (not computed by LibreOffice 24.2: #VALUE!).', (A) => { const s = dayArg(A, 0); const m = dayArg(A, 1); const iss = dayArg(A, 2); const fc = dayArg(A, 3); const r = A.num(4); const p = A.num(5); const f = int32(A.num(7)); basisArg(A, 8); if (r < 0 || p <= 0 || !freqOk(f) || m <= fc || fc <= s || s <= iss) { return fail(ERR.ARG); } return fail(ERR.VALUE); });
+  fx('ODDLPRICE', 7, 8, sec + '; last interest; rate; yield; redemption; frequency; basis', 'The price per 100 of a security with an odd last period.', (A) => { noLogical(A); const s = dayArg(A, 0); const m = dayArg(A, 1); const li = dayArg(A, 2); const r = A.num(3); const y = A.num(4); const rd = A.num(5); const f = int32(A.num(6)); const b = basisArg(A, 7); if (r < 0 || y < 0 || rd <= 0 || !freqOk(f) || li <= 0 || m <= s || s <= li) { return fail(ERR.ARG); } const q = oddLast(s, m, li, f, b); const c = 100 * r / f; return fin((rd + q.dc * c) / (1 + q.dsc * y / f) - q.a * c); });
+  fx('ODDLYIELD', 7, 8, sec + '; last interest; rate; price; redemption; frequency; basis', 'The yield of a security with an odd last period.', (A) => { noLogical(A); const s = dayArg(A, 0); const m = dayArg(A, 1); const li = dayArg(A, 2); const r = A.num(3); const p = A.num(4); const rd = A.num(5); const f = int32(A.num(6)); const b = basisArg(A, 7); if (r < 0 || p <= 0 || rd <= 0 || !freqOk(f) || li <= 0 || m <= s || s <= li) { return fail(ERR.ARG); } const q = oddLast(s, m, li, f, b); let y = rd + q.dc * 100 * r / f; y /= p + q.a * 100 * r / f; y--; y *= f / q.dsc; return fin(y); });
+  fx('ODDFPRICE', 8, 9, sec + '; issue; first coupon; rate; yield; redemption; frequency; basis', 'The price per 100 of a security with an odd first period.', (A) => { noLogical(A); const s = dayArg(A, 0); const m = dayArg(A, 1); const iss = dayArg(A, 2); const fc = dayArg(A, 3); const r = A.num(4); const y = A.num(5); const rd = A.num(6); const f = int32(A.num(7)); const b = basisArg(A, 8); if (r < 0 || y < 0 || rd <= 0 || !freqOk(f) || iss <= 0 || m <= fc || fc <= s || s <= iss || !onCouponDay(fc, m, f, b)) { return fail(ERR.ARG); } return fin(oddFirstPrice(s, m, iss, fc, r, y, rd, f, b)); });
+  fx('ODDFYIELD', 8, 9, sec + '; issue; first coupon; rate; price; redemption; frequency; basis', 'The yield of a security with an odd first period.', (A) => { noLogical(A); const s = dayArg(A, 0); const m = dayArg(A, 1); const iss = dayArg(A, 2); const fc = dayArg(A, 3); const r = A.num(4); const p = A.num(5); const rd = A.num(6); const f = int32(A.num(7)); const b = basisArg(A, 8); if (r < 0 || p <= 0 || rd <= 0 || !freqOk(f) || iss <= 0 || m <= fc || fc <= s || s <= iss || !onCouponDay(fc, m, f, b)) { return fail(ERR.ARG); } return fin(oddFirstYield(s, m, iss, fc, r, p, rd, f, b)); });
   fx('AMORDEGRC', 6, 7, 'cost; purchase date; first period; salvage; period; rate; basis', 'Depreciation for a period, French degressive method.', (A) => {
     let cost = A.num(0); const date = dayArg(A, 1); const first = dayArg(A, 2); const rest = A.num(3); const per = A.num(4); let rate = A.num(5); const b = basisArg(A, 6);
     if (date > first || rate <= 0 || rest > cost || cost <= 0 || rest < 0 || per < 0) { return fail(ERR.ARG); }
