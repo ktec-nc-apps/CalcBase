@@ -6,7 +6,7 @@
 	<summary lang="ja">標準の HTML でブックを保存する表計算アプリ ― Calc 互換の数式、ODS/XLSX の取り込みと書き出し、独自フォーマットなし</summary>
 	<description><![CDATA[CalcBase is a spreadsheet whose workbooks are ordinary web pages. Every workbook is saved to your Nextcloud Files as a single self-contained .html file with its stylesheet inside it, so it opens in any browser, on any device, for as long as browsers exist — the sheets are shown as tables, with their values, formulas, formats and styles written into the page itself.
 
-Formulas are written as in LibreOffice Calc and Excel: =SUM(B2:B5), Sheet2.A1 or Sheet2!A1, absolute references with $, whole columns and rows. Where Calc and Excel differ, CalcBase follows LibreOffice Calc. Workbooks are calculated in the browser; nothing is sent anywhere.
+Formulas are written as in LibreOffice Calc and Excel: =SUM(B2:B5), Sheet2.A1 or Sheet2!A1, absolute references with $, whole columns and rows. Where Calc and Excel differ, CalcBase mostly follows LibreOffice Calc; the bond functions answer as Excel does. Workbooks are calculated in the browser; nothing is sent anywhere.
 
 CalcBase is derived from EditBase, the word processor whose documents are plain HTML. With the free AI-Hub app it can also use a large language model (LLM) as an assistant, set up once for every app on the server. It is a young program, so bugs may remain.
 
@@ -23,7 +23,7 @@ Features:
 - HTML5 and CSS first: a workbook is readable without any program but a browser; JavaScript is used only for what HTML and CSS cannot do]]></description>
 	<description lang="ja"><![CDATA[CalcBase は、作ったブックがそのまま Web ページになる表計算アプリです。ブックはすべて、スタイルシートを含む1つの .html ファイルとして Nextcloud の Files に保存されるため、ブラウザーがある限り、どの端末でも開けます。シートは表として表示され、値・数式・表示形式・書式はページの中に書き込まれています。
 
-数式は LibreOffice Calc や Excel と同じ書き方です（=SUM(B2:B5)、Sheet2.A1 または Sheet2!A1、$ による絶対参照、列全体・行全体の指定）。Calc と Excel で動作が異なる場合は LibreOffice Calc に合わせています。計算はブラウザーの中で行われ、データが外部に送信されることはありません。
+数式は LibreOffice Calc や Excel と同じ書き方です（=SUM(B2:B5)、Sheet2.A1 または Sheet2!A1、$ による絶対参照、列全体・行全体の指定）。Calc と Excel で動作が異なる場合は、原則として LibreOffice Calc に合わせています。債券の関数は Excel に合わせています。計算はブラウザーの中で行われ、データが外部に送信されることはありません。
 
 CalcBase は、文書を標準の HTML で保存するワープロ EditBase から派生したアプリです。無料の AI-Hub アプリを入れると、大規模言語モデル（LLM）をアシスタントとして使えます（AI-Hub で一度設定すれば、サーバー上のすべてのアプリで使えます）。開発を始めて間もないプログラムのため、不具合が残っている可能性があります。
 
@@ -38,7 +38,7 @@ CalcBase は、文書を標準の HTML で保存するワープロ EditBase か�
 - AI-Hub アプリを使った AI アシスタント。表計算と Calc の数式に詳しいチャットがシートの横に表示され、セルの変更を提案します。提案された変更は、1回の操作で元に戻せる形で適用されます
 - 日本語・英語の画面、ライト／ダークテーマ
 - HTML5 と CSS が基本です。ブックはブラウザーさえあれば読めます。JavaScript は HTML と CSS ではできないことにだけ使います]]></description>
-	<version>0.1.11</version>
+	<version>0.1.12</version>
 	<licence>agpl</licence>
 	<author>KTEC</author>
 	<namespace>CalcBase</namespace>

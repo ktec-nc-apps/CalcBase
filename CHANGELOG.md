@@ -3,18 +3,24 @@
 All notable changes to CalcBase are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.1.12] — 2027-01-02
 
 **Serious: some bond functions gave other results than Excel, by enough to matter. Please check figures you worked out with them.** (重大：債券の関数の一部が、Excel と違う答えを出していました。金額に影響する大きさの違いです。これらの関数で出した数字は、確認してください。)
+
+### Added
+- The list at the left can be shut on a wide screen, to leave more room for the sheet. It stays shut after a reload. (左の一覧を閉じて、表の領域を広げられるようになりました。閉じた状態は、開き直しても保たれます。)
 
 ### Fixed
 - PRICE, YIELD, DURATION and MDURATION gave other results than Excel with day-count basis 2 (actual/360) and 3 (actual/365), and YIELD also in the last coupon period with basis 0. CalcBase had followed LibreOffice Calc; it now follows Excel. For example, PRICE(DATE(2015;7;5); DATE(2020;11;20); 0.133; 0.144; 100; 2; 2) gave 95.786, where Excel gives 95.937. (日数の数え方が 2（実日数／360）と 3（実日数／365）のとき、PRICE・YIELD・DURATION・MDURATION の答えが Excel と違っていました。YIELD は、数え方 0 の最後の利払期間でも違いました。LibreOffice Calc に合わせていたためで、Excel の答えに直しました。たとえば上の式は 95.786 を返していましたが、Excel の答えは 95.937 です。)
 - ODDLPRICE and ODDLYIELD gave other results than Excel with basis 1, 2 and 3, and in some cases with basis 0. (ODDLPRICE・ODDLYIELD の答えが、数え方 1・2・3 のときと、0 の一部の場合に、Excel と違っていました。)
 - ODDFPRICE and ODDFYIELD answered #VALUE! whatever they were given, as LibreOffice 24.2 does. They now work out the answer, as Excel does. (ODDFPRICE・ODDFYIELD は、LibreOffice 24.2 と同じく、何を指定しても #VALUE! でした。Excel と同じように計算するようにしました。)
+- A file with GETPIVOTDATA formulas lost the values they showed: the cells became #NAME?. CalcBase has no pivot tables, so the values are now kept as values, and a message says how many. (GETPIVOTDATA の式があるファイルを取り込むと、表示されていた値が失われて #NAME? になりました。CalcBase にはピボットテーブルがないため、値にして取り込み、件数を表示します。)
 
 ### Changed
 - As in Excel, TRUE or FALSE given to these eight functions is now #VALUE!. It was read as 1 or 0. (Excel と同じく、この 8 つの関数に TRUE・FALSE を渡すと #VALUE! になります。これまでは 1・0 として計算していました。)
 - As in Excel, ODDFPRICE and ODDFYIELD now need a first coupon date that is one of the coupon dates leading to the maturity, and the four ODD functions refuse a date of 0 (Err:502). (Excel と同じく、ODDFPRICE・ODDFYIELD の初回利払日は、満期から数えた利払日のどれかである必要があります。また ODD で始まる 4 つの関数は、日付に 0 を指定すると Err:502 になります。)
+- A large book opens faster: with 100,000 rows, the work of the page went from about 7 seconds to about 4. (大きなブックが速く開くようになりました。10 万行の場合、画面の処理が約 7 秒から約 4 秒になります。)
+- Each handle that opens or shuts a panel says in its tooltip what it opens or shuts. The hint in the empty formula bar is reworded in Japanese. (パネルを開閉するつまみに、何を開閉するのかを表示します。空の数式バーの案内文を「値や数式を入力」にしました。)
 
 ## [0.1.11] — 2027-01-01
 

@@ -44,7 +44,8 @@ administrator turns it on.
   `Sheet2.A1` or `Sheet2!A1`, `$` for absolute references, whole columns and rows.
 - **523 functions** — maths, statistics, logic, text, lookup, date and time (Japanese
   era dates included), information and finance. Where LibreOffice Calc and Excel
-  differ, Calc is followed ([the main differences](#differences-from-excel)). The engine's
+  differ, Calc is mostly followed; the bond functions answer as Excel does
+  ([the main differences](#differences-from-excel)). The engine's
   tests — 3,898 checks, many of them LibreOffice 24.2's own answers, and 32,175 on
   accuracy, against exact arithmetic — pass.
 - **A grid that draws only what is on screen**, and recalculates only what a change
@@ -86,8 +87,11 @@ administrator turns it on.
 
 ### Differences from Excel
 
-Where Calc and Excel differ, CalcBase answers as Calc does. These are the cases you are
-most likely to meet in a book that came from Excel:
+Where Calc and Excel differ, CalcBase mostly answers as Calc does. The exceptions are the
+bond functions (`PRICE`, `YIELD`, `DURATION`, `MDURATION` and the four `ODD…` functions),
+which answer as Excel does, and the places where LibreOffice itself is wrong (below).
+These are the differences from Excel you are most likely to meet in a book that came from
+Excel:
 
 | Formula | CalcBase (and Calc) | Excel |
 |---|---|---|
@@ -107,8 +111,8 @@ For `CEILING` and `FLOOR` as in Excel, use `CEILING.XCL` and `FLOOR.XCL`.
 24 of Excel's functions are missing, among them LAMBDA, MAP, FORECAST.ETS and GETPIVOTDATA.
 
 Where LibreOffice itself is wrong, the exact value is given instead: unit conversions
-(`CONVERT`), the t, F and z tests on large numbers, `BESSELK`, bond `DURATION`, and
-combinations with repetition (`COMBINA`) are the main ones.
+(`CONVERT`), the t, F and z tests on large numbers, `BESSELK`, and combinations with
+repetition (`COMBINA`) are the main ones.
 
 ### What it does not do (yet)
 
@@ -150,7 +154,7 @@ CalcBase は EditBase から派生したアプリです。画面構成や、デ�
 ### 主な機能
 
 - **LibreOffice Calc と同じ書き方の数式**：`=SUM(B2:B5)`、`=VLOOKUP(A2;価格.A:B;2;0)`、`=IF(C2>0,"はい","いいえ")` など。引数の区切りには `,` と `;` のどちらも使えます。ほかのシートは `Sheet2.A1` または `Sheet2!A1` で参照でき、`$` による絶対参照や、列全体・行全体の指定にも対応しています。
-- **523 種類の関数**：数学、統計、論理、文字列、検索/行列、日付/時刻（和暦を含む）、情報、財務。LibreOffice Calc と Excel で動作が異なる場合は Calc に合わせています（[主な違い](#excel-との違い)）。計算エンジンのテストは、3,898 項目（その多くは LibreOffice 24.2 の実際の計算結果と照合）と、厳密な計算と照合する精度のテスト 32,175 項目があり、すべて合格しています。
+- **523 種類の関数**：数学、統計、論理、文字列、検索/行列、日付/時刻（和暦を含む）、情報、財務。LibreOffice Calc と Excel で動作が異なる場合は、原則として Calc に合わせています。債券の関数は Excel に合わせています（[主な違い](#excel-との違い)）。計算エンジンのテストは、3,898 項目（その多くは LibreOffice 24.2 の実際の計算結果と照合）と、厳密な計算と照合する精度のテスト 32,175 項目があり、すべて合格しています。
 - **画面に表示されている部分だけを描画するグリッド**で、変更の影響を受けるセルだけを再計算します。CalcBase は手入力で管理する表のためのアプリで、大量のデータの処理には向きません。既定の上限は 1ブック 10万セル、1シート 3万行、1ファイル 24 MB です。上限は設定で引き上げられます（自己責任）。
 - Calc と同じ操作感：入力、Enter キーと Tab キー、セル内や数式バーでの編集、数式の入力中にセルをクリックして参照を入力、F4 で `$` を付ける、マウスとキーボードでの選択、コピーと貼り付け（LibreOffice・Excel・Google スプレッドシートとの間でも可能）、フィルハンドル（連続データと数式）、行と列の挿入と削除（数式も追従）、元に戻す／やり直し、検索と置換。
 - 表示形式（数値、通貨、パーセント、日付、時刻、文字列、ユーザー定義）、フォント、太字・斜体・下線、文字色、塗りつぶし、罫線、配置、折り返し、セルの結合、列の幅と行の高さ、ウィンドウ枠の固定、並べ替え、オートフィルター。
@@ -174,7 +178,7 @@ CalcBase は EditBase から派生したアプリです。画面構成や、デ�
 
 ### Excel との違い
 
-Calc と Excel で結果が違うときは、Calc と同じ結果になります。Excel で作ったブックで出会いやすいのは、次の違いです。
+Calc と Excel で結果が違うときは、原則として Calc と同じ結果になります。例外は、債券の関数（`PRICE`・`YIELD`・`DURATION`・`MDURATION` と、`ODD` で始まる 4 つの関数）と、LibreOffice の計算そのものが誤っている所で、債券の関数は Excel と同じ結果になります。Excel で作ったブックで出会いやすいのは、次の違いです。
 
 | 数式 | CalcBase（Calc と同じ） | Excel |
 |---|---|---|
